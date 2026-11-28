@@ -1,3 +1,25 @@
+# Víkend 28. 11. — SOUHRN DNE (stav 22:00)
+Výsledek: 🟡 vše na PC zelené (`regress_all` 0 FAIL, `regress_sim` lean 0 FAIL), iPad neověřen; cíl paměti −500 MB nesplněn (−194 až −243 MB)
+
+*Co je nového* (podrobnosti v sekcích níže, nejnovější nahoře)
+1. **Paměť iPad buildu** −194 MB (sim, pool 8): uvolněné wasm bajty, méně workerů (OIIO/OpenEXR), `wasm-opt -O2`; undo iPad 256 MB / 16 kroků. Rychlost beze změny.
+2. **O1d** aktualizace sama za běhu (počká na klid, uloží, obnoví).
+3. **Render**: Border bez Crop (V2e), render animace bez kamery hlásí chybu (V2c).
+4. **Formáty**: DPX už neshodí Blender (32bit chyba v OIIO), nově **WEBP, JPEG 2000, Grease Pencil PDF**; AVIF ukáže lištu (zapsat neumí).
+5. Nové testy v `regress_all`: formáty (14), varianty (26), čtení cizích obrázků, export→import 9 3D formátů, Fluid bake, GN simulace bake, další exportéry — vše = desktop 5.3.0.
+6. Nález pro Blender (ne náš): Undo Memory Limit v Edit Mode se nepočítá.
+
+*Pushnuto*: master (poslední 6d9e832+), fork `ipad-5.3` e35dd8747e3e = `BLENDER_REF`. `demo/public` = poslední buildy. **`out/pages` zabaleno 28. 11. 22:00 (98 MB) — publish = ty.**
+
+*Co otestovat na iPadu* (podle důležitosti)
+1. Paměť: prázdná scéna 1 min → Jetsam / štítek RAM (dřív ~4 GB). Pošli číslo, přenastavím `membase`.
+2. O1d: nech otevřenou práci a publikuj novou verzi → do ~5 min se sama obnoví.
+3. Image ▸ Open → .webp obrázek z webu → zobrazí se.
+4. Edit Mode 20 úprav → Ctrl+Z jde 16× zpět.
+5. Render Region (Ctrl+B) + F12; smazat kameru + Render Animation → červená chyba.
+
+*Rozhodni ty*: AVIF (libheif, +2–4 MB), vypnout Mantaflow/OpenVDB/CJK font kvůli paměti (BACKLOG/STATUS P0).
+
 # 28. 11. 20:00 — V2f: JPEG 2000 + GP PDF + souhrn formátů
 Výsledek: ✅ PC + lean sim; iPad neověřen
 - JPEG 2000 (OpenJPEG 2.5.3) a Grease Pencil PDF (libharu) doplněny → web má teď **všechny obrazové formáty desktopu kromě AVIF** (lišta při chybě, BACKLOG V2g).
