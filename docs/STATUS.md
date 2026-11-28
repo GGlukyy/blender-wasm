@@ -1,3 +1,8 @@
+# 28. 11. 20:00 — V2f: JPEG 2000 + GP PDF + souhrn formátů
+Výsledek: ✅ PC + lean sim; iPad neověřen
+- JPEG 2000 (OpenJPEG 2.5.3) a Grease Pencil PDF (libharu) doplněny → web má teď **všechny obrazové formáty desktopu kromě AVIF** (lišta při chybě, BACKLOG V2g).
+- Důkaz: `v2_formats` 14 formátů, `v2_variants` 26 variant = desktop, `v2_exp2` PASS — Chrome i lean sim; tour lean 75/75; paměť po startu 1586 MB (pool 8, beze změny). Lean wasm 125,7 MB (+0,9 MB proti ránu za WEBP+JP2+PDF). `regress_all` po GP PDF 0 skutečných FAIL (h42 golden doplněn o nový operátor). `build-5.3` je teď **LEAN** strom.
+
 # 28. 11. 19:00 — lov chyb: další exportéry
 Výsledek: ✅ / 1 mezera
 - `scripts/v2_exp2_win.sh` (v `regress_all`): UV Export Layout PNG/SVG/EPS, OBJ + MTL, BVH export + import, Grease Pencil SVG export + import, SVG import do křivek (28 = desktop) — vše OK v Chrome i lean sim. **GP PDF export na webu chyběl** → doplněno (libharu, `WITH_HARU=ON`), PDF platné, PC i lean; `build-5.3` je teď PC strom.

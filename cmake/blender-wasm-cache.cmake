@@ -66,7 +66,8 @@ set(WITH_FFTW3               ON  CACHE BOOL "")   # F2b: Ocean + Glare FFT, scri
 set(FFTW3_ROOT_DIR           "${CMAKE_SOURCE_DIR}/../wasm-sysroot" CACHE PATH "")
 set(WITH_IMAGE_WEBP          ON  CACHE BOOL "")   # V2f: .webp čtení/zápis, scripts/build_libwebp.sh
 set(WEBP_ROOT_DIR            "${CMAKE_SOURCE_DIR}/../wasm-sysroot" CACHE PATH "")
-set(WITH_IMAGE_OPENJPEG      OFF CACHE BOOL "")
+set(WITH_IMAGE_OPENJPEG      ON  CACHE BOOL "")   # V2f: JPEG 2000, scripts/build_openjpeg.sh
+set(OPENJPEG_ROOT_DIR        "${CMAKE_SOURCE_DIR}/../wasm-sysroot" CACHE PATH "")
 set(WITH_GMP                 ON  CACHE BOOL "") # H35: Exact boolean, scripts/build_gmp.sh
 set(WITH_POTRACE             OFF CACHE BOOL "")
 set(WITH_HARU                ON  CACHE BOOL "")   # F6: GP PDF export, scripts/build_libharu.sh

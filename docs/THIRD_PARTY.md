@@ -24,6 +24,9 @@ Base: HeyPuter/blender-wasm + HeyPuter/blender (GPL-2.0).
 ## coi-serviceworker (vzor pro `demo/public/sw.js`)
 - Autor: Guido Zuidhof, MIT, https://github.com/gzuidhof/coi-serviceworker. Převzat jen princip (service worker přidá COOP/COEP/CORP hlavičky, stránka se po registraci jednou znovu načte); kód `sw.js` je vlastní (+ offline cache). Použito v `demo/public/sw.js`, `demo/src/main.js` (O1a/O1b, 15.–17. 11. 2026).
 
+## OpenJPEG 2.5.3 (BSD-2-Clause, static, wasm) — `scripts/build_openjpeg.sh`
+JPEG 2000 čtení/zápis (`WITH_IMAGE_OPENJPEG`, V2f 28. 11.). Zdroj https://github.com/uclouvain/openjpeg/archive/v2.5.3.tar.gz (verze jako Blender 5.3 `versions.cmake`), beze změn, bez vláken a nástrojů.
+
 ## libharu 2.4.5 (zlib/libpng licence, static, wasm) — `scripts/build_libharu.sh`
 Grease Pencil ▸ Export ▸ PDF (`WITH_HARU`, F6 28. 11.). Zdroj https://github.com/libharu/libharu/archive/refs/tags/v2.4.5.tar.gz (verze jako Blender 5.3 `versions.cmake`), beze změn; jen `-DMATH_LIB=m -DM_LIB=m` (emscripten má libm v libc). Licence je s GPL kompatibilní.
 
