@@ -27,6 +27,8 @@ def tick():
     out('OPS h42 LIST ' + ' '.join('%s:%s' % (r[0], 'bar' if r[2] else 'nobar') for r in sorted(rows)))
     GOLD = %GOLD%
     cur = {r[0]: ('bar' if r[2] else 'nobar') for r in rows}
+    # lean/iPad build nemá Cycles → jeho operátory v golden (PC build) nejsou chyba
+    if not bpy.app.build_options.cycles: GOLD = {k: v for k, v in GOLD.items() if not k.startswith('cycles.')}
     new = sorted(k for k in cur if k not in GOLD); gone = sorted(k for k in GOLD if k not in cur); chg = sorted(k for k in cur if k in GOLD and GOLD[k] != cur[k])
     for k in new: out('OPS h42 NEW operator (zkontroluj: čtecí → lišta, ukládací → bez lišty):', k, cur[k])
     for k in gone: out('OPS h42 GONE operator', k)
