@@ -32,8 +32,11 @@ cp -r "$SYSROOT/lib/python3.13" "$STAGE/lib/python3.13"
     && find . -name '__pycache__' -type d -prune -exec rm -rf {} + )
 # `import sqlite3` HANGS the web build (the C module is not linked, the import machinery loops): replace the
 # package by a stub that fails fast with ImportError (scripts/pymods_win.sh).
-rm -rf "$STAGE/lib/python3.13/sqlite3"
-printf 'raise ImportError("sqlite3 is not available in the web build")\n' > "$STAGE/lib/python3.13/sqlite3.py"
+# F9 (28. 11.): with libsqlite3.a (scripts/build_sqlite_bz2.sh) the real package works → keep it; stub only without the lib.
+if [ ! -f "$SYSROOT/lib/libsqlite3.a" ]; then
+  rm -rf "$STAGE/lib/python3.13/sqlite3"
+  printf 'raise ImportError("sqlite3 is not available in the web build")\n' > "$STAGE/lib/python3.13/sqlite3.py"
+fi
 rm -f "$STAGE/5.3/datafiles/splash_template.xcf"
 python3 "$ROOT/scripts/trim_ocio.py" "$STAGE/5.3/datafiles/colormanagement"
 
@@ -130,6 +133,8 @@ cmd=${cmd//-sNODERAWFS=1/}
 # numpy (static, see scripts/build_numpy.sh): inittab registration + module archive.
 # libtiff: OpenImageIO is built with TIFF (scripts/build_oiio.sh), the static lib is not in Blender's link line.
 if [ -f "$SYSROOT/lib/libtiff.a" ]; then cmd="$cmd $SYSROOT/lib/libtiff.a"; fi
+# F9: Python's _sqlite3 / _bz2 are compiled into libpython but their libs were never linked (undefined → import hung).
+for l in libsqlite3.a libbz2.a; do [ -f "$SYSROOT/lib/$l" ] && cmd="$cmd $SYSROOT/lib/$l"; done
 if [ -f "$SYSROOT/lib/numpy_inittab.o" ]; then cmd="$cmd $SYSROOT/lib/numpy_inittab.o $SYSROOT/lib/libnumpy_static.a"; fi
 
 # Custom wasmfs backends (compiled against emscripten's internal wasmfs headers):

@@ -24,6 +24,9 @@ Base: HeyPuter/blender-wasm + HeyPuter/blender (GPL-2.0).
 ## coi-serviceworker (vzor pro `demo/public/sw.js`)
 - Autor: Guido Zuidhof, MIT, https://github.com/gzuidhof/coi-serviceworker. Převzat jen princip (service worker přidá COOP/COEP/CORP hlavičky, stránka se po registraci jednou znovu načte); kód `sw.js` je vlastní (+ offline cache). Použito v `demo/public/sw.js`, `demo/src/main.js` (O1a/O1b, 15.–17. 11. 2026).
 
+## SQLite 3.51.3 (public domain) + bzip2 1.0.8 (BSD-like), static, wasm — `scripts/build_sqlite_bz2.sh`
+Python moduly `sqlite3` a `bz2` (F9 28. 11.; Blender 5.3 `_bpy_internal/disk_file_hash_service/backend_sqlite.py` sqlite používá). Zdroje https://www.sqlite.org/2026/sqlite-autoconf-3510300.tar.gz (amalgamace) a http://http.debian.net/debian/pool/main/b/bzip2/bzip2_1.0.8.orig.tar.gz (verze jako Blender 5.3 `versions.cmake`), beze změn.
+
 ## OpenJPEG 2.5.3 (BSD-2-Clause, static, wasm) — `scripts/build_openjpeg.sh`
 JPEG 2000 čtení/zápis (`WITH_IMAGE_OPENJPEG`, V2f 28. 11.). Zdroj https://github.com/uclouvain/openjpeg/archive/v2.5.3.tar.gz (verze jako Blender 5.3 `versions.cmake`), beze změn, bez vláken a nástrojů.
 

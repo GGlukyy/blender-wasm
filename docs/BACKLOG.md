@@ -1,3 +1,7 @@
+## F9 — `import _sqlite3` (a `_bz2`) na webu zavěsil Python (nález 28. 11., `scripts/pystd_win.sh`)
+- [x] 28. 11. Příčina: Python je přeložený s `_sqlite3`/`_bz2`, ale knihovny SQLite a bzip2 se nelinkovaly (`ERROR_ON_UNDEFINED_SYMBOLS=0` → při importu `abort: missing function sqlite3_libversion_number` ve vlákně = zaseknutí). Dřív obcházeno stubem `sqlite3.py`. Oprava: `scripts/build_sqlite_bz2.sh` + `.link53.sh` je linkuje (link má teď 0 nedefinovaných symbolů), skutečný balík `sqlite3` zpět v assets. `pystd_win.sh`: 232 stdlib modulů = desktop 5.3.0 + sqlite3/bz2 funkčně, PC i lean sim; `pymods` PASS. Lean +1,2 MB.
+- [ ] Zbývající mezery (import rychle selže): ctypes (libffi), ssl/_hashlib (OpenSSL; hashlib funguje přes vestavěné), lzma (liblzma — chce přeložit Python znovu), _uuid, subinterpretery. Nízká priorita.
+
 ## F8 — Python `image.pixels` na obrázku 16384² shodí celý web (nález 28. 11., `scripts/v2_bigimg_win.sh`)
 - [ ] `bpy.data.images.new(16384, 16384)` projde (float 16k slušně selže `has_data=False`), ale `im.pixels[0]` → `RNA_property_float_get_index` alokuje CELÉ pole (1,07 mld floatů = 4 GB) → `Calloc array aborted due to integer overflow` → abort celé aplikace. Desktop (64bit) to zvládne. Na wasm32 to fungovat nemůže (>4 GB adresní prostor); lepší by byla Python výjimka místo pádu (např. v `pyrna` před alokací zkontrolovat velikost pole proti `SIZE_MAX` a hodit `MemoryError`). Nízká priorita (16k textura z Pythonu na iPadu je nepravděpodobná). Do 8192² vše OK.
 

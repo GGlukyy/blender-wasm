@@ -71,6 +71,7 @@ run nodetypes_sweep scripts/nodetypes_sweep_win.sh
 run world_sweep scripts/world_sweep_win.sh
 run saveload_all scripts/saveload_all_win.sh
 run pymods scripts/pymods_win.sh
+OPS_MAXS=300 run pystd scripts/pystd_win.sh # F9: všechny stdlib moduly + sqlite3/bz2 = desktop
 run data_sweep scripts/data_sweep_win.sh
 run fluid scripts/fluid_win.sh
 run sculpt_draw_sweep scripts/sculpt_draw_sweep_win.sh
