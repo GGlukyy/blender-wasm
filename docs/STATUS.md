@@ -20,6 +20,10 @@ Výsledek: 🟡 vše na PC zelené (`regress_all` 0 FAIL, `regress_sim` lean 0 F
 
 *Rozhodni ty*: AVIF (libheif, +2–4 MB), vypnout Mantaflow/OpenVDB/CJK font kvůli paměti (BACKLOG/STATUS P0).
 
+# 28. 11. 22:15 — lov chyb: 3D text a fonty
+Výsledek: ✅ bez nálezu
+- `scripts/v2_font_win.sh` (v `regress_all`): text s vestavěným fontem, DejaVu Mono, Inter, arabský Noto (woff2), extrude + bevel → mesh: počty vrcholů/ploch = desktop 5.3.0, Chrome i lean sim.
+
 # 28. 11. 20:00 — V2f: JPEG 2000 + GP PDF + souhrn formátů
 Výsledek: ✅ PC + lean sim; iPad neověřen
 - JPEG 2000 (OpenJPEG 2.5.3) a Grease Pencil PDF (libharu) doplněny → web má teď **všechny obrazové formáty desktopu kromě AVIF** (lišta při chybě, BACKLOG V2g).

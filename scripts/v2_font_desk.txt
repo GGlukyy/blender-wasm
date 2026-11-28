@@ -1,0 +1,4 @@
+OPS v2font builtin v=8484 f=7822
+OPS v2font DejaVuSansMono.woff2 v=12992 f=12008
+OPS v2font Inter.woff2 v=17518 f=16267
+OPS v2font NotoSansArabic-VariableFont_wdth,wght.woff2 v=6746 f=6248
