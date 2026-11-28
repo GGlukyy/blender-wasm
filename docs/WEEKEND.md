@@ -5,7 +5,8 @@ session: read `CLAUDE.md`, `docs/STATUS.md`, `docs/PLAN.md` and `docs/BACKLOG.md
 Lukáš cannot test on the iPad until he is back — verify everything yourself in Windows
 Chrome on the real GPU (`scripts/p2_win.sh`, `scripts/parity_win.sh`).
 
-## PRIORITA 0 (Lukáš 28. 11. 14:00) — iPad úspory s volbou „experimentální"
+## PRAVIDLO (29. 11.): do LEAN (iPad) buildu nepřidávat nové knihovny/funkce (WEBP, JPEG2000, PDF, sqlite… přibylo +1–2 MB wasm) bez souhlasu Lukáše — iPad bojuje o každý MB. Nové věci jen do PC buildu; v lean jen opravy chyb. Lov formátů/exportérů je hotový → nepokračovat v něm.
+## PRIORITA 0 (Lukáš 28. 11. 14:00) — STÁLE NESPLNĚNO, dělat jako první — iPad úspory s volbou „experimentální"
 Rozhodnutí Lukáše: OpenVDB NECHAT (Voxel Remesh). Mantaflow a CJK font na iPadu ve výchozím stavu VYPNOUT, ale dát uživateli možnost je zapnout jako experimentální.
 1. **CJK font** (−10,9 MB RAM): v lean/iPad buildu ho nenačítat při startu (vyjmout z `assets.tar` do samostatného souboru), dotáhnout líně, když (a) se UI jazyk přepne na čínštinu/japonštinu/korejštinu, nebo (b) uživatel zapne volbu „Fonty pro CJK (experimentální)". PC beze změny. Test: přepnutí jazyka na ja_JP → text se zobrazí (ne čtverečky).
 2. **Mantaflow** (−6 MB kódu): vypnout v lean buildu (`WITH_MOD_FLUID=OFF`). Místo zvláštního buildu: volba **„Plná verze (experimentální)"** na iPadu = načíst PC build (`blender-pc.wasm`: Cycles, Mantaflow, video, CJK) s varováním „víc paměti, častější pády". Přepínač na úvodní obrazovce/Launch (pamatovat v localStorage, `?full=1`), štítek RAM to musí vědět (jiný základ).
