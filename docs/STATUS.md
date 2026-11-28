@@ -21,7 +21,7 @@ Výsledek: 🟡 vše na PC zelené (`regress_all` 0 FAIL, `regress_sim` lean 0 F
 *Rozhodni ty*: AVIF (libheif, +2–4 MB), vypnout Mantaflow/OpenVDB/CJK font kvůli paměti (BACKLOG/STATUS P0).
 
 # 28. 11. 22:50 — F9: Python `sqlite3` a `bz2` (lov chyb)
-Výsledek: ✅ PC + lean sim; iPad neověřen; závěrečná regrese běží
+Výsledek: ✅ PC + lean sim; iPad neověřen; `regress_all` 0 FAIL (29. 11. 00:40), `regress_sim` lean běží
 - `import _sqlite3` / `_bz2` dřív zasekl Python (chyběly knihovny, abort ve vlákně). Teď SQLite + bzip2 přilinkované, skutečný modul `sqlite3` funguje (DB v paměti, 100 řádků = desktop). Link bez jediného nedefinovaného symbolu.
 - Nový `scripts/pystd_win.sh` (v `regress_all`): všech 232 stdlib modulů = desktop 5.3.0; 11 známých mezer vyjmenováno (ctypes, ssl, lzma, _uuid, subinterpretery) — rychle selžou, nevisí.
 - Nasazeno: oba wasm + **nové `assets.tar.zst`** (obsahuje skutečný `sqlite3`). Lean wasm 126,9 MB (+1,2). `build-5.3` je teď **PC** strom.
