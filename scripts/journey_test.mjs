@@ -73,7 +73,10 @@ const run = async (name, fn) => {
     type: async (t, ms = 150) => { for (const c of t) { await page.keyboard.press(c === "." ? "Period" : c === "-" ? "Minus" : c); await wait(ms); } },
     tab: async (name) => { const xs = { Layout: 287, Modeling: 350, Sculpting: 421, "UV Editing": 495, "Texture Paint": 579, Shading: 655, Animation: 725, Rendering: 800, Compositing: 881, "Geometry Nodes": 980 }; await page.mouse.move(box.x + xs[name], box.y + 13); await wait(250); await page.mouse.click(box.x + xs[name], box.y + 13); await wait(5000); V = await cmd("view") || V; },
     check: async (label, pred) => { await wait(300); const s = await cmd("state"); const ok = !!s && pred(s); if (!ok) { fails++; await page.screenshot({ path: `out/jr_${name}_${log.length}.png` }); } log.push(`${ok ? "PASS" : "FAIL"} ${name}: ${label}${ok ? "" : " stav=" + JSON.stringify(s)}`); console.log(log[log.length - 1].slice(0, 600)); return s; } };
-  try { await fn(ctx); } catch (e) { fails++; console.log(`FAIL ${name}: výjimka ${e.message.slice(0, 200)}`); }
+  /* Cesty, které pečou přes Cycles: build bez Cycles (lean/iPad) je nemá → známé omezení buildu, ne chyba (PC build je dál testuje). */
+  const CYCLES_ONLY = new Set(["bake", "bake2", "bake3", "bake4", "proctex", "mathnodes", "mixblend"]);
+  if (CYCLES_ONLY.has(name) && (await cmd("eval:bpy.app.build_options.cycles")) === false) console.log(`ZNÁMÉ OMEZENÍ ${name}: build bez Cycles (lean/iPad), cesta peče přes Cycles — testuje ji PC build`);
+  else try { await fn(ctx); } catch (e) { fails++; console.log(`FAIL ${name}: výjimka ${e.message.slice(0, 200)}`); }
   await page.screenshot({ path: `out/jr_${name}_end.png` });
   await wait(1000); await page.mouse.move(box.x + 500, box.y + 300); await wait(600);
   const alive = await cmd("state"); if (!alive) { fails++; console.log(`FAIL ${name}: Blender po cestě neodpovídá`); }
