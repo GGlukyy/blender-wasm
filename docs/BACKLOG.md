@@ -1,3 +1,6 @@
+## F8 — Python `image.pixels` na obrázku 16384² shodí celý web (nález 28. 11., `scripts/v2_bigimg_win.sh`)
+- [ ] `bpy.data.images.new(16384, 16384)` projde (float 16k slušně selže `has_data=False`), ale `im.pixels[0]` → `RNA_property_float_get_index` alokuje CELÉ pole (1,07 mld floatů = 4 GB) → `Calloc array aborted due to integer overflow` → abort celé aplikace. Desktop (64bit) to zvládne. Na wasm32 to fungovat nemůže (>4 GB adresní prostor); lepší by byla Python výjimka místo pádu (např. v `pyrna` před alokací zkontrolovat velikost pole proti `SIZE_MAX` a hodit `MemoryError`). Nízká priorita (16k textura z Pythonu na iPadu je nepravděpodobná). Do 8192² vše OK.
+
 ## F6 — Grease Pencil ▸ Export ▸ PDF na webu chybí (nález 28. 11., `scripts/v2_exp2_win.sh`)
 - [x] 28. 11. hotovo: `scripts/build_libharu.sh` + `WITH_HARU=ON` (cache), PC i lean; `v2_exp2_win.sh` gp_pdf FINISHED + platné PDF (`%PDF-` … `%%EOF`) Chrome + lean sim; lean +0,04 MB. — Operátor `wm.grease_pencil_export_pdf` ve web buildu není (`WITH_HARU=OFF`, libharu nepřeložena); desktop 5.3.0 ho má. SVG export funguje. Oprava: přeložit libharu (C, závisí na zlib/png, které máme) → `WITH_HARU=ON`. Odhad +0,3 MB, ~1 h. Nízká priorita (rozhodne Lukáš, zda PDF z GP potřebuje).
 
