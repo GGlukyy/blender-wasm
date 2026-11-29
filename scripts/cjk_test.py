@@ -8,12 +8,13 @@ FONT = os.path.join(bpy.utils.system_resource('DATAFILES'), 'fonts', 'Noto Sans 
 S = '日本語のテキスト 한국어 中文'
 def w():
     blf.size(0, 20.0); return round(blf.dimensions(0, S)[0], 1)
-st = {'t': 0}
-out('OPS cjk before exists', os.path.exists(FONT), 'w', w(), 'lang', bpy.context.preferences.view.language)
+st = {'t': 0, 'w0': w()}
+out('OPS cjk before exists', os.path.exists(FONT), 'w', st['w0'], 'lang', bpy.context.preferences.view.language)
 if not os.path.exists(FONT): print('WEB_CJK_NEED test', flush=True)
 def _wait():
     st['t'] += 1
-    if os.path.exists(FONT) and st['t'] > 3 or st['t'] > 40:
+    # font existuje → Blender ho přenačte až v dalším ticku main.js timeru (~1 s): čekat na změnu šířky (max 20 s)
+    if os.path.exists(FONT) and st['t'] > 3 and (w() != st['w0'] or st['t'] > 40) or st['t'] > 60:
         out('OPS cjk after exists', os.path.exists(FONT), 'w', w())
         for a in bpy.context.screen.areas: a.tag_redraw()
         bpy.app.timers.register(lambda: (out('OPS_DONE'), None)[1], first_interval=4.0)
