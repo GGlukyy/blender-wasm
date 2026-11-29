@@ -1,5 +1,5 @@
 ## V2h — Burn Into Image (razítko) se na webu do F12 nevypálí (nález 29. 11., `scripts/v2_stamp_win.sh`)
-- [~] 29. 11.: oprava ve forku 7e73f612f75 (razítko znovu po vložení GPU filmu), v obou nasazených buildech; `v2_stamp` PASS PC (03:27) — čeká: lean sim znovu, push forku + `BLENDER_REF`, do `regress_all`.
+- [x] 29. 11.: oprava ve forku 7e73f612f75 (razítko znovu po vložení GPU filmu); `v2_stamp` PASS = desktop PC + lean sim (07:30), v `regress_all`, `BLENDER_REF` 4912d9ff8007.
 - (původní nález) Desktop 5.3.0: Output ▸ Metadata ▸ Burn Into Image + Note → dolní pás obrázku světlejší (text). Web: pás beze změny (`band_stamp_brighter False`). Příčina (kód, ověřeno čtením): `do_render_full_pipeline` kreslí razítko do ibuf výsledku hned po renderu (`renderresult_stampinfo`, pipeline.cc ~1671), ale na webu film z GPU přijde asynchronně a `wm_step_apply_film_result` (wm.cc) ho nakopíruje přes pass/view ibuf → razítko zmizí. Stejná třída jako V3/F3. Návrh opravy (malá, C++): po vložení filmu, když `scene->r.stamp & R_STAMP_DRAW`, znovu zavolat stamp draw (nová `RE_web_stamp_draw(re, scene)` v pipeline.cc = `renderresult_stampinfo` s kamerou ze `scene->camera`, depsgraph pipeline už nemusí existovat) a teprve pak odložený zápis. Test `v2_stamp_win.sh` (zatím FAIL = skutečný rozdíl, není v `regress_all`). Nestihnuto (konec víkendového běhu, rebuild obou stromů + regrese ~5 h).
 
 ## F9 — `import _sqlite3` (a `_bz2`) na webu zavěsil Python (nález 28. 11., `scripts/pystd_win.sh`)
@@ -7,7 +7,7 @@
 - [ ] Zbývající mezery (import rychle selže): ctypes (libffi), ssl/_hashlib (OpenSSL; hashlib funguje přes vestavěné), lzma (liblzma — chce přeložit Python znovu), _uuid, subinterpretery. Nízká priorita.
 
 ## F8 — Python `image.pixels` na obrázku 16384² shodí celý web (nález 28. 11., `scripts/v2_bigimg_win.sh`)
-- [~] 29. 11.: `rna_image.cc` na webu vrátí délku `pixels` 0 (+ řádek `WEB image … too large`), když kopie nepřeleze 4 GB adresní prostor → IndexError místo pádu. Build lean běží; test `v2_bigimg` rozšířen o `len(im.pixels)` / `pixels[0]`.
+- [x] 29. 11.: `rna_image.cc` (fork 4912d9ff8007) na webu vrátí délku `pixels` 0 (+ řádek `WEB image … too large`), když kopie přeleze 4 GB adresní prostor → IndexError místo pádu celé aplikace. `v2_bigimg` PASS PC + lean sim (16384² byte: `len 0`, Blender žije; 4096/8192 = plná délka), v `regress_all`.
 - [ ] `bpy.data.images.new(16384, 16384)` projde (float 16k slušně selže `has_data=False`), ale `im.pixels[0]` → `RNA_property_float_get_index` alokuje CELÉ pole (1,07 mld floatů = 4 GB) → `Calloc array aborted due to integer overflow` → abort celé aplikace. Desktop (64bit) to zvládne. Na wasm32 to fungovat nemůže (>4 GB adresní prostor); lepší by byla Python výjimka místo pádu (např. v `pyrna` před alokací zkontrolovat velikost pole proti `SIZE_MAX` a hodit `MemoryError`). Nízká priorita (16k textura z Pythonu na iPadu je nepravděpodobná). Do 8192² vše OK.
 
 ## F6 — Grease Pencil ▸ Export ▸ PDF na webu chybí (nález 28. 11., `scripts/v2_exp2_win.sh`)
