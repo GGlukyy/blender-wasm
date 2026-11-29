@@ -12,9 +12,9 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 *Důkaz*: `v2_eevee2` PASS PC + lean sim (předtím v sim pád), `vol_blend` PASS lean sim (předtím FAIL), `v2_stamp`, `v2_bigimg`, `v2_fluid`, `fluidmsg`, `cjk`, `p0opts` PASS.
 - `regress_sim` lean (`out/regress_sim_lean8.log`, 09:34–12:00): **0 skutečných FAIL**, journey celá OK. 3 FAILy byly chyby testů → opraveny: `fluid` (lean bez Mantaflow = ZNÁMÉ OMEZENÍ), `cjk` (závod: měřil před přenačtením fontů), `p0opts` (v sim nemá smysl, přeskočí se).
 - PC: celá `regress_all` nestihla (~2,5 h) → `scripts/regress_pick.sh` 25 klíčových testů (`out/regress_pc8_pick.log`): **0 FAIL**, parity 0 ❌, interactive/undo/sculpt/touch, všechny shader sweepy 0 selhání, F12 testy = desktop.
-- Tour lean sim 75/75, `package_pages.sh` → `out/pages` (99 MB) + `pages_win.sh` PASS online i offline. (výsledek níže, až doběhne).
+- Tour lean sim 75/75, `package_pages.sh` → `out/pages` (99 MB) + `pages_win.sh` PASS online i offline.
 
-*Pushnuto*: master (poslední a87d02c+), fork `ipad-5.3` 668a3af4322c = `BLENDER_REF`. `demo/public` = nové buildy (lean + PC 09:29; zálohy `out/bak_pre_f8/`, `out/bak_pc_f8/`). `build-5.3` je teď **PC** strom.
+*Pushnuto*: master (poslední b10b53a+), fork `ipad-5.3` 668a3af4322c = `BLENDER_REF`. `demo/public` = nové buildy (lean + PC 09:29; zálohy `out/bak_pre_f8/`, `out/bak_pc_f8/`). `build-5.3` je teď **PC** strom.
 
 *Co otestovat na iPadu* (podle důležitosti)
 1. **Objem**: kostka → Material ▸ Principled Volume (nebo Add ▸ Volume) → Material Preview, pak F12. Dřív pád, teď má fungovat. Nech 5 min v MP (H50).
@@ -36,7 +36,7 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 *Co nefunguje*: **H57** Translucent BSDF ve F12 tmavší než desktop (PC i iPad, `v2_nodes2`). Příčina potvrzena (ztracená tloušťka v gbufferu, formát UNORM_16_16 ve WebGPU), první pokus o opravu zčernal Glass → vrácen, plán v BACKLOG. Wireframe uzel bez čar (známé omezení WebGPU). `read_write` ještě v bake objemové sondy (vzácné, plán v BACKLOG H55). Git fork má poškozený starý objekt v reflogu (`git gc` hlásí `bad tree object`) — commity a push fungují, neřešil jsem.
 
 # 29. 11. 07:20– — PRIORITA 0 (Lukáš 28. 11.): iPad bez Mantaflow + CJK font líně + volba „Plná verze (experimentální)“
-Výsledek: 🟡 hotovo na PC (testy PASS), regrese lean sim běží; iPad neověřen
+Výsledek: 🟡 hotovo na PC (testy PASS, regrese zelené — viz souhrn výše); iPad neověřen
 
 *Co jsem udělal* (rozdělal noční běh 03:05, skončil na limitu bez commitu; já ověřil a commitnul)
 - **Lean (iPad) build bez Mantaflow** (`WITH_MOD_FLUID=OFF`, `scripts/lean_build.sh`). PC build dál s kapalinami (`cycles_pc_build.sh` `WITH_MOD_FLUID=ON`).
