@@ -2510,7 +2510,7 @@ try {
     const failTest = /[?&]pipethrow=(\w+)/.exec(globalThis.__PT_SEARCH || location.search); /* test hook: "sparse" = act like Safari, "all" = always throw */
     let badMod = null;
     let noteCh = null; /* -> telemetry "gpuerr" record (visible in out/ipad even if the thread dies) */
-    const note = (m) => { try { (noteCh || (noteCh = new BroadcastChannel("blender-gpuerr"))).postMessage(m); } catch (_) {} };
+    const note = (m) => { console.log("WGPU_NOTE " + m); try { (noteCh || (noteCh = new BroadcastChannel("blender-gpuerr"))).postMessage(m); } catch (_) {} };
     /* B3: stopa před každou pipeline. iPad může spadnout bez jediné chyby, tohle je pak poslední, co PC vidí. */
     const crumbOn = /[?&]tel=1/.test(globalThis.__PT_SEARCH || location.search);
     let crumbCh = null;
