@@ -23,6 +23,10 @@ Výsledek: 🟡 vše na PC zelené (závěrečné `regress_all` 0 FAIL 00:40, `r
 
 *Úklid*: všechny testy doběhly, na pozadí nic neběží (ověřeno `ps` + Windows `node.exe`); vite z 27. 11. nechán.
 
+# 29. 11. 03:30 — lov chyb: ukládání .blend ve variantách
+Výsledek: ✅ bez nálezu
+- `scripts/v2_save_win.sh` (v `regress_all`, zatím spuštěno jen samostatně): bez/s kompresí, Save Copy, zabalený obrázek (originál smazán), relativní cesty → otevřít: objekty, zabalení, relativní cesta, český text 3D = desktop 5.3.0, Chrome i lean sim. (Pozn.: `read_homefile` v timeru zruší kontext i v testu — mazat scénu ručně.)
+
 # 28. 11. 22:50 — F9: Python `sqlite3` a `bz2` (lov chyb)
 Výsledek: ✅ PC + lean sim; iPad neověřen; `regress_all` 0 FAIL (29. 11. 00:40), `regress_sim` lean 0 FAIL (02:57)
 - `import _sqlite3` / `_bz2` dřív zasekl Python (chyběly knihovny, abort ve vlákně). Teď SQLite + bzip2 přilinkované, skutečný modul `sqlite3` funguje (DB v paměti, 100 řádků = desktop). Link bez jediného nedefinovaného symbolu.

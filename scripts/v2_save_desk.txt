@@ -1,0 +1,5 @@
+OPS v2sv plain ['Opice', 'Text'] packed=False px=None rel=True ['žluťoučký kůň']
+OPS v2sv compress ['Opice', 'Text'] packed=False px=None rel=False ['žluťoučký kůň']
+OPS v2sv copy ['Opice', 'Text'] packed=False px=None rel=False ['žluťoučký kůň']
+OPS v2sv pack ['Opice', 'Text'] packed=True px=None rel=False ['žluťoučký kůň']
+OPS v2sv relative ['Opice', 'Text'] packed=False px=None rel=True ['žluťoučký kůň']
