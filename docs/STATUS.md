@@ -29,6 +29,8 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 
 *Pages*: `out/pages` zabaleno znovu 29. 11. 13:45 (oba buildy s H61, `font-cjk.woff2`, lišta H60; `pages_win` PASS online+offline) — **publish = ty** (`publish_pages.sh`).
 
+*Závěr 13:47*: poslední běh (13:46–14:00) jen kontrola — 14 min nestačí na celou regresi (~2,5 h), nic nového nespuštěno; ověřeno: žádné procesy na pozadí, repo čisté, vše pushnuté, `ask.txt` není.
+
 *Úklid*: na pozadí nic neběží (regrese, testy, buildy skončily; Windows node z testů 0); vite z 27. 11. nechán. Smazán starý `demo/public/ask.txt` (ASK z 8. 11.). `out/pages` = stejné buildy jako `demo/public` (13:45).
 
 *Co dál*: celá regrese po H61, H60 Grease Pencil ve F12 (nejdůležitější), H57 Translucent, H58 area stín, H59 Sky Texture, H55 bake objemové sondy, F12 na iPadu se stíny (čeká na tvoje rozhodnutí), PC `regress_all` celá.
