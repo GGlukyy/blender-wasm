@@ -29,11 +29,11 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 
 *Úklid*: na pozadí nic neběží (regrese, testy, buildy skončily; Windows node z testů 0); vite z 27. 11. nechán. Smazán starý `demo/public/ask.txt` (ASK z 8. 11.). `out/pages` = stejné buildy jako `demo/public` (09:29, ověřeno `cmp`).
 
-*Co dál*: H57 Translucent, H55 bake objemové sondy, F12 na iPadu se stíny (čeká na tvoje rozhodnutí), PC `regress_all` celá.
+*Co dál*: H57 Translucent, H58 area stín, H55 bake objemové sondy, F12 na iPadu se stíny (čeká na tvoje rozhodnutí), PC `regress_all` celá.
 
 *Rozhodni ty*: iPad „MP lite“ vypíná stíny, raytracing a AO pro celou scénu → **i F12 render na iPadu je bez stínů** (při uložení se původní hodnoty vrátí do .blend). Chceš pro F12 zapnout plnou kvalitu (víc paměti při renderu)?
 
-*Co nefunguje*: **H57** Translucent BSDF ve F12 tmavší než desktop (PC i iPad, `v2_nodes2`). Příčina potvrzena (ztracená tloušťka v gbufferu, formát UNORM_16_16 ve WebGPU), první pokus o opravu zčernal Glass → vrácen, plán v BACKLOG. Wireframe uzel bez čar (známé omezení WebGPU). `read_write` ještě v bake objemové sondy (vzácné, plán v BACKLOG H55). Git fork má poškozený starý objekt v reflogu (`git gc` hlásí `bad tree object`) — commity a push fungují, neřešil jsem.
+*Co nefunguje*: **H57** Translucent BSDF ve F12 tmavší než desktop (PC i iPad, `v2_nodes2`). Příčina potvrzena (ztracená tloušťka v gbufferu, formát UNORM_16_16 ve WebGPU), první pokus o opravu zčernal Glass → vrácen, plán v BACKLOG. **H58** stín area světla ve F12 slabší než desktop (PC i iPad, `v2_lights`, změřeno, neopraveno). Wireframe uzel bez čar (známé omezení WebGPU). `read_write` ještě v bake objemové sondy (vzácné, plán v BACKLOG H55). Git fork má poškozený starý objekt v reflogu (`git gc` hlásí `bad tree object`) — commity a push fungují, neřešil jsem.
 
 # 29. 11. 07:20– — PRIORITA 0 (Lukáš 28. 11.): iPad bez Mantaflow + CJK font líně + volba „Plná verze (experimentální)“
 Výsledek: 🟡 hotovo na PC (testy PASS, regrese zelené — viz souhrn výše); iPad neověřen
