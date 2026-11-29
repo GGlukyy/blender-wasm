@@ -9,6 +9,7 @@ Výsledek: 🟡 vše na PC zelené (závěrečné `regress_all` 0 FAIL 00:40, `r
 4b. **Python**: `import sqlite3`/`bz2` už nezasekne Blender (chyběly knihovny) — skutečný `sqlite3` funguje; 232 stdlib modulů = desktop.
 5. Nové testy v `regress_all`: formáty (14), varianty (26), čtení cizích obrázků, export→import 9 3D formátů, Fluid bake, GN simulace bake, další exportéry — vše = desktop 5.3.0.
 6. Nález pro Blender (ne náš): Undo Memory Limit v Edit Mode se nepočítá.
+7. Nový nález (náš, neopraveno): razítko Burn Into Image chybí ve F12 → BACKLOG V2h, oprava příští běh. Testy `v2_save`, `v2_link` (ukládání .blend, knihovny) = desktop.
 
 *Pushnuto*: master (poslední 6d9e832+), fork `ipad-5.3` e35dd8747e3e = `BLENDER_REF`. `demo/public` = poslední buildy. **`out/pages` zabaleno 29. 11. 03:00 (nové i `assets.tar.zst`) — publish = ty.** `build-5.3` = PC strom.
 
