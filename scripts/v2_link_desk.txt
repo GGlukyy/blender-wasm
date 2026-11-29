@@ -1,0 +1,5 @@
+OPS v2ln append ['Lib_Obj'] 1
+OPS v2ln link //lib.blend 3 ['Inst', 'Lib_Obj']
+OPS v2ln override True [('Inst', False), ('Lib_Obj', False), ('Lib_Obj', True)]
+OPS v2ln reload 1 ['Inst', 'Lib_Obj', 'Lib_Obj']
+OPS v2ln local [('Inst', True), ('Lib_Obj', False), ('Lib_Obj', True), ('Lib_Obj.001', True)]

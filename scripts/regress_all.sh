@@ -95,6 +95,7 @@ run v2_gnbake scripts/v2_gnbake_win.sh # F5: GN simulation bake na disk = deskto
 run v2_exp2 scripts/v2_exp2_win.sh # F6: UV layout, OBJ+MTL, BVH, GP SVG, SVG import
 run v2_font scripts/v2_font_win.sh # F7: 3D text s fonty → mesh = desktop
 run v2_save scripts/v2_save_win.sh # F10: .blend uložit ve variantách → otevřít = desktop
+run v2_link scripts/v2_link_win.sh # F11: Append/Link/Override/Reload/Make Local = desktop
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000
 run fuzz scripts/fuzz_win.sh
 run ui_fuzz scripts/ui_fuzz_win.sh

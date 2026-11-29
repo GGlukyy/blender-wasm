@@ -23,6 +23,10 @@ Výsledek: 🟡 vše na PC zelené (závěrečné `regress_all` 0 FAIL 00:40, `r
 
 *Úklid*: všechny testy doběhly, na pozadí nic neběží (ověřeno `ps` + Windows `node.exe`); vite z 27. 11. nechán.
 
+# 29. 11. 03:40 — lov chyb: knihovny (Append / Link / Override)
+Výsledek: ✅ bez nálezu
+- `scripts/v2_link_win.sh` (v `regress_all`, zatím jen samostatně): Append objektu, Link kolekce s relativní cestou `//lib.blend`, Library Override, Reload knihovny, Make Local = desktop 5.3.0, Chrome i lean sim.
+
 # 29. 11. 03:30 — lov chyb: ukládání .blend ve variantách
 Výsledek: ✅ bez nálezu
 - `scripts/v2_save_win.sh` (v `regress_all`, zatím spuštěno jen samostatně): bez/s kompresí, Save Copy, zabalený obrázek (originál smazán), relativní cesty → otevřít: objekty, zabalení, relativní cesta, český text 3D = desktop 5.3.0, Chrome i lean sim. (Pozn.: `read_homefile` v timeru zruší kontext i v testu — mazat scénu ručně.)
