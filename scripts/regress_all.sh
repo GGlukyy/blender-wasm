@@ -106,6 +106,7 @@ run v2_cycles2 scripts/v2_cycles2_win.sh # F12 Cycles CPU = desktop (jen PC)
 run v2_cam scripts/v2_cam_win.sh # F12 EEVEE typy kamer (ortho, shift, panorama) = desktop
 run v2_inst scripts/v2_inst_win.sh # F12 EEVEE instancing (GN, kolekce, vertex, částice) = desktop
 run v2_nodesc scripts/v2_nodesc_win.sh # F12 Cycles shader uzly = desktop (jen PC)
+run v2_tex scripts/v2_tex_win.sh # H61: F12 obrázkové textury (Clip, Mirror, Closest, Workbench) = desktop
 run v2_gnbake scripts/v2_gnbake_win.sh # F5: GN simulation bake na disk = desktop
 run v2_exp2 scripts/v2_exp2_win.sh # F6: UV layout, OBJ+MTL, BVH, GP SVG, SVG import
 run v2_font scripts/v2_font_win.sh # F7: 3D text s fonty → mesh = desktop

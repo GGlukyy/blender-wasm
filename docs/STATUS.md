@@ -4,17 +4,18 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 *Co je nového* (podle důležitosti)
 1. **🔴→✅ H55: Principled Volume a průhledný (Blended) materiál na iPadu shodily celou aplikaci.** Nodual shadery (iPad nemá dual-source) v buildu vůbec nebyly — po přepínání build stromů se nepřegenerovaly (LESSONS). Nejspíš i příčina tvých pádů s objemem (H50) — odhad. Opraveno v obou buildech.
 2. **Motion blur ve F12 na iPadu dával černý obrázek** (Safari neumí `read_write` rgba16f). Opraveno (fork bd305c9b26cb).
+2c. **H61: textury s Extension = Clip (nálepky, decals) měly na webu protažený okraj** (WebGPU nemá border color) — opraveno shaderovou maskou (13:45, fork f0d0d68062b5; `v2_tex` PASS PC + lean sim, tour 75/75; celá regrese po této poslední změně už neběžela).
 2b. **H56: odrazy ze Sphere Light Probe byly černé** (web obecně, i PC): chyběla WebGPU featura `float32-blendable`. Opraveno (fork 668a3af4322c).
 3. **PRIORITA 0 hotová**: iPad bez Mantaflow, CJK font líně (+ offline), volba „Plná verze (experimentální)“ a „Fonty pro CJK“ na úvodní obrazovce, hláška u Fluid (detaily níže).
 4. **V2h** razítko (Burn Into Image) ve F12 = desktop; **F8** obří obrázek 16384² + `image.pixels` už neshodí web.
-5. Nové testy (lov chyb), vše = desktop 5.3.0 na PC i lean sim: `v2_cycles2` (F12 Cycles, jen PC), `v2_cam` (typy kamer vč. panoramat), `v2_inst` (instancing 900×, kolekce, částice), `v2_nodesc` (23 shader uzlů v Cycles, jen PC), `v2_probe` (planar + sphere probe), `v2_wb2` (12 voleb Workbench F12), `v2_eevee2` (F12 EEVEE: stíny, raytracing, objem, SSS, Blended/Dithered, emise, motion blur, DoF, průhledný film), `v2_rig2` (constraints, driver, shape keys, lattice, armatura s auto vahami, NLA, částice, křivky), `v2_mod3` (12 modifikátorů mimo journey), `v2_edit3` (16 edit operátorů), `v2_ops4` (armatura/pose/IK bake, křivky, F-Curve, metaball, text). Vše v `regress_all`. Mimo regresi (našly rozdíl): `v2_nodes2` (H57), `v2_lights` (H58), `v2_world` (H59: Sky Texture osvětlí podlahu slaběji), `v2_gp` (H60), `v2_mat3` (H57 refrakce), `v2_tex` (H61).
+5. Nové testy (lov chyb), vše = desktop 5.3.0 na PC i lean sim: `v2_cycles2` (F12 Cycles, jen PC), `v2_cam` (typy kamer vč. panoramat), `v2_inst` (instancing 900×, kolekce, částice), `v2_nodesc` (23 shader uzlů v Cycles, jen PC), `v2_tex` (obrázkové textury), `v2_probe` (planar + sphere probe), `v2_wb2` (12 voleb Workbench F12), `v2_eevee2` (F12 EEVEE: stíny, raytracing, objem, SSS, Blended/Dithered, emise, motion blur, DoF, průhledný film), `v2_rig2` (constraints, driver, shape keys, lattice, armatura s auto vahami, NLA, částice, křivky), `v2_mod3` (12 modifikátorů mimo journey), `v2_edit3` (16 edit operátorů), `v2_ops4` (armatura/pose/IK bake, křivky, F-Curve, metaball, text). Vše v `regress_all`. Mimo regresi (našly rozdíl): `v2_nodes2` (H57), `v2_lights` (H58), `v2_world` (H59: Sky Texture osvětlí podlahu slaběji), `v2_gp` (H60), `v2_mat3` (H57 refrakce).
 
 *Důkaz*: `v2_eevee2` PASS PC + lean sim (předtím v sim pád), `vol_blend` PASS lean sim (předtím FAIL), `v2_stamp`, `v2_bigimg`, `v2_fluid`, `fluidmsg`, `cjk`, `p0opts` PASS.
 - `regress_sim` lean (`out/regress_sim_lean8.log`, 09:34–12:00): **0 skutečných FAIL**, journey celá OK. 3 FAILy byly chyby testů → opraveny: `fluid` (lean bez Mantaflow = ZNÁMÉ OMEZENÍ), `cjk` (závod: měřil před přenačtením fontů), `p0opts` (v sim nemá smysl, přeskočí se).
 - PC: celá `regress_all` nestihla (~2,5 h) → `scripts/regress_pick.sh` 25 klíčových testů (`out/regress_pc8_pick.log`): **0 FAIL**, parity 0 ❌, interactive/undo/sculpt/touch, všechny shader sweepy 0 selhání, F12 testy = desktop.
 - Tour lean sim 75/75, `package_pages.sh` → `out/pages` (99 MB) + `pages_win.sh` PASS online i offline.
 
-*Pushnuto*: master (poslední 5343d11+), fork `ipad-5.3` 668a3af4322c = `BLENDER_REF`. `demo/public` = nové buildy (lean + PC 09:29; zálohy `out/bak_pre_f8/`, `out/bak_pc_f8/`). `build-5.3` je teď **PC** strom.
+*Pushnuto*: master (poslední 5343d11+), fork `ipad-5.3` f0d0d68062b5 = `BLENDER_REF`. `demo/public` = nové buildy (lean 13:35 + PC 13:26 s H61; zálohy zregresovaných `out/bak_lean_regressed/`, `out/bak_pc_regressed/`; zálohy `out/bak_pre_f8/`, `out/bak_pc_f8/`). `build-5.3` je teď **LEAN** strom.
 
 *Co otestovat na iPadu* (podle důležitosti)
 1. **Objem**: kostka → Material ▸ Principled Volume (nebo Add ▸ Volume) → Material Preview, pak F12. Dřív pád, teď má fungovat. Nech 5 min v MP (H50).
@@ -24,16 +25,17 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 5. Physics ▸ Fluid → hláška „jen v plné verzi“.
 6. Render ▸ Motion Blur zapnout + animovaný objekt → F12 není černý.
 7. Add ▸ Light Probe ▸ Sphere + kovová podlaha → F12 odrazy nejsou černé.
+8. Obrázková textura s Extension = Clip (např. nálepka zmenšená Mappingem) → mimo obrázek průhledná, ne protažený okraj.
 
 *Pages*: `out/pages` zabaleno znovu 29. 11. 13:12 (oba buildy, `font-cjk.woff2`, lišta H60; `pages_win` PASS online+offline) — **publish = ty** (`publish_pages.sh`).
 
 *Úklid*: na pozadí nic neběží (regrese, testy, buildy skončily; Windows node z testů 0); vite z 27. 11. nechán. Smazán starý `demo/public/ask.txt` (ASK z 8. 11.). `out/pages` = stejné buildy jako `demo/public` (09:29, ověřeno `cmp`).
 
-*Co dál*: H60 Grease Pencil ve F12 (nejdůležitější), H61 Clip textury (~1 h), H57 Translucent, H58 area stín, H59 Sky Texture, H55 bake objemové sondy, F12 na iPadu se stíny (čeká na tvoje rozhodnutí), PC `regress_all` celá.
+*Co dál*: celá regrese po H61, H60 Grease Pencil ve F12 (nejdůležitější), H57 Translucent, H58 area stín, H59 Sky Texture, H55 bake objemové sondy, F12 na iPadu se stíny (čeká na tvoje rozhodnutí), PC `regress_all` celá.
 
 *Rozhodni ty*: iPad „MP lite“ vypíná stíny, raytracing a AO pro celou scénu → **i F12 render na iPadu je bez stínů** (při uložení se původní hodnoty vrátí do .blend). Chceš pro F12 zapnout plnou kvalitu (víc paměti při renderu)?
 
-*Co nefunguje*: **H61 textura s Extension = Clip se chová jako Extend** (nálepky/decals mají protažený okraj; nový nález, `v2_tex`). **H60 Grease Pencil se ve F12 nevykreslí** — starší záměrné obejití ve forku (jinak byl celý obrázek černý), nikde nezapsané; teď aspoň oranžová lišta s vysvětlením, plán opravy v BACKLOG. **H57** Translucent BSDF ve F12 tmavší a **refrakce (sklo s raytracingem) jiná** než desktop (PC i iPad, `v2_nodes2`, `v2_mat3`). Příčina potvrzena (ztracená tloušťka v gbufferu, formát UNORM_16_16 ve WebGPU), první pokus o opravu zčernal Glass → vrácen, plán v BACKLOG. **H58** stín area světla ve F12 slabší než desktop (PC i iPad, `v2_lights`, změřeno, neopraveno). Wireframe uzel bez čar (známé omezení WebGPU). `read_write` ještě v bake objemové sondy (vzácné, plán v BACKLOG H55). Git fork má poškozený starý objekt v reflogu (`git gc` hlásí `bad tree object`) — commity a push fungují, neřešil jsem.
+**H60 Grease Pencil se ve F12 nevykreslí** — starší záměrné obejití ve forku (jinak byl celý obrázek černý), nikde nezapsané; teď aspoň oranžová lišta s vysvětlením, plán opravy v BACKLOG. **H57** Translucent BSDF ve F12 tmavší a **refrakce (sklo s raytracingem) jiná** než desktop (PC i iPad, `v2_nodes2`, `v2_mat3`). Příčina potvrzena (ztracená tloušťka v gbufferu, formát UNORM_16_16 ve WebGPU), první pokus o opravu zčernal Glass → vrácen, plán v BACKLOG. **H58** stín area světla ve F12 slabší než desktop (PC i iPad, `v2_lights`, změřeno, neopraveno). Wireframe uzel bez čar (známé omezení WebGPU). `read_write` ještě v bake objemové sondy (vzácné, plán v BACKLOG H55). Git fork má poškozený starý objekt v reflogu (`git gc` hlásí `bad tree object`) — commity a push fungují, neřešil jsem.
 
 # 29. 11. 07:20– — PRIORITA 0 (Lukáš 28. 11.): iPad bez Mantaflow + CJK font líně + volba „Plná verze (experimentální)“
 Výsledek: 🟡 hotovo na PC (testy PASS, regrese zelené — viz souhrn výše); iPad neověřen
