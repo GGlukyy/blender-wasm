@@ -876,6 +876,13 @@ const scan = (t) => {
       n.textContent = "⚠️ Obrázek se nepodařilo uložit (" + m[1] + ")." + (ext === "AVIF" ? " AVIF web neumí zapsat." : "") + " Zkus PNG, JPEG, WebP nebo OpenEXR.";
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
+  /* H60: Grease Pencil se ve F12 na webu přeskakuje (gpencil_render.cc) — jinak by uživatel nevěděl, proč tahy chybí. */
+  if (t.includes("grease pencil is skipped in renders") && !document.getElementById("gp-skip")) {
+    const n = document.createElement("div"); n.id = "gp-skip";
+    n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(200,120,0,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
+    n.textContent = "ℹ️ Grease Pencil se ve F12 renderu na webu zatím nevykreslí (ve viewportu ano). Ostatní scéna se vyrenderuje.";
+    document.body.appendChild(n); setTimeout(() => n.remove(), 12000); console.log("WEB_GP_SKIP_BAR shown");
+  }
   if (/^RESTORE_AUTO\b/.test(t.trim())) { localStorage.setItem("restoring", "1"); setTimeout(() => localStorage.removeItem("restoring"), 60000); }
   if (/^RESTORE_CRASHED_OFFER\b/.test(t.trim()) && window.__RESTORE_CRASHED__ && !document.getElementById("restore-crashed-note")) showRestoreCrashed();
   if (t.includes("WEB_MP_BLOCKED")) showMpBlocked();
