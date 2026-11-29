@@ -1,3 +1,25 @@
+# 29. 11. 07:20– — PRIORITA 0 (Lukáš 28. 11.): iPad bez Mantaflow + CJK font líně + volba „Plná verze (experimentální)“
+Výsledek: 🟡 hotovo na PC (testy PASS), regrese lean sim běží; iPad neověřen
+
+*Co jsem udělal* (rozdělal noční běh 03:05, skončil na limitu bez commitu; já ověřil a commitnul)
+- **Lean (iPad) build bez Mantaflow** (`WITH_MOD_FLUID=OFF`, `scripts/lean_build.sh`). PC build dál s kapalinami (`cycles_pc_build.sh` `WITH_MOD_FLUID=ON`).
+- **CJK font (10,9 MB) už není v `assets.tar`** → samostatný `font-cjk.woff2`. Načte se: PC build hned, iPad jen když (a) jazyk UI = čínština/japonština/korejština (Blender pošle `WEB_CJK_NEED`, JS font dotáhne, Blender znovu načte fonty), (b) volba „Fonty pro CJK (experimentální)“, (c) jazyk zařízení zh/ja/ko.
+- **Úvodní obrazovka na iPadu**: dvě zaškrtávátka — „Plná verze (experimentální)“ (= PC build: Cycles, kapaliny, video, CJK; pamatuje se v localStorage, `?full=1/0`, stránka se načte znovu) a „Fonty pro CJK“. Štítek RAM má u plné verze základ +90 MB (odhad z měření níže).
+- **Fluid v lean buildu**: Physics ▸ Fluid ukáže „Simulace kapalin je jen v plné verzi (experimentální)“, Quick Liquid/Smoke hlásí totéž červeně (dřív ticho).
+
+*Měření* (`h50e_win.sh`, `?cycles=0&webkit_sim=1&ipad=1`, prázdná scéna, 30 s po startu; renderer privátní / working set MB):
+| build | renderer | WS | JS heap před spuštěním |
+|---|---|---|---|
+| lean před (28. 11. 19:15) | 1586 | 817 | — |
+| lean po P0 | 1544 | 778 | 182 |
+| plná verze na iPadu (`full=1`) | 1604 | 865 | 210 |
+→ lean −42 MB / −39 MB WS. Plná verze +60 / +87 MB proti lean.
+
+*Důkaz*: `fluidmsg_win.sh` PASS (lean: panel + Quick Liquid/Smoke hláška), `cjk_win.sh` PASS (lean bez fontu → ja_JP → font dotažen, šířka japonského textu 264 px = PC build; bez fontu 218 = čtverečky), `p0opts_win.sh` PASS (přepínače: lean stáhne jen `blender.wasm`, plná `blender-pc.wasm` + font, PC bez přepínačů), tour lean sim 75/75 a `full=1` 75/75 (noční běh 03:39/03:46).
+
+*Co nefunguje / pozor*
+- Offline (Pages bez sítě): když font CJK nikdy nebyl stažený, japonské UI offline zůstane ve čtverečcích (font se ukládá do cache až při prvním stažení).
+
 # Víkend 28.–29. 11. — SOUHRN (stav 29. 11. 03:05, konec běhu)
 Výsledek: 🟡 vše na PC zelené (závěrečné `regress_all` 0 FAIL 00:40, `regress_sim` lean 0 FAIL 02:57, Pages PASS online+offline), iPad neověřen; cíl paměti −500 MB nesplněn (−194 až −243 MB)
 
