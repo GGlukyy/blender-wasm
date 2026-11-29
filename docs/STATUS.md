@@ -7,7 +7,7 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 2b. **H56: odrazy ze Sphere Light Probe byly černé** (web obecně, i PC): chyběla WebGPU featura `float32-blendable`. Opraveno (fork 668a3af4322c).
 3. **PRIORITA 0 hotová**: iPad bez Mantaflow, CJK font líně (+ offline), volba „Plná verze (experimentální)“ a „Fonty pro CJK“ na úvodní obrazovce, hláška u Fluid (detaily níže).
 4. **V2h** razítko (Burn Into Image) ve F12 = desktop; **F8** obří obrázek 16384² + `image.pixels` už neshodí web.
-5. Nové testy (lov chyb), vše = desktop 5.3.0 na PC i lean sim: `v2_cycles2` (F12 Cycles, jen PC), `v2_probe` (planar + sphere probe), `v2_wb2` (12 voleb Workbench F12), `v2_eevee2` (F12 EEVEE: stíny, raytracing, objem, SSS, Blended/Dithered, emise, motion blur, DoF, průhledný film), `v2_rig2` (constraints, driver, shape keys, lattice, armatura s auto vahami, NLA, částice, křivky), `v2_mod3` (12 modifikátorů mimo journey), `v2_edit3` (16 edit operátorů), `v2_ops4` (armatura/pose/IK bake, křivky, F-Curve, metaball, text). Vše v `regress_all`. Mimo regresi (našly rozdíl): `v2_nodes2` (H57), `v2_lights` (H58).
+5. Nové testy (lov chyb), vše = desktop 5.3.0 na PC i lean sim: `v2_cycles2` (F12 Cycles, jen PC), `v2_probe` (planar + sphere probe), `v2_wb2` (12 voleb Workbench F12), `v2_eevee2` (F12 EEVEE: stíny, raytracing, objem, SSS, Blended/Dithered, emise, motion blur, DoF, průhledný film), `v2_rig2` (constraints, driver, shape keys, lattice, armatura s auto vahami, NLA, částice, křivky), `v2_mod3` (12 modifikátorů mimo journey), `v2_edit3` (16 edit operátorů), `v2_ops4` (armatura/pose/IK bake, křivky, F-Curve, metaball, text). Vše v `regress_all`. Mimo regresi (našly rozdíl): `v2_nodes2` (H57), `v2_lights` (H58), `v2_world` (H59: Sky Texture osvětlí podlahu slaběji).
 
 *Důkaz*: `v2_eevee2` PASS PC + lean sim (předtím v sim pád), `vol_blend` PASS lean sim (předtím FAIL), `v2_stamp`, `v2_bigimg`, `v2_fluid`, `fluidmsg`, `cjk`, `p0opts` PASS.
 - `regress_sim` lean (`out/regress_sim_lean8.log`, 09:34–12:00): **0 skutečných FAIL**, journey celá OK. 3 FAILy byly chyby testů → opraveny: `fluid` (lean bez Mantaflow = ZNÁMÉ OMEZENÍ), `cjk` (závod: měřil před přenačtením fontů), `p0opts` (v sim nemá smysl, přeskočí se).
@@ -29,7 +29,7 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 
 *Úklid*: na pozadí nic neběží (regrese, testy, buildy skončily; Windows node z testů 0); vite z 27. 11. nechán. Smazán starý `demo/public/ask.txt` (ASK z 8. 11.). `out/pages` = stejné buildy jako `demo/public` (09:29, ověřeno `cmp`).
 
-*Co dál*: H57 Translucent, H58 area stín, H55 bake objemové sondy, F12 na iPadu se stíny (čeká na tvoje rozhodnutí), PC `regress_all` celá.
+*Co dál*: H57 Translucent, H58 area stín, H59 Sky Texture, H55 bake objemové sondy, F12 na iPadu se stíny (čeká na tvoje rozhodnutí), PC `regress_all` celá.
 
 *Rozhodni ty*: iPad „MP lite“ vypíná stíny, raytracing a AO pro celou scénu → **i F12 render na iPadu je bez stínů** (při uložení se původní hodnoty vrátí do .blend). Chceš pro F12 zapnout plnou kvalitu (víc paměti při renderu)?
 
