@@ -95,6 +95,11 @@ TAILN=3 run cjk scripts/cjk_win.sh # P0: CJK font líně (lean) = PC
 run p0opts scripts/p0opts_win.sh # P0: přepínače Plná verze / CJK, CJK font offline na disk
 run v2_stamp scripts/v2_stamp_win.sh # V2h: Burn Into Image = desktop
 run v2_bigimg scripts/v2_bigimg_win.sh # F8: obří obrázky + pixels nespadnou
+run v2_eevee2 scripts/v2_eevee2_win.sh # H55: F12 EEVEE funkce (objem, Blended, motion blur…) = desktop
+run v2_rig2 scripts/v2_rig2_win.sh # constraints, driver, shape keys, lattice, armatura, NLA, particles
+run v2_mod3 scripts/v2_mod3_win.sh # modifikátory mimo journey
+run v2_edit3 scripts/v2_edit3_win.sh # edit-mode operátory mimo journey
+run v2_ops4 scripts/v2_ops4_win.sh # armature/pose/curve/fcurve/meta/text
 run v2_gnbake scripts/v2_gnbake_win.sh # F5: GN simulation bake na disk = desktop
 run v2_exp2 scripts/v2_exp2_win.sh # F6: UV layout, OBJ+MTL, BVH, GP SVG, SVG import
 run v2_font scripts/v2_font_win.sh # F7: 3D text s fonty → mesh = desktop
