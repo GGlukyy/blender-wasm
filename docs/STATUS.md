@@ -27,6 +27,8 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 
 *Pages*: `out/pages` zabaleno 29. 11. ~12:50 (oba buildy, `font-cjk.woff2`) — **publish = ty** (`publish_pages.sh`).
 
+*Úklid*: na pozadí nic neběží (regrese, testy, buildy skončily; Windows node z testů 0); vite z 27. 11. nechán. Smazán starý `demo/public/ask.txt` (ASK z 8. 11.). `out/pages` = stejné buildy jako `demo/public` (09:29, ověřeno `cmp`).
+
 *Co dál*: H57 Translucent, H55 bake objemové sondy, F12 na iPadu se stíny (čeká na tvoje rozhodnutí), PC `regress_all` celá.
 
 *Rozhodni ty*: iPad „MP lite“ vypíná stíny, raytracing a AO pro celou scénu → **i F12 render na iPadu je bez stínů** (při uložení se původní hodnoty vrátí do .blend). Chceš pro F12 zapnout plnou kvalitu (víc paměti při renderu)?
