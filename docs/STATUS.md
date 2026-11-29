@@ -4,13 +4,14 @@ Výsledek: 🟡 hodně oprav na PC ověřeno, regrese běží (lean sim → PC);
 *Co je nového* (podle důležitosti)
 1. **🔴→✅ H55: Principled Volume a průhledný (Blended) materiál na iPadu shodily celou aplikaci.** Nodual shadery (iPad nemá dual-source) v buildu vůbec nebyly — po přepínání build stromů se nepřegenerovaly (LESSONS). Nejspíš i příčina tvých pádů s objemem (H50) — odhad. Opraveno v obou buildech.
 2. **Motion blur ve F12 na iPadu dával černý obrázek** (Safari neumí `read_write` rgba16f). Opraveno (fork bd305c9b26cb).
+2b. **H56: odrazy ze Sphere Light Probe byly černé** (web obecně, i PC): chyběla WebGPU featura `float32-blendable`. Opraveno (fork 668a3af4322c).
 3. **PRIORITA 0 hotová**: iPad bez Mantaflow, CJK font líně (+ offline), volba „Plná verze (experimentální)“ a „Fonty pro CJK“ na úvodní obrazovce, hláška u Fluid (detaily níže).
 4. **V2h** razítko (Burn Into Image) ve F12 = desktop; **F8** obří obrázek 16384² + `image.pixels` už neshodí web.
-5. Nové testy (lov chyb), vše = desktop 5.3.0 na PC i lean sim: `v2_eevee2` (F12 EEVEE: stíny, raytracing, objem, SSS, Blended/Dithered, emise, motion blur, DoF, průhledný film), `v2_rig2` (constraints, driver, shape keys, lattice, armatura s auto vahami, NLA, částice, křivky), `v2_mod3` (12 modifikátorů mimo journey), `v2_edit3` (16 edit operátorů), `v2_ops4` (armatura/pose/IK bake, křivky, F-Curve, metaball, text). Vše v `regress_all`.
+5. Nové testy (lov chyb), vše = desktop 5.3.0 na PC i lean sim: `v2_probe` (planar + sphere probe), `v2_wb2` (12 voleb Workbench F12), `v2_eevee2` (F12 EEVEE: stíny, raytracing, objem, SSS, Blended/Dithered, emise, motion blur, DoF, průhledný film), `v2_rig2` (constraints, driver, shape keys, lattice, armatura s auto vahami, NLA, částice, křivky), `v2_mod3` (12 modifikátorů mimo journey), `v2_edit3` (16 edit operátorů), `v2_ops4` (armatura/pose/IK bake, křivky, F-Curve, metaball, text). Vše v `regress_all`.
 
-*Důkaz*: `v2_eevee2` PASS PC + lean sim (předtím v sim pád), `vol_blend` PASS lean sim (předtím FAIL), `v2_stamp`, `v2_bigimg`, `v2_fluid`, `fluidmsg`, `cjk`, `p0opts` PASS. Regrese `regress_sim` lean7 + `regress_all` pc7 běží od 09:10 (výsledek níže, až doběhne).
+*Důkaz*: `v2_eevee2` PASS PC + lean sim (předtím v sim pád), `vol_blend` PASS lean sim (předtím FAIL), `v2_stamp`, `v2_bigimg`, `v2_fluid`, `fluidmsg`, `cjk`, `p0opts` PASS. Regrese `regress_sim` lean8 + `regress_all` pc8 běží od 09:34 (dřívější běhy jsem zastavil kvůli novým opravám) (výsledek níže, až doběhne).
 
-*Pushnuto*: master (poslední a00bcac+), fork `ipad-5.3` bd305c9b26cb = `BLENDER_REF`. `demo/public` = nové buildy (lean 09:07, PC 08:55; zálohy `out/bak_pre_f8/`, `out/bak_pc_f8/`). `build-5.3` je teď **LEAN** strom.
+*Pushnuto*: master (poslední a87d02c+), fork `ipad-5.3` 668a3af4322c = `BLENDER_REF`. `demo/public` = nové buildy (lean + PC 09:29; zálohy `out/bak_pre_f8/`, `out/bak_pc_f8/`). `build-5.3` je teď **PC** strom.
 
 *Co otestovat na iPadu* (podle důležitosti)
 1. **Objem**: kostka → Material ▸ Principled Volume (nebo Add ▸ Volume) → Material Preview, pak F12. Dřív pád, teď má fungovat. Nech 5 min v MP (H50).
@@ -20,7 +21,9 @@ Výsledek: 🟡 hodně oprav na PC ověřeno, regrese běží (lean sim → PC);
 5. Physics ▸ Fluid → hláška „jen v plné verzi“.
 6. Render ▸ Motion Blur zapnout + animovaný objekt → F12 není černý.
 
-*Co nefunguje*: `read_write` rgba16f ještě v planar probe raytracingu a bake objemové sondy (vzácné, BACKLOG H55). Git fork má poškozený starý objekt v reflogu (`git gc` hlásí `bad tree object`) — commity a push fungují, neřešil jsem.
+*Rozhodni ty*: iPad „MP lite“ vypíná stíny, raytracing a AO pro celou scénu → **i F12 render na iPadu je bez stínů** (při uložení se původní hodnoty vrátí do .blend). Chceš pro F12 zapnout plnou kvalitu (víc paměti při renderu)?
+
+*Co nefunguje*: `read_write` rgba16f ještě v bake objemové sondy (vzácné, BACKLOG H55). Git fork má poškozený starý objekt v reflogu (`git gc` hlásí `bad tree object`) — commity a push fungují, neřešil jsem.
 
 # 29. 11. 07:20– — PRIORITA 0 (Lukáš 28. 11.): iPad bez Mantaflow + CJK font líně + volba „Plná verze (experimentální)“
 Výsledek: 🟡 hotovo na PC (testy PASS), regrese lean sim běží; iPad neověřen
