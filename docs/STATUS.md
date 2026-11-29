@@ -1,15 +1,16 @@
-# Víkend 28. 11. — SOUHRN DNE (stav 22:00)
-Výsledek: 🟡 vše na PC zelené (`regress_all` 0 FAIL, `regress_sim` lean 0 FAIL), iPad neověřen; cíl paměti −500 MB nesplněn (−194 až −243 MB)
+# Víkend 28.–29. 11. — SOUHRN (stav 29. 11. 03:05, konec běhu)
+Výsledek: 🟡 vše na PC zelené (závěrečné `regress_all` 0 FAIL 00:40, `regress_sim` lean 0 FAIL 02:57, Pages PASS online+offline), iPad neověřen; cíl paměti −500 MB nesplněn (−194 až −243 MB)
 
 *Co je nového* (podrobnosti v sekcích níže, nejnovější nahoře)
 1. **Paměť iPad buildu** −194 MB (sim, pool 8): uvolněné wasm bajty, méně workerů (OIIO/OpenEXR), `wasm-opt -O2`; undo iPad 256 MB / 16 kroků. Rychlost beze změny.
 2. **O1d** aktualizace sama za běhu (počká na klid, uloží, obnoví).
 3. **Render**: Border bez Crop (V2e), render animace bez kamery hlásí chybu (V2c).
 4. **Formáty**: DPX už neshodí Blender (32bit chyba v OIIO), nově **WEBP, JPEG 2000, Grease Pencil PDF**; AVIF ukáže lištu (zapsat neumí).
+4b. **Python**: `import sqlite3`/`bz2` už nezasekne Blender (chyběly knihovny) — skutečný `sqlite3` funguje; 232 stdlib modulů = desktop.
 5. Nové testy v `regress_all`: formáty (14), varianty (26), čtení cizích obrázků, export→import 9 3D formátů, Fluid bake, GN simulace bake, další exportéry — vše = desktop 5.3.0.
 6. Nález pro Blender (ne náš): Undo Memory Limit v Edit Mode se nepočítá.
 
-*Pushnuto*: master (poslední 6d9e832+), fork `ipad-5.3` e35dd8747e3e = `BLENDER_REF`. `demo/public` = poslední buildy. **`out/pages` zabaleno 28. 11. 22:00 (98 MB) — publish = ty.**
+*Pushnuto*: master (poslední 6d9e832+), fork `ipad-5.3` e35dd8747e3e = `BLENDER_REF`. `demo/public` = poslední buildy. **`out/pages` zabaleno 29. 11. 03:00 (nové i `assets.tar.zst`) — publish = ty.** `build-5.3` = PC strom.
 
 *Co otestovat na iPadu* (podle důležitosti)
 1. Paměť: prázdná scéna 1 min → Jetsam / štítek RAM (dřív ~4 GB). Pošli číslo, přenastavím `membase`.
@@ -20,8 +21,10 @@ Výsledek: 🟡 vše na PC zelené (`regress_all` 0 FAIL, `regress_sim` lean 0 F
 
 *Rozhodni ty*: AVIF (libheif, +2–4 MB), vypnout Mantaflow/OpenVDB/CJK font kvůli paměti (BACKLOG/STATUS P0).
 
+*Úklid*: všechny testy doběhly, na pozadí nic neběží (ověřeno `ps` + Windows `node.exe`); vite z 27. 11. nechán.
+
 # 28. 11. 22:50 — F9: Python `sqlite3` a `bz2` (lov chyb)
-Výsledek: ✅ PC + lean sim; iPad neověřen; `regress_all` 0 FAIL (29. 11. 00:40), `regress_sim` lean běží
+Výsledek: ✅ PC + lean sim; iPad neověřen; `regress_all` 0 FAIL (29. 11. 00:40), `regress_sim` lean 0 FAIL (02:57)
 - `import _sqlite3` / `_bz2` dřív zasekl Python (chyběly knihovny, abort ve vlákně). Teď SQLite + bzip2 přilinkované, skutečný modul `sqlite3` funguje (DB v paměti, 100 řádků = desktop). Link bez jediného nedefinovaného symbolu.
 - Nový `scripts/pystd_win.sh` (v `regress_all`): všech 232 stdlib modulů = desktop 5.3.0; 11 známých mezer vyjmenováno (ctypes, ssl, lzma, _uuid, subinterpretery) — rychle selžou, nevisí.
 - Nasazeno: oba wasm + **nové `assets.tar.zst`** (obsahuje skutečný `sqlite3`). Lean wasm 126,9 MB (+1,2). `build-5.3` je teď **PC** strom.
