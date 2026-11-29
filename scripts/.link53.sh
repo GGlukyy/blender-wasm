@@ -118,6 +118,11 @@ if [ -d "$ROOT/demo/node-assets/nodes" ]; then
   echo ">> staged essentials node assets ($(ls "$STAGE"/5.3/datafiles/assets/nodes/*.blend | wc -l) blends)"
 fi
 
+# P0 (Lukáš 28. 11.): CJK font (10,9 MB) není v assets.tar — JS ho dotáhne líně (čínština/japonština/korejština,
+# volba „Fonty pro CJK“, PC build hned při startu) a vloží do /assets (demo/src/main.js loadCjkFont).
+CJK="$STAGE/5.3/datafiles/fonts/Noto Sans CJK Regular.woff2"
+[ -f "$CJK" ] && mv -f "$CJK" "$OUT/font-cjk.woff2"
+
 # --- assets.tar.zst ----------------------------------------------------------
 echo ">> assets.tar.zst (zstd --ultra -21 -T0)"
 ( cd "$STAGE" && tar -cf "$OUT/assets.tar" 5.3 lib )

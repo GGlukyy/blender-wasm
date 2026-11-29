@@ -15,6 +15,8 @@ def setup(kind):
     f.flow_settings.flow_type = 'LIQUID' if kind == 'LIQUID' else 'SMOKE'; f.flow_settings.flow_behavior = 'INFLOW'
     return dom
 def run():
+    if not bpy.app.build_options.fluid:  # P0: lean (iPad) build je bez Mantaflow, hlášku hlídá fluidmsg_win.sh
+        out('OPS v2fl_lean bez Mantaflow'); out('OPS_DONE'); return
     for kind in ('LIQUID', 'GAS'):
         try:
             dom = setup(kind); bpy.context.view_layer.objects.active = dom

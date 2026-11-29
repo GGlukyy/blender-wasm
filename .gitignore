@@ -50,6 +50,7 @@
 /demo/public/blender-pc.js
 /demo/public/blender-pc.wasm.zst
 /demo/public/assets.tar.zst
+/demo/public/font-cjk.woff2
 /demo/public/manifest.json
 /demo/public/wgsl-cache.json
 

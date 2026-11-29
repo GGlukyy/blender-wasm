@@ -136,6 +136,14 @@
             </div>
           </div>
 
+          <!-- P0 (Lukáš 28. 11.): iPad build šetří paměť; plnou verzi a CJK fonty si uživatel zapne sám (main.js). -->
+          <div id="exp-opts" hidden style="margin:12px 0 0;font:13px/1.4 system-ui,sans-serif;text-align:left">
+            <label style="display:block;margin:4px 0"><input type="checkbox" id="exp-full" />
+              <b>Plná verze (experimentální)</b> — Cycles, simulace kapalin, video, CJK fonty. Víc paměti, častější pády.</label>
+            <label style="display:block;margin:4px 0"><input type="checkbox" id="exp-cjk" />
+              <b>Fonty pro CJK (experimentální)</b> — čínština, japonština, korejština (+11 MB paměti).</label>
+          </div>
+
           <section class="startup-console" aria-label="Startup console">
             <p class="phase-kicker">Startup log</p>
             <div id="console-output" class="console-box" role="log" aria-label="Startup console output"></div>

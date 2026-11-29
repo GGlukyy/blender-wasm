@@ -1,0 +1,22 @@
+# P0: CJK font líně. Před: font v /assets není (lean), japonský text = náhradní znaky. Žádost WEB_CJK_NEED (tu tiskne main.js
+# timer při jazyce zh/ja/ko; web build je ale bez WITH_INTERNATIONAL, jazyk přepnout nejde) → JS font dotáhne, Blender znovu
+# načte fonty → šířka textu jako s fontem od startu (PC build). OPS řádky čte scripts/cjk_win.sh.
+import bpy, sys, os, blf
+def out(*a):
+    print(*a); sys.stdout.flush()
+FONT = os.path.join(bpy.utils.system_resource('DATAFILES'), 'fonts', 'Noto Sans CJK Regular.woff2')
+S = '日本語のテキスト 한국어 中文'
+def w():
+    blf.size(0, 20.0); return round(blf.dimensions(0, S)[0], 1)
+st = {'t': 0}
+out('OPS cjk before exists', os.path.exists(FONT), 'w', w(), 'lang', bpy.context.preferences.view.language)
+if not os.path.exists(FONT): print('WEB_CJK_NEED test', flush=True)
+def _wait():
+    st['t'] += 1
+    if os.path.exists(FONT) and st['t'] > 3 or st['t'] > 40:
+        out('OPS cjk after exists', os.path.exists(FONT), 'w', w())
+        for a in bpy.context.screen.areas: a.tag_redraw()
+        bpy.app.timers.register(lambda: (out('OPS_DONE'), None)[1], first_interval=4.0)
+        return None
+    return 0.5
+bpy.app.timers.register(_wait, first_interval=0.5)

@@ -90,7 +90,8 @@ run v2_nocam scripts/v2_nocam_win.sh # V2c
 run v2g scripts/v2g_win.sh # V2g: lišta při nezapsaném obrázku
 run v2_read scripts/v2_read_win.sh # V2h: čtení PNG paleta/16bit/tRNS, PSD, BMP32 = desktop
 run v2_io scripts/v2_io_win.sh # V2i: export→import OBJ/FBX/glTF/STL/PLY = desktop
-run v2_fluid scripts/v2_fluid_win.sh # F4: Mantaflow bake kapalina+kouř = desktop
+run v2_fluid scripts/v2_fluid_win.sh # F4: Mantaflow bake kapalina+kouř = desktop (lean: jen hláška, P0)
+TAILN=3 run cjk scripts/cjk_win.sh # P0: CJK font líně (lean) = PC
 run v2_gnbake scripts/v2_gnbake_win.sh # F5: GN simulation bake na disk = desktop
 run v2_exp2 scripts/v2_exp2_win.sh # F6: UV layout, OBJ+MTL, BVH, GP SVG, SVG import
 run v2_font scripts/v2_font_win.sh # F7: 3D text s fonty → mesh = desktop

@@ -273,12 +273,21 @@ const manifest = await (async () => {
   try { const t = await (await fetch("manifest.json")).text(); const m = JSON.parse(t); try { localStorage.setItem("manifest.json", t); } catch {} return m; }
   catch (e) { const t = localStorage.getItem("manifest.json"); if (t) return JSON.parse(t); throw e; }
 })();
-/* C1: PC (Chrome, Mac Safari) gets blender-pc.{js,wasm.zst} built with Cycles (CPU); iPad keeps the lean blender.* (memory). ?cycles=1/0 overrides. */
+/* C1: PC (Chrome, Mac Safari) gets blender-pc.{js,wasm.zst} built with Cycles (CPU); iPad keeps the lean blender.* (memory). ?cycles=1/0 overrides.
+ * P0 (Lukáš 28. 11.): na iPadu volba „Plná verze (experimentální)“ = PC build (Cycles, Mantaflow, video, CJK) — localStorage `full_exp`, ?full=1/0. */
+const _lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const _lsSet = (k, v) => { try { if (v) localStorage.setItem(k, "1"); else localStorage.removeItem(k); } catch {} };
+const IPAD_DEVICE = (() => { const q = new URLSearchParams(location.search); return q.get("ipad") === "1" || (q.get("ipad") !== "0" && navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent)); })();
+const FULL_EXP = (() => { const f = new URLSearchParams(location.search).get("full"); return f === "1" || (f !== "0" && _lsGet("full_exp") === "1"); })();
 const wasmName = () => {
   const q = new URLSearchParams(location.search);
-  const ipad = q.get("ipad") === "1" || (q.get("ipad") !== "0" && navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent));
-  return ((q.get("cycles") ?? (ipad ? "0" : "1")) === "1" && manifest["blender-pc.wasm.zst"]) ? "blender-pc" : "blender";
+  return ((q.get("cycles") ?? (IPAD_DEVICE && !FULL_EXP ? "0" : "1")) === "1" && manifest["blender-pc.wasm.zst"]) ? "blender-pc" : "blender";
 };
+/* P0: CJK font (10,9 MB) není v assets.tar (scripts/.link53.sh) → font-cjk.woff2 zvlášť. Hned při startu: PC build, volba
+ * „Fonty pro CJK (experimentální)“ (localStorage `cjk_exp`, ?cjk=1), jazyk zařízení zh/ja/ko. Jinak až když Blender přepne jazyk (WEB_CJK_NEED). */
+const CJK_PATH = "5.3/datafiles/fonts/Noto Sans CJK Regular.woff2";
+const _cjkLang = (l) => /^(zh|ja|ko)/i.test(l || "");
+const cjkEager = () => { const c = new URLSearchParams(location.search).get("cjk"); return c === "1" || (c !== "0" && (wasmName() === "blender-pc" || _lsGet("cjk_exp") === "1" || _cjkLang(navigator.language))); };
 
 /* ---- In-memory tar FsProvider (pattern + code from gecko-wasm chrome-fs.ts).
  * The tar is indexed as path -> Uint8Array VIEWS into the one decompressed
@@ -493,15 +502,59 @@ async function loadZst(url, key, msg) {
     }
   }
 }
+let assetIndex = null, cjkLoading = null;
+/* Vloží CJK font do indexu /assets (provider backend čte index při každém stat/readdir, BLF ho najde při znovunačtení fontů). */
+let cjkBytes = null;
+const fetchCjk = () => cjkBytes || (cjkBytes = (async () => {
+  let cache = null; try { cache = await caches.open(BIN_CACHE); } catch {}
+    let r = cache && await cache.match("font-cjk.woff2").catch(() => null);
+    if (!r) {
+      for (let i = 0; ; i++) {
+        try { r = await fetch("font-cjk.woff2"); if (!r.ok) throw new Error("HTTP " + r.status); break; }
+        catch (e) { if (i >= 2) throw e; await new Promise((res) => setTimeout(res, 1000 * (i + 1))); }
+      }
+      if (cache) await cache.put("font-cjk.woff2", r.clone()).catch(() => {});
+    }
+    return new Uint8Array(await r.arrayBuffer());
+  })().catch((e) => { cjkBytes = null; throw e; }));
+function loadCjkFont(why) {
+  if (assetIndex.files.has(CJK_PATH)) return Promise.resolve(true); /* starý assets.tar ho ještě obsahuje */
+  if (!cjkLoading) cjkLoading = (async () => {
+    const t = performance.now();
+    const b = await fetchCjk();
+    assetIndex.files.set(CJK_PATH, b); addToTree(assetIndex.dirs, CJK_PATH.split("/"), false);
+    window.__CJK_FONT__ = { why, mb: +(b.length / 1048576).toFixed(1), ms: Math.round(performance.now() - t) };
+    console.log("WEB_CJK font loaded", JSON.stringify(window.__CJK_FONT__));
+    return true;
+  })().catch((e) => { cjkLoading = null; console.warn("WEB_CJK font failed", String(e)); return false; });
+  return cjkLoading;
+}
+if (cjkEager()) fetchCjk().catch(() => {}); /* souběžně se stažením wasm */
 /* P0 (28. 11.): výsledné pole z `await Promise.all` drží generátor modulu (top-level await) navždy → 144 MB wasm bajtů
  * zůstalo v paměti i po `wasmBytes = null` (heap snapshot). Proto se hodnoty přiřadí uvnitř a await vrátí jen undefined. */
+/* P0: přepínače na úvodní obrazovce (jen iPad). Plná verze = jiný wasm → uložit a načíst stránku znovu. */
+if (IPAD_DEVICE) {
+  const box = document.getElementById("exp-opts"), full = document.getElementById("exp-full"), cjk = document.getElementById("exp-cjk");
+  if (box && manifest["blender-pc.wasm.zst"]) {
+    box.hidden = false;
+    full.checked = wasmName() === "blender-pc";
+    cjk.checked = full.checked || cjkEager(); cjk.disabled = full.checked;
+    full.onchange = () => {
+      _lsSet("full_exp", full.checked);
+      const u = new URL(location.href); u.searchParams.delete("full"); location.replace(u.href);
+    };
+    cjk.onchange = () => { _lsSet("cjk_exp", cjk.checked); if (cjk.checked && assetIndex) loadCjkFont("option"); };
+  }
+}
 let assetsTar, wasmBytes;
 await Promise.all([
   loadZst("assets.tar.zst", "assets", "Decompressing assets").then((b) => { assetsTar = b; }),
   loadZst(wasmName() + ".wasm.zst", "wasm", "Decompressing Blender").then((b) => { wasmBytes = b; }),
 ]);
 zstdWorker.terminate();
-const assetProvider = makeAssetProvider(indexTar(assetsTar));
+assetIndex = indexTar(assetsTar);
+const assetProvider = makeAssetProvider(assetIndex);
+if (cjkEager()) await loadCjkFont("start");
 log(`assets indexed zero-copy: ${(assetsTar.length / 1048576) | 0} MB · wasm ${(wasmBytes.length / 1048576) | 0} MB`);
 setProgress({ phase: "ready", percent: 1, message: "Ready to launch" });
 setUiPhase("ready");
@@ -639,7 +692,10 @@ new BroadcastChannel("blender-perf").addEventListener("message", (e) => { if (e.
  * Zelená < 70 %, žlutá < 85 %, červená = autosave hned + lišta „Hrozí pád“. */
 const _mq = new URLSearchParams(location.search);
 const MEMHUD_ON = _mq.get("memhud") === "1" || (_mq.get("memhud") !== "0" && MEM_WARN_ON);
-const MEM_BASE_MB = +(_mq.get("membase") || 2250), MEM_LIMIT_MB = +(_mq.get("memlimit") || 4300);
+/* P0: plná verze (blender-pc) na iPadu má vyšší základ (větší wasm = víc strojového kódu, CJK font): sim 29. 11. (h50e, pool 8)
+ * renderer WS lean 778 / plná 865 MB → +90 (odhad pro Safari). */
+const FULL_BASE_EXTRA_MB = 90;
+const MEM_BASE_MB = +(_mq.get("membase") || (2250 + (IPAD_DEVICE && wasmName() === "blender-pc" ? FULL_BASE_EXTRA_MB : 0))), MEM_LIMIT_MB = +(_mq.get("memlimit") || 4300);
 let memHudAsAt = 0;
 const memHud = (d) => {
   try {
@@ -791,6 +847,7 @@ const scan = (t) => {
   if (sv) showSaved(sv[1] || sv[2]);
   if (/^Blender quit\b/.test(t.trim())) showQuit();
   { const m = /^WEB_RESTORED (\d+)/.exec(t.trim()); if (m) showRestored(m[1]); }
+  if (/^WEB_CJK_NEED\b/.test(t.trim())) loadCjkFont("lang").then((ok) => { if (ok) try { FS.writeFile("/tmp/cjk_ready.txt", "1"); } catch (_) {} });
   if (/^WEB_FONT (BAD|ERR)\b/.test(t.trim()) && !document.getElementById("font-bad")) {
     const n = document.createElement("div"); n.id = "font-bad";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
@@ -2119,7 +2176,39 @@ def _open_tick():
             for fp in fps: _drop_one(fp)
     except Exception as e: print('OPEN_REQ failed', e)
     return 0.3
-bpy.app.timers.register(_open_tick, first_interval=1.0, persistent=True)`;
+bpy.app.timers.register(_open_tick, first_interval=1.0, persistent=True)
+# P0: CJK font se načítá líně (main.js loadCjkFont). Jazyk zh/ja/ko → požádat JS, po /tmp/cjk_ready.txt znovu načíst fonty UI.
+_CJK_FONT = os.path.join(bpy.utils.system_resource('DATAFILES'), 'fonts', 'Noto Sans CJK Regular.woff2')
+_cjk = {'asked': False, 'done': os.path.exists(_CJK_FONT)}
+def _cjk_tick():
+    try:
+        if _cjk['done']: return None
+        lang = bpy.context.preferences.view.language
+        if lang[:2] in ('zh', 'ja', 'ko') and not _cjk['asked']:
+            _cjk['asked'] = True; print('WEB_CJK_NEED', lang, flush=True)
+        if os.path.exists('/tmp/cjk_ready.txt'):
+            os.remove('/tmp/cjk_ready.txt')
+            v = bpy.context.preferences.view
+            v.font_path_ui = v.font_path_ui  # update = BLF_cache_clear + reinit_font → BLF_load_font_stack najde nový soubor
+            _cjk['done'] = True; print('WEB_CJK_LOADED', os.path.exists(_CJK_FONT), flush=True)
+    except Exception as e: print('WEB_CJK ERR', e, flush=True)
+    return 1.0
+bpy.app.timers.register(_cjk_tick, first_interval=2.0, persistent=True)
+# P0: iPad (lean) build je bez Mantaflow → srozumitelná hláška místo „Built without Fluid modifier“ / tichého nic.
+if not bpy.app.build_options.fluid:
+    _FLUID_MSG = 'Simulace kapalin je jen v plné verzi (experimentální)'
+    def _fluid_draw(self, ctx):
+        col = self.layout.column(align=True)
+        col.label(text=_FLUID_MSG, icon='INFO')
+        col.label(text='Zapni ji na úvodní obrazovce: „Plná verze (experimentální)“')
+    try: bpy.types.PHYSICS_PT_fluid.draw = _fluid_draw
+    except Exception as e: print('FLUID msg ERR', e)
+    try:
+        import bl_operators.object_quick_effects as _qe
+        def _fluid_cancel(self, ctx):
+            self.report({'ERROR'}, _FLUID_MSG); return {'CANCELLED'}
+        _qe.QuickSmoke.execute = _fluid_cancel; _qe.QuickLiquid.execute = _fluid_cancel
+    except Exception as e: print('FLUID quick ERR', e)`;
 /* H30 sonda (jen s telemetrií): každá změna snap/proportional jde do logu s posledními klávesami v telemetrii; zjistí příčinu, až se to stane Lukášovi. */
 const H30_PROBE_PY = `import bpy
 _h30 = {'v': None}
