@@ -1,0 +1,1 @@
+OPS v2st band_nostamp (0.23, 0.23) band_stamp_brighter True max_white False

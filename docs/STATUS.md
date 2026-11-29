@@ -23,6 +23,11 @@ Výsledek: 🟡 vše na PC zelené (závěrečné `regress_all` 0 FAIL 00:40, `r
 
 *Úklid*: všechny testy doběhly, na pozadí nic neběží (ověřeno `ps` + Windows `node.exe`); vite z 27. 11. nechán.
 
+# 29. 11. 03:50 — nález V2h: razítko (Burn Into Image) chybí ve F12 na webu
+Výsledek: 🔴 nalezeno, neopraveno
+- Desktop razítko do obrázku vypálí, web ne: film z GPU razítko přepíše (příčina a návrh v BACKLOG V2h). Test `scripts/v2_stamp_win.sh` FAIL = skutečný rozdíl (mimo `regress_all`). Oprava = C++ + rebuild obou buildů + regrese, příští běh.
+- Co otestovat na iPadu: zatím nic (čeká na opravu).
+
 # 29. 11. 03:40 — lov chyb: knihovny (Append / Link / Override)
 Výsledek: ✅ bez nálezu
 - `scripts/v2_link_win.sh` (v `regress_all`, zatím jen samostatně): Append objektu, Link kolekce s relativní cestou `//lib.blend`, Library Override, Reload knihovny, Make Local = desktop 5.3.0, Chrome i lean sim.
