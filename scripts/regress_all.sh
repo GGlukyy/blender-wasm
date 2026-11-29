@@ -104,6 +104,7 @@ run v2_wb2 scripts/v2_wb2_win.sh # F12 Workbench volby = desktop
 run v2_probe scripts/v2_probe_win.sh # H56: F12 light probes (planar, sphere) = desktop
 run v2_cycles2 scripts/v2_cycles2_win.sh # F12 Cycles CPU = desktop (jen PC)
 run v2_cam scripts/v2_cam_win.sh # F12 EEVEE typy kamer (ortho, shift, panorama) = desktop
+run v2_inst scripts/v2_inst_win.sh # F12 EEVEE instancing (GN, kolekce, vertex, částice) = desktop
 run v2_gnbake scripts/v2_gnbake_win.sh # F5: GN simulation bake na disk = desktop
 run v2_exp2 scripts/v2_exp2_win.sh # F6: UV layout, OBJ+MTL, BVH, GP SVG, SVG import
 run v2_font scripts/v2_font_win.sh # F7: 3D text s fonty → mesh = desktop
