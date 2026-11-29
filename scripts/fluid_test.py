@@ -5,6 +5,8 @@ def out(*a):
 sc = bpy.context.scene
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
 bpy.ops.mesh.primitive_cube_add(size=4); dom = bpy.context.object; dom.name = 'Domain'
+if not bpy.app.build_options.fluid:  # P0: lean (iPad) build je bez Mantaflow, hlášku hlídá fluidmsg_win.sh
+    out('OPS fluid lean bez Mantaflow'); out('OPS_DONE'); raise RuntimeError('lean bez Mantaflow')
 bpy.ops.object.modifier_add(type='FLUID'); md = dom.modifiers[-1]; md.fluid_type = 'DOMAIN'
 ds = md.domain_settings; ds.domain_type = 'GAS'; ds.resolution_max = 16; ds.use_noise = False
 D = '/tmp/fluidcache'; os.makedirs(D, exist_ok=True); ds.cache_directory = D; ds.cache_type = 'ALL'
