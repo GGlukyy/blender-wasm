@@ -530,6 +530,11 @@ function loadCjkFont(why) {
   return cjkLoading;
 }
 if (cjkEager()) fetchCjk().catch(() => {}); /* souběžně se stažením wasm */
+/* P0: jinak font za 90 s po startu jen stáhnout na disk (Cache API, ne do RAM) → přepnutí na ja/zh/ko funguje i offline. */
+else setTimeout(async () => {
+  try { const c = await caches.open(BIN_CACHE); if (!(await c.match("font-cjk.woff2"))) { await c.add("font-cjk.woff2"); console.log("WEB_CJK font cached (disk)"); } }
+  catch (e) { console.warn("WEB_CJK cache failed", String(e)); }
+}, +(new URLSearchParams(location.search).get("cjkcache_ms") ?? 90000));
 /* P0 (28. 11.): výsledné pole z `await Promise.all` drží generátor modulu (top-level await) navždy → 144 MB wasm bajtů
  * zůstalo v paměti i po `wasmBytes = null` (heap snapshot). Proto se hodnoty přiřadí uvnitř a await vrátí jen undefined. */
 /* P0: přepínače na úvodní obrazovce (jen iPad). Plná verze = jiný wasm → uložit a načíst stránku znovu. */

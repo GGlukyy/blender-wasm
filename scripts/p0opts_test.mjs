@@ -25,5 +25,8 @@ chk(await page.evaluate(() => !!window.__CJK_FONT__ && localStorage.getItem("cjk
 const pc = await browser.newPage(); const pw = []; pc.on("request", (r) => { if (/wasm\.zst/.test(r.url())) pw.push(r.url().split("/").pop()); });
 await pc.goto("http://localhost:5173/"); await pc.waitForTimeout(4000);
 chk(await pc.evaluate(() => document.getElementById("exp-opts").hidden) && pw.includes("blender-pc.wasm.zst"), "PC: bez přepínačů, plná verze " + pw.join(","));
+const lc = await (await browser.newContext({ viewport: { width: 1200, height: 800 } })).newPage();
+await lc.goto(U + "&cjkcache_ms=3000"); await lc.waitForTimeout(9000);
+chk(await lc.evaluate(async () => !window.__CJK_FONT__ && !!(await (await caches.open("blender-bin-v1")).match("font-cjk.woff2"))), "lean: CJK font tiše na disk (offline), ne do paměti");
 console.log("P0OPTS", ok ? "PASS" : "FAIL");
 await browser.close();
