@@ -21,7 +21,7 @@ fm = bpy.data.materials.new('F'); fm.use_nodes = True; floor.data.materials.appe
 FP = fm.node_tree.nodes['Principled BSDF']; FP.inputs['Base Color'].default_value = (0.9, 0.9, 0.9, 1)
 def reset():
     for o in [o for o in bpy.data.objects if o.type == 'LIGHT_PROBE']: bpy.data.objects.remove(o, do_unlink=True)
-    sc.eevee.use_raytracing = False; FP.inputs['Roughness'].default_value = 0.5; FP.inputs['Metallic'].default_value = 0.0
+    sc.eevee.use_shadows = True; sc.eevee.use_raytracing = False; FP.inputs['Roughness'].default_value = 0.5; FP.inputs['Metallic'].default_value = 0.0  # use_shadows: iPad MP lite je vypíná
 def v_mirror_rt(): sc.eevee.use_raytracing = True; FP.inputs['Roughness'].default_value = 0.0; FP.inputs['Metallic'].default_value = 1.0
 def v_planar():
     v_mirror_rt(); bpy.ops.object.lightprobe_add(type='PLANE', location=(0, 0, -0.99)); bpy.context.object.scale = (5, 5, 1)
