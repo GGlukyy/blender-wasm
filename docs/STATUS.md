@@ -1,5 +1,5 @@
 # Neděle 29. 11. 07:16–14:00 — SOUHRN běhu
-Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC výběr 25 testů 0 FAIL, parity 0 ❌, tour lean 75/75, Pages PASS online+offline); iPad neověřen; nový nález H57 neopraven
+Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC výběr 25 testů 0 FAIL, parity 0 ❌, tour lean 75/75, Pages PASS online+offline); poslední oprava H61 (13:45) jen cílené testy, celá regrese po ní neběžela; iPad neověřen; otevřené H57/H58/H59/H60
 
 *Co je nového* (podle důležitosti)
 1. **🔴→✅ H55: Principled Volume a průhledný (Blended) materiál na iPadu shodily celou aplikaci.** Nodual shadery (iPad nemá dual-source) v buildu vůbec nebyly — po přepínání build stromů se nepřegenerovaly (LESSONS). Nejspíš i příčina tvých pádů s objemem (H50) — odhad. Opraveno v obou buildech.
