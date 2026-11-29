@@ -1,3 +1,27 @@
+# Neděle 29. 11. 07:16–14:00 — SOUHRN běhu
+Výsledek: 🟡 hodně oprav na PC ověřeno, regrese běží (lean sim → PC); iPad neověřen
+
+*Co je nového* (podle důležitosti)
+1. **🔴→✅ H55: Principled Volume a průhledný (Blended) materiál na iPadu shodily celou aplikaci.** Nodual shadery (iPad nemá dual-source) v buildu vůbec nebyly — po přepínání build stromů se nepřegenerovaly (LESSONS). Nejspíš i příčina tvých pádů s objemem (H50) — odhad. Opraveno v obou buildech.
+2. **Motion blur ve F12 na iPadu dával černý obrázek** (Safari neumí `read_write` rgba16f). Opraveno (fork bd305c9b26cb).
+3. **PRIORITA 0 hotová**: iPad bez Mantaflow, CJK font líně (+ offline), volba „Plná verze (experimentální)“ a „Fonty pro CJK“ na úvodní obrazovce, hláška u Fluid (detaily níže).
+4. **V2h** razítko (Burn Into Image) ve F12 = desktop; **F8** obří obrázek 16384² + `image.pixels` už neshodí web.
+5. Nové testy (lov chyb), vše = desktop 5.3.0 na PC i lean sim: `v2_eevee2` (F12 EEVEE: stíny, raytracing, objem, SSS, Blended/Dithered, emise, motion blur, DoF, průhledný film), `v2_rig2` (constraints, driver, shape keys, lattice, armatura s auto vahami, NLA, částice, křivky), `v2_mod3` (12 modifikátorů mimo journey), `v2_edit3` (16 edit operátorů), `v2_ops4` (armatura/pose/IK bake, křivky, F-Curve, metaball, text). Vše v `regress_all`.
+
+*Důkaz*: `v2_eevee2` PASS PC + lean sim (předtím v sim pád), `vol_blend` PASS lean sim (předtím FAIL), `v2_stamp`, `v2_bigimg`, `v2_fluid`, `fluidmsg`, `cjk`, `p0opts` PASS. Regrese `regress_sim` lean7 + `regress_all` pc7 běží od 09:10 (výsledek níže, až doběhne).
+
+*Pushnuto*: master (poslední a00bcac+), fork `ipad-5.3` bd305c9b26cb = `BLENDER_REF`. `demo/public` = nové buildy (lean 09:07, PC 08:55; zálohy `out/bak_pre_f8/`, `out/bak_pc_f8/`). `build-5.3` je teď **LEAN** strom.
+
+*Co otestovat na iPadu* (podle důležitosti)
+1. **Objem**: kostka → Material ▸ Principled Volume (nebo Add ▸ Volume) → Material Preview, pak F12. Dřív pád, teď má fungovat. Nech 5 min v MP (H50).
+2. Průhledný materiál: Principled Alpha 0,4 + Render Method = Blended → MP i F12.
+3. Úvodní obrazovka: zaškrtni „Plná verze (experimentální)“ → načte se znovu (Cycles, kapaliny). Odškrtni → zpět. Pošli štítek RAM v obou.
+4. Preferences ▸ Interface ▸ Language = 日本語 → japonské UI (ne čtverečky).
+5. Physics ▸ Fluid → hláška „jen v plné verzi“.
+6. Render ▸ Motion Blur zapnout + animovaný objekt → F12 není černý.
+
+*Co nefunguje*: `read_write` rgba16f ještě v planar probe raytracingu a bake objemové sondy (vzácné, BACKLOG H55). Git fork má poškozený starý objekt v reflogu (`git gc` hlásí `bad tree object`) — commity a push fungují, neřešil jsem.
+
 # 29. 11. 07:20– — PRIORITA 0 (Lukáš 28. 11.): iPad bez Mantaflow + CJK font líně + volba „Plná verze (experimentální)“
 Výsledek: 🟡 hotovo na PC (testy PASS), regrese lean sim běží; iPad neověřen
 
@@ -18,7 +42,7 @@ Výsledek: 🟡 hotovo na PC (testy PASS), regrese lean sim běží; iPad neově
 *Důkaz*: `fluidmsg_win.sh` PASS (lean: panel + Quick Liquid/Smoke hláška), `cjk_win.sh` PASS (lean bez fontu → ja_JP → font dotažen, šířka japonského textu 264 px = PC build; bez fontu 218 = čtverečky), `p0opts_win.sh` PASS (přepínače: lean stáhne jen `blender.wasm`, plná `blender-pc.wasm` + font, PC bez přepínačů), tour lean sim 75/75 a `full=1` 75/75 (noční běh 03:39/03:46).
 
 *Co nefunguje / pozor*
-- Offline (Pages bez sítě): když font CJK nikdy nebyl stažený, japonské UI offline zůstane ve čtverečcích (font se ukládá do cache až při prvním stažení).
+- ~~Offline bez CJK fontu~~ vyřešeno: iPad font 90 s po startu tiše stáhne na disk (Cache API, ne do RAM) → jazyk ja/zh/ko jde i offline (`p0opts_win.sh` PASS).
 
 # Víkend 28.–29. 11. — SOUHRN (stav 29. 11. 03:05, konec běhu)
 Výsledek: 🟡 vše na PC zelené (závěrečné `regress_all` 0 FAIL 00:40, `regress_sim` lean 0 FAIL 02:57, Pages PASS online+offline), iPad neověřen; cíl paměti −500 MB nesplněn (−194 až −243 MB)
