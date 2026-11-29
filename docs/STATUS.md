@@ -50,6 +50,7 @@ Výsledek: 🟡 hotovo na PC (testy PASS, regrese zelené — viz souhrn výše)
 | lean před (28. 11. 19:15) | 1586 | 817 | — |
 | lean po P0 | 1544 | 778 | 182 |
 | plná verze na iPadu (`full=1`) | 1604 | 865 | 210 |
+| lean finální build 29. 11. 12:55 (H55/H56/F8/V2h) | 1545 | 786 | — |
 → lean −42 MB / −39 MB WS. Plná verze +60 / +87 MB proti lean.
 
 *Důkaz*: `fluidmsg_win.sh` PASS (lean: panel + Quick Liquid/Smoke hláška), `cjk_win.sh` PASS (lean bez fontu → ja_JP → font dotažen, šířka japonského textu 264 px = PC build; bez fontu 218 = čtverečky), `p0opts_win.sh` PASS (přepínače: lean stáhne jen `blender.wasm`, plná `blender-pc.wasm` + font, PC bez přepínačů), tour lean sim 75/75 a `full=1` 75/75 (noční běh 03:39/03:46).
