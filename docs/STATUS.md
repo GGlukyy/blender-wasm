@@ -15,7 +15,7 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 - PC: celá `regress_all` nestihla (~2,5 h) → `scripts/regress_pick.sh` 25 klíčových testů (`out/regress_pc8_pick.log`): **0 FAIL**, parity 0 ❌, interactive/undo/sculpt/touch, všechny shader sweepy 0 selhání, F12 testy = desktop.
 - Tour lean sim 75/75, `package_pages.sh` → `out/pages` (99 MB) + `pages_win.sh` PASS online i offline.
 
-*Pushnuto*: master (poslední 5343d11+), fork `ipad-5.3` f0d0d68062b5 = `BLENDER_REF`. `demo/public` = nové buildy (lean 13:35 + PC 13:26 s H61; zálohy zregresovaných `out/bak_lean_regressed/`, `out/bak_pc_regressed/`; zálohy `out/bak_pre_f8/`, `out/bak_pc_f8/`). `build-5.3` je teď **LEAN** strom.
+*Pushnuto*: master (poslední 7f03b53+), fork `ipad-5.3` f0d0d68062b5 = `BLENDER_REF`. `demo/public` = nové buildy (lean 13:35 + PC 13:26 s H61; zálohy zregresovaných `out/bak_lean_regressed/`, `out/bak_pc_regressed/`; zálohy `out/bak_pre_f8/`, `out/bak_pc_f8/`). `build-5.3` je teď **LEAN** strom.
 
 *Co otestovat na iPadu* (podle důležitosti)
 1. **Objem**: kostka → Material ▸ Principled Volume (nebo Add ▸ Volume) → Material Preview, pak F12. Dřív pád, teď má fungovat. Nech 5 min v MP (H50).
@@ -27,9 +27,9 @@ Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC v
 7. Add ▸ Light Probe ▸ Sphere + kovová podlaha → F12 odrazy nejsou černé.
 8. Obrázková textura s Extension = Clip (např. nálepka zmenšená Mappingem) → mimo obrázek průhledná, ne protažený okraj.
 
-*Pages*: `out/pages` zabaleno znovu 29. 11. 13:12 (oba buildy, `font-cjk.woff2`, lišta H60; `pages_win` PASS online+offline) — **publish = ty** (`publish_pages.sh`).
+*Pages*: `out/pages` zabaleno znovu 29. 11. 13:45 (oba buildy s H61, `font-cjk.woff2`, lišta H60; `pages_win` PASS online+offline) — **publish = ty** (`publish_pages.sh`).
 
-*Úklid*: na pozadí nic neběží (regrese, testy, buildy skončily; Windows node z testů 0); vite z 27. 11. nechán. Smazán starý `demo/public/ask.txt` (ASK z 8. 11.). `out/pages` = stejné buildy jako `demo/public` (09:29, ověřeno `cmp`).
+*Úklid*: na pozadí nic neběží (regrese, testy, buildy skončily; Windows node z testů 0); vite z 27. 11. nechán. Smazán starý `demo/public/ask.txt` (ASK z 8. 11.). `out/pages` = stejné buildy jako `demo/public` (13:45).
 
 *Co dál*: celá regrese po H61, H60 Grease Pencil ve F12 (nejdůležitější), H57 Translucent, H58 area stín, H59 Sky Texture, H55 bake objemové sondy, F12 na iPadu se stíny (čeká na tvoje rozhodnutí), PC `regress_all` celá.
 
