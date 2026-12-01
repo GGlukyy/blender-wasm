@@ -2,7 +2,7 @@
 - [ ] Na Lukášově PC změřit desktop 5.3.0 (Windows): výchozí scéna, Solid, 1 min klid → `Get-Process blender | select WorkingSet64,PrivateMemorySize64` (+ VRAM ze správce úloh / `nvidia-smi`), pak Material Preview, pak Rendered EEVEE. Totéž `--factory-startup`.
 - [ ] Postavit vedle sebe tabulku desktop vs web PC (Chrome) vs web iPad sim po položkách: kód (exe/dll vs wasm strojový kód), Python, data Blenderu (malloc), GPU/VRAM, vlákna (desktop: thread stacky; web: workery s vlastním JS), rezervy (wasm INITIAL_MEMORY 1 GB). Vysvětlit rozdíl jednou větou na řádek do `docs/PAMET.md` (Lukáš to chce pochopit). Bez spekulací — každé číslo změřené, jinak „odhad".
 - [ ] Z tabulky vybrat 1–2 největší položky, které web má navíc proti desktopu, a navrhnout, co s nimi (ADR přes architekta).
-## T7 — nekonečné táhnutí na iPadu (Lukáš 1. 12.: „když chci něco potáhnout dál, zasekne se to na kraji obrazovky")
+## T7 — ODLOŽENO (Lukáš 1. 12.: „tahání nech") — nekonečné táhnutí na iPadu (Lukáš 1. 12.: „když chci něco potáhnout dál, zasekne se to na kraji obrazovky")
 Desktop při táhnutí hodnoty / G posunu „přeskočí" kurzor na druhý okraj (wrap) → táhnout jde do nekonečna. Na webu to dělá Pointer Lock — u nás jen pro myš; prst/Pencil mají absolutní pozici a okraj displeje je konec.
 - [ ] Prst/Pencil: „spojka" — během modal operace (táhnutí číselného pole, G/R/S, scale) zvednutí prstu operaci NEUKONČÍ; další dotyk pokračuje relativně odtud (jako trackpad, `modalArmed` už podobně funguje pro operace z lišty kláves). Potvrzení: tap bez pohybu / Enter, zrušení Esc nebo dva prsty tap. Pozor, aby normální klik na pole (bez táhnutí) dál otevřel úpravu čísla.
 - [ ] iPad s myší/trackpadem: ověřit, zda Safari na iPadOS dovolí Pointer Lock (tam pak jako PC).
