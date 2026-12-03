@@ -5,6 +5,7 @@ session: read `CLAUDE.md`, `docs/STATUS.md`, `docs/PLAN.md` and `docs/BACKLOG.md
 Lukáš cannot test on the iPad until he is back — verify everything yourself in Windows
 Chrome on the real GPU (`scripts/p2_win.sh`, `scripts/parity_win.sh`).
 
+## PRIORITA 0 (3. 12. Mac data!): H50i — Material Preview = +2.3 GB in Safari (baseline only 1.8 GB). Bisect + fix FIRST. Then K1, H50h.
 ## PRIORITA 0 (Lukáš 3. 12.): K1 inventura stavebnice (docs/INVENTURA.md) → H50h srovnání RAM s desktopem (docs/PAMET.md) → zbytek níže.
 ## PRAVIDLO (29. 11.): do LEAN (iPad) buildu nepřidávat nové knihovny/funkce (WEBP, JPEG2000, PDF, sqlite… přibylo +1–2 MB wasm) bez souhlasu Lukáše — iPad bojuje o každý MB. Nové věci jen do PC buildu; v lean jen opravy chyb. Lov formátů/exportérů je hotový → nepokračovat v něm.
 ## PRIORITA 0 (Lukáš 28. 11. 14:00) — HOTOVO 29. 11. na PC (viz STATUS; iPad neověřen) — iPad úspory s volbou „experimentální"

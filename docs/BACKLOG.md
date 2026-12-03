@@ -1,3 +1,17 @@
+## H50i — MAC SAFARI MEASUREMENT (Lukáš 3. 12., iMac M1, Safari, Pages build 29. 11., lean) — KEY DATA
+WebContent footprint (`top -pid … -stats mem`) of the Blender tab:
+| step | Blender WebContent | WebKit.GPU |
+|---|---|---|
+| splash, before Launch | 490 MB | 54 MB |
+| Launch, default scene, Solid, 1 min idle | **1778 MB** | 121 MB |
+| Material Preview, 30 s | **4109 MB (+2331)** | 272 MB |
+| Rendered, 30 s | **4755 MB (+646)** | 316 MB |
+(other WebContent 950 MB = Claude.ai tab, not ours.)
+Conclusion: baseline (Solid) is ~1.8 GB, not the problem. **Material Preview costs +2.3 GB in Safari.** The iPad "4 GB" = state after MP was opened at least once (memory never returns). Our acct_mb/telemetry never showed this → it's invisible to us. Need memstage photo from Lukáš (MP step) to compare.
+- [ ] P0: Reproduce in Chrome PC (renderer commit, `measureUserAgentSpecificMemory`) and lean sim: Solid → MP delta. Same order of magnitude? Then bisect on PC.
+- [ ] Bisect MP delta (lean sim, h50e_win.sh before/after each toggle, empty default scene): EEVEE shadow pool (`scene.eevee.shadow_pool_size`, default 512 MB!), shadows off, raytracing off, volumes/volumetric resolution, light probes/irradiance/sphere, `gtao`, film filter/AA samples (`taa_samples`), HDRI world lookdev (MP uses studio HDRIs → big float textures + mip/cubemap?), shader pipeline count (number of compiled pipelines × WebKit Metal library cost), wasm heap growth during first MP (shader translation transient allocs → heap never shrinks: check `wasmMemory.buffer.byteLength` before/after MP).
+- [ ] Fix the top item(s) on iPad/lean only (e.g. shadow pool 64–128 MB, lower lookdev HDRI res, release transient wasm memory by doing shader translation with less peak, cap pipeline cache). Verify Solid→MP delta drops in sim; then Lukáš re-measures on Mac with same script.
+
 ## K1 — INVENTURA „stavebnice": co desktop 5.3.0 má a web ne (Lukáš 3. 12.: „jak zjistím, že nám nic nechybí, jako Ocean?") — PRIORITA
 Cíl: jeden dokument `docs/INVENTURA.md`, kde je černé na bílém VŠECHNO, co web (PC i iPad/lean) nemá proti desktopu, s důvodem a plánem. Ne hledat náhodou.
 - [ ] (1) `bpy.app.build_options` (+ `bpy.app.ocio`, `oiio`, `opensubdiv`, `openvdb`, `usd`, `alembic`, `ffmpeg`, `sdl`, `handlers`) — vypsat na desktopu 5.3.0, web PC, web lean → tabulka True/False. Každé False na webu = řádek s dopadem pro uživatele („co nepůjde").
