@@ -2130,7 +2130,8 @@ bpy.app.handlers.load_post.append(bpy.app.handlers.persistent(_as_subscribe))`;
 const _isIpadUA = navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent);
 /* S1b: obchvaty chyb WebKitu platí pro Safari na Macu i iPadu; _isIpadUA dál řídí jen paměťová opatření (lite, pool, bp, memwarn). */
 const _isWebKit = _qp.get("webkit_sim") === "1" || /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(navigator.userAgent);
-const POOL_N = parseInt(_qp.get("pool") || (_isIpadUA ? "8" : "32"), 10) || 32;
+/* WEEKEND P0 (H50i): ?ipad=1 also gets the iPad pool (Mac Safari otherwise runs 48 workers, iPad 8 → Mac footprint ≠ iPad). */
+const POOL_N = parseInt(_qp.get("pool") || (_isIpadUA || _qp.get("ipad") === "1" ? "8" : "32"), 10) || 32;
 /* H29b: File ▸ Open of a single .blend skips Blender's file browser: JS writes the path to /tmp/open_req.txt, this timer
  * opens it; /tmp/dirty.txt tells JS whether the current scene has unsaved changes (JS asks before discarding). */
 const OPEN_REQ_PY = `import bpy, os
@@ -2303,47 +2304,9 @@ window.Module = {
     Module.geckoProviders = { 0: assetProvider };
     ENV.BLENDER_WEB_ASSET_PROVIDER = "1";
 
-    addRunDependency("wgsl-cache");
-    (async () => {
-      const db = await idbOpen();
-      const rows = await new Promise((res, rej) => {
-        const rq = db.transaction("wgsl").objectStore("wgsl").getAll();
-        rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
-      });
-      let seed = [];
-      try {
-        const rsp = await fetch("wgsl-cache.json");
-        if (rsp.ok) seed = await rsp.json();
-      } catch (e) {}
-      /* Safari/WebKit bug 275010: module-scope `override NAME : T = EXPR;` WITHOUT
-       * @id (value computed from another override, Tint emits it for `if (spec_const)`
-       * ) may make the pipeline invalid. Inline EXPR into the uses instead (same
-       * meaning, overrides are allowed in function bodies). ?noovfix=1 turns it off. */
-      const inlineComputedOverrides = (src) => {
-        if (typeof src !== "string") return src;
-        const re = /^override\s+(\w+)\s*:\s*\w+\s*=\s*([^;]+);[ \t]*\n?/gm;
-        let out = src, m, found = [];
-        while ((m = re.exec(src)) !== null) {
-          const before = src.slice(src.lastIndexOf("\n", m.index - 1) + 1, m.index);
-          const prevLine = src.slice(0, Math.max(m.index - 1, 0)).split("\n").pop();
-          if (/@id\(\d+\)/.test(before) || /^\s*@id\(\d+\)\s*$/.test(prevLine)) continue;
-          found.push([m[0], m[1], m[2].trim()]);
-        }
-        for (const [line, name, expr] of found) {
-          out = out.replace(line, "");
-          out = out.replace(new RegExp("(?<![\\w.])" + name + "(?!\\w)", "g"), "(" + expr + ")");
-        }
-        return out;
-      };
-      const noOvFix = new URLSearchParams(location.search).has("noovfix");
-      const fixw = (w) => (noOvFix ? w : inlineComputedOverrides(w));
-      globalThis.__WGSL_CACHE__ = new Map([...seed.map(([k, w]) => [k, fixw(w)]),
-                                           ...rows.map((r) => [r.key, fixw(r.wgsl)])]);
-      globalThis.__WGSL_CACHE_PUT__ = (k, v) => {
-        try { db.transaction("wgsl", "readwrite").objectStore("wgsl").put({ key: k, wgsl: v }); }
-        catch (e) {}
-      };
-    })().catch((e) => log("wgsl cache: " + e)).finally(() => removeRunDependency("wgsl-cache"));
+    /* WEEKEND P0 (H50i): the WGSL cache lives only in the Blender pthread (webgpu_shader.cc loads the seed there via
+     * WGSL_SEED_URL and applies the WebKit 275010 override fix itself). The old main-thread copy (seed JSON + IndexedDB
+     * rows) was never read and its PUT hook never reached from the worker → dropped (−4 MB JS strings on main). */
   }],
   onRuntimeInitialized: () => {
     autoStart();
