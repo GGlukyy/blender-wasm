@@ -14,7 +14,14 @@ Výsledek: 🟡 (in progress; regression numbers below are filled as they finish
    | workers with `?ipad=1` | 32+ (pool not applied) | 8 |
 2. **K1 inventory** `docs/INVENTURA.md`: all node types (Shader/GN/Compositor/Function/Texture), modifiers, constraints, object types = desktop. Missing on web: sound (audaspace), motion tracking (libmv), Alembic, USD, OTIO, Trace Image (potrace), UI translations, HarfBuzz, OSL, OIDN, Draco. iPad lean also: Cycles, Fluid, FFmpeg. **GN smoke: 276 node types evaluated on web = desktop** (only Raycast t≈0 self-hit edge case). Test `scripts/k1_win.sh` (PC PASS, lean PASS).
 3. **H50h** `docs/PAMET.md`: desktop 5.3.0 cube: Solid private 1074 MB, **MP private 2449 MB**, Rendered 2458 MB → web MP (~2.2 GB Mac) is the same order as desktop.
-4. **H60 Grease Pencil in F12 — FIXED** (fork, not yet deployed to demo/public at time of writing): `v2_gp` PASS PC + lean sim (= desktop ±0.03; before: no GP at all). Limitation: on web meshes don't hide GP strokes behind them in F12.
+4. **H60 Grease Pencil in F12 — FIXED** (fork 5a80051347a5 on `ipad-5.3`): `v2_gp` PASS PC + lean sim (= desktop ±0.03; before: no GP at all). Cause 2×: GP engine skipped on web + GP accumulation shader used read_write RGBA16F storage image (invalid on WebGPU). Limitation: on web meshes don't hide GP strokes behind them in F12 (no CPU depth). `v2_eevee2`, `v2_stamp`, `v2_wb2`, `render_anim` PASS PC + lean sim with the fix. Deployed to demo/public 00:40 (backup `out/bak_pre_h60_public/`).
+
+*Důkaz*
+- `regress_sim` lean (P0 JS changes, old builds) 21:43–00:10 `out/regress_sim_lean_p0.log`: **0 FAIL** (journey OK, seed_verify OK).
+- Tour 75/75: lean sim, lean sim `ipad=1`, PC — before (P0) and after H60 deploy.
+- `k1_win.sh` PASS PC + lean; added to `regress_all` with `v2_gp`.
+
+*Pushnuto*: master 5db265d (P0, K1, H50h, STATUS). Fork + `BLENDER_REF` + new builds: after 2nd regression (see below).
 
 *Co otestovat na iPadu / Macu* (podle důležitosti)
 1. **Mac (Lukáš):** `bash scripts/mac_measure.sh` (Safari ▸ Develop ▸ Allow JavaScript from Apple Events). ~6 min. Pošli řádky `MEM …` z ~/Desktop/blender_mem.txt.
