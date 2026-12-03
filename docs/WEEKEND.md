@@ -5,7 +5,8 @@ session: read `CLAUDE.md`, `docs/STATUS.md`, `docs/PLAN.md` and `docs/BACKLOG.md
 Lukáš cannot test on the iPad until he is back — verify everything yourself in Windows
 Chrome on the real GPU (`scripts/p2_win.sh`, `scripts/parity_win.sh`).
 
-## PRIORITA 0 (3. 12. Mac data!): H50i — Material Preview = +2.3 GB in Safari (baseline only 1.8 GB). Bisect + fix FIRST. Then K1, H50h.
+## PRIORITA 0 (3. 12. 21:00, Mac footprint — see BACKLOG H50i): target = **WebKit Malloc ~1.3 GB** (JS side, present cold AND warm; wasm only ~150–210 MB, graphics ~0.7 GB). Cold-vs-warm +1.4 GB NOT reproduced → don't chase it.
+Steps: (1) on PC/sim measure JS heap per realm (main + each worker: `performance.measureUserAgentSpecificMemory` / CDP `Runtime.getHeapUsage` per target), count workers actually created on iPad profile; (2) find retained JS: WGSL seed JSON object, translated WGSL strings, shader-module/pipeline descriptor refs, assets/zst/wasm bytes, telemetry arrays → drop refs after use; (3) reduce worker count on iPad if workers dominate; (4) measure before/after (table in STATUS), tour 75/75 sim + regress_sim 0 FAIL; (5) `package_pages.sh`, STATUS "co otestovat na iPadu" (Mac: `footprint` WebKit Malloc before/after). Then K1, H50h.
 ## PRIORITA 0 (Lukáš 3. 12.): K1 inventura stavebnice (docs/INVENTURA.md) → H50h srovnání RAM s desktopem (docs/PAMET.md) → zbytek níže.
 ## PRAVIDLO (29. 11.): do LEAN (iPad) buildu nepřidávat nové knihovny/funkce (WEBP, JPEG2000, PDF, sqlite… přibylo +1–2 MB wasm) bez souhlasu Lukáše — iPad bojuje o každý MB. Nové věci jen do PC buildu; v lean jen opravy chyb. Lov formátů/exportérů je hotový → nepokračovat v něm.
 ## PRIORITA 0 (Lukáš 28. 11. 14:00) — HOTOVO 29. 11. na PC (viz STATUS; iPad neověřen) — iPad úspory s volbou „experimentální"
