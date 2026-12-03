@@ -93,7 +93,7 @@ Lukáš povolil (4. 11.): po každém zeleném kroku `git pull --rebase && git p
 5. Backlog AND záložní fronta (viz "NEKONČIT PŘEDČASNĚ") hotové nebo BLOCKED → write STATUS.md, then `echo "<proč, 1 řádek>" > out/.idle_stop` (smyčka se tím ukončí, nepálit tokeny kontrolami) and END the run (no bug hunting, no performance work this weekend).
 6. Never break the build. If a change cannot be made green, revert it and write why in STATUS.md.
 7. Before ending a session: update `docs/STATUS.md` top section ("Víkend — co je nového",
-   "Co otestovat na iPadu" sorted by importance, "Blocked"). Keep it short, Czech.
+   "Co otestovat na iPadu" sorted by importance, "Blocked"). Keep it short, terse English (agents read it, not Lukáš).
 
 ## Pravidlo „nejdřív důkaz" (27. 10., po 3 neúspěšných opravách MP)
 - Před každou opravou napiš do STATUS **predikci**: „Pokud je příčina X, pak měření M ukáže Y." Oprava se dělá až když M opravdu ukázalo Y. Bez měření žádná oprava.

@@ -2,7 +2,7 @@
 
 You work **interactively with Lukáš on his PC** (Windows + WSL2 Ubuntu). He is a
 game-design student and an everyday Blender user, not a C++/graphics engineer.
-Talk to him in **plain Czech, short sentences**, English for technical terms.
+Talk to him (interactive sessions) in **plain Czech, short sentences**, English for technical terms. **Docs (STATUS, BACKLOG, LOG, LESSONS, new docs) are for agents, not Lukáš (3. 12.: he never reads them, he asks the supervisor) → write them in terse English, no prose for humans, save tokens.**
 He tests on a real **iPad Air M1, iPadOS 26.5, Safari** — you cannot. His reports
 ("výběr v edit modu není vidět") are the bug reports; ask him for exact steps
 and screenshots when needed.
@@ -73,7 +73,7 @@ data (Nastavení → Safari → Pokročilé → Data webových stránek) or use 
 - `scripts/link_blender_web.sh` — final link of blender.wasm.
 - `scripts/*_test.mjs` — Playwright tests (editmode, select, saveload, workspace…).
 - `blender/source/blender/gpu/` — WebGPU backend (C++).
-- `docs/PLAN.md` — priorities. `docs/STATUS.md` — current state (Czech, short).
+- `docs/PLAN.md` — priorities. `docs/STATUS.md` — current state (terse English, for agents).
 - `docs/LESSONS.md` — write a line every time you lose > 15 min on something.
 
 ## 6. Writing for Lukáš
