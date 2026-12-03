@@ -1,3 +1,25 @@
+# Čt 3. 12. 21:18 – pá 4. 12. 07:00 — WEEKEND run (P0 WebKit Malloc → K1 → H50h → H60)
+Výsledek: 🟡 (in progress; regression numbers below are filled as they finish)
+
+*Co je nového*
+1. **P0 H50i (WebKit Malloc 1.3 GB)** — measured, not fixed by guess:
+   - `scripts/p0js_win.sh` = V8 heap per realm (Chrome, iPad profile `cycles=0&webkit_sim=1&ipad=1`, after MP): 9 realms, **79 MB total** (main 9 MB, Blender pthread 17 MB incl. WGSL cache 4.1 MB, 7 workers ~7 MB each) + 64 MB ArrayBuffer on main (= assets tar provider, the only copy). JS retention in Chrome is small.
+   - **Key finding: Mac Safari has maxTouchPoints 0 → not iPad profile → pool 32 + threads=all = 48 workers (Chrome count). iPad = 8.** Chrome: 8→48 workers = +548 MB renderer private (~14 MB/worker). ⇒ Mac 1.3 GB WebKit Malloc is most likely ×48 JSC worker VMs; Mac numbers over-state iPad (odhad until measured).
+   - Prediction (rule „nejdřív důkaz"): if workers dominate, Mac `footprint` WebKit Malloc drops ≥0.6 GB with `?pool=8&threads=4`. → `scripts/mac_measure.sh` (runs on Mac, 4 variants, writes ~/Desktop/blender_mem.txt).
+   - Fixes: dropped dead main-thread WGSL cache copy (main V8 12.8 → 8.6 MB; the pthread loads its own seed, IDB rows were never used); `?ipad=1` now also pool 8 (Mac can emulate iPad).
+   | realm (Chrome, ipad profile, MP) | before | after |
+   |---|---|---|
+   | main V8 used | 12.8 MB | 8.6 MB |
+   | all realms V8 total | 84 MB | 79 MB |
+   | workers with `?ipad=1` | 32+ (pool not applied) | 8 |
+2. **K1 inventory** `docs/INVENTURA.md`: all node types (Shader/GN/Compositor/Function/Texture), modifiers, constraints, object types = desktop. Missing on web: sound (audaspace), motion tracking (libmv), Alembic, USD, OTIO, Trace Image (potrace), UI translations, HarfBuzz, OSL, OIDN, Draco. iPad lean also: Cycles, Fluid, FFmpeg. **GN smoke: 276 node types evaluated on web = desktop** (only Raycast t≈0 self-hit edge case). Test `scripts/k1_win.sh` (PC PASS, lean PASS).
+3. **H50h** `docs/PAMET.md`: desktop 5.3.0 cube: Solid private 1074 MB, **MP private 2449 MB**, Rendered 2458 MB → web MP (~2.2 GB Mac) is the same order as desktop.
+4. **H60 Grease Pencil in F12 — FIXED** (fork, not yet deployed to demo/public at time of writing): `v2_gp` PASS PC + lean sim (= desktop ±0.03; before: no GP at all). Limitation: on web meshes don't hide GP strokes behind them in F12.
+
+*Co otestovat na iPadu / Macu* (podle důležitosti)
+1. **Mac (Lukáš):** `bash scripts/mac_measure.sh` (Safari ▸ Develop ▸ Allow JavaScript from Apple Events). ~6 min. Pošli řádky `MEM …` z ~/Desktop/blender_mem.txt.
+2. iPad: Grease Pencil opička (Add ▸ Grease Pencil ▸ Monkey) → F12 → opička je vidět (dřív chyběla).
+
 # Neděle 29. 11. 07:16–14:00 — SOUHRN běhu
 Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC výběr 25 testů 0 FAIL, parity 0 ❌, tour lean 75/75, Pages PASS online+offline); poslední oprava H61 (13:45) jen cílené testy, celá regrese po ní neběžela; iPad neověřen; otevřené H57/H58/H59/H60
 
