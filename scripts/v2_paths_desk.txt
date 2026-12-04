@@ -1,0 +1,7 @@
+OPS v2paths abs <R>/tex/a.png
+OPS v2paths found ('<R>/moved/a.png', False, 25.6)
+OPS v2paths missing_has_data False
+OPS v2paths packed [True]
+OPS v2paths rel //tex/a.png
+OPS v2paths reopen_rel ('//tex/a.png', 12.8, True)
+OPS v2paths unpacked ('//textures/a.png', True, False)
