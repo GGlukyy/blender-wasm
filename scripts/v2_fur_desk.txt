@@ -1,0 +1,5 @@
+OPS v2fur assets_ngroups 67
+OPS v2fur fur_eval (12084, 1007)
+OPS v2fur fur_mods ['Frizz Hair Curves', 'Hair Curves Noise', 'Hair Dynamics', 'Interpolate Hair Curves', 'Set Hair Curve Profile']
+OPS v2fur fur_orig_points 156
+
