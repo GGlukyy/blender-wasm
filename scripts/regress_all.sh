@@ -139,6 +139,7 @@ run v2_attr scripts/v2_attr_win.sh # atributy, color attributes, UV mapy = deskt
 run v2_sel scripts/v2_sel_win.sh # výběrové operátory edit mode = desktop
 run v2_bm2 scripts/v2_bm2_win.sh # bmesh.ops dávka 2 = desktop
 run v2_math2 scripts/v2_math2_win.sh # mathutils BVH/KD/geometry/matrix/noise = desktop
+run v2_handlers scripts/v2_handlers_win.sh # app handlers, PropertyGroup, register operátoru = desktop
 run dropbad scripts/dropbad_win.sh # neúspěšný import přetaženého souboru (.abc/.usd) ukáže lištu
 run recent scripts/recent_win.sh # Open Recent po reloadu: OPFS soubor zůstane, žádné mrtvé položky (Safari /tmp/websave)
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000
