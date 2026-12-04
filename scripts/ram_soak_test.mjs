@@ -88,8 +88,11 @@ const workersMb = async (gc) => { let su = 0, mx = 0;
   return [Math.round(su), Math.round(mx)]; };
 const rows = []; const t0 = Date.now();
 console.log("SOAK t_s,renderer_priv,gpu_priv,tex_mb,buf_mb,ntex,nbuf,bindGroups,pipes_modules,heap_used_mb,js_main_mb,workers_js_mb,max_worker_js_mb,bg_live,view_live");
+let uk = 0;
 while (Date.now() - t0 < MIN * 60000) {
-  await wait(30000);
+  /* real undo/redo through the keyboard (bpy.ops.ed.undo can't run from a timer): 2× Ctrl+Z, 1× Ctrl+Shift+Z over the viewport */
+  for (let j = 0; j < 3; j++) { await wait(10000); await page.mouse.move(500, 400);
+    await page.keyboard.press(j === 2 ? "Control+Shift+Z" : "Control+Z").catch(() => {}); uk++; }
   const info = (await cdp.send("SystemInfo.getProcessInfo")).processInfo; const m = osmem(info.map(p => p.id));
   let rp = 0, gp = 0; for (const p of info) { if (p.type === "renderer") rp += m[p.id] || 0; if (p.type === "GPU" || p.type === "gpu") gp += m[p.id] || 0; }
   const s = await page.evaluate(() => { const t = window.__memtop ? JSON.parse(window.__memtop) : {}; const h = window.__heap || {};
@@ -106,6 +109,6 @@ for (let c = 1; c < 15; c++) {
   const sl = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
   console.log("SLOPE " + names[c - 1] + " " + sl.toFixed(2) + "/min first=" + ys[0] + " last=" + ys[n - 1]);
 }
-console.log("CONSOLE_STATS n=" + cN + " kb=" + Math.round(cB / 1024) + " top=" + JSON.stringify(Object.entries(cTop).sort((a, b) => b[1] - a[1]).slice(0, 8)));
+console.log("UNDO_KEYS " + uk); console.log("CONSOLE_STATS n=" + cN + " kb=" + Math.round(cB / 1024) + " top=" + JSON.stringify(Object.entries(cTop).sort((a, b) => b[1] - a[1]).slice(0, 8)));
 const g = await workersMb(true); console.log("SOAK_END workers_js_after_gc=" + g[0] + " max=" + g[1]);
 await browser.close();
