@@ -281,6 +281,7 @@ const IPAD_DEVICE = (() => { const q = new URLSearchParams(location.search); ret
 const FULL_EXP = (() => { const f = new URLSearchParams(location.search).get("full"); return f === "1" || (f !== "0" && _lsGet("full_exp") === "1"); })();
 const wasmName = () => {
   const q = new URLSearchParams(location.search);
+  if (q.get("wasm") && manifest[q.get("wasm") + ".wasm.zst"]) return q.get("wasm"); /* dev: A/B a build staged next to the deployed ones */
   return ((q.get("cycles") ?? (IPAD_DEVICE && !FULL_EXP ? "0" : "1")) === "1" && manifest["blender-pc.wasm.zst"]) ? "blender-pc" : "blender";
 };
 /* P0: CJK font (10,9 MB) není v assets.tar (scripts/.link53.sh) → font-cjk.woff2 zvlášť. Hned při startu: PC build, volba
@@ -2312,7 +2313,9 @@ window.Module = {
       if (THREADS_N > 0) ENV.OPENIMAGEIO_THREADS = String(THREADS_N);
       { const _q = new URLSearchParams(location.search); /* T3: max 2 snímky v GPU frontě; iPad default zapnuto, ?bp=0 vypne, ?bp=1 zapne na PC */
         if (_q.get("bgpurge") === "0") ENV.WGPU_BG_PURGE = "0"; /* B3: A/B, bind groupy zničených textur zůstanou v cache */
-        const _bp = _q.get("bp"); if (_bp === "1" || (_bp !== "0" && (_q.get("ipad") === "1" || _isIpadUA))) ENV.WGPU_BP = "1"; }
+        const _bp = _q.get("bp"); if (_bp === "1" || (_bp !== "0" && (_q.get("ipad") === "1" || _isIpadUA))) ENV.WGPU_BP = "1";
+        /* R1 (RAM 4. 12.): EEVEE sphere probe atlas 1024² instead of 2048² on iPad (Probes + lookdev world copy −64 MB in MP); ?probe1k=0/1 */
+        const _p1 = _q.get("probe1k"); if (_p1 === "1" || (_p1 !== "0" && (_q.get("ipad") === "1" || _isIpadUA))) ENV.BLENDER_WEB_PROBE_1K = "1"; }
       telEvent("flags", { bp: ENV.WGPU_BP || "0", mp_lite: MP_LITE, pool: POOL_N, ipad_ua: _isIpadUA }); /* D1: co se na zařízení opravdu zapnulo */
       if (new URLSearchParams(location.search).get("perf") === "1" && new URLSearchParams(location.search).get("reglog") === "1") ENV.WGPU_REGIONLOG = "1";
       if (new URLSearchParams(location.search).get("passlog") === "1") ENV.WGPU_PASSLOG = "1";

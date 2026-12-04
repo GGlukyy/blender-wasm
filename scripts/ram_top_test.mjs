@@ -19,7 +19,7 @@ const cdp = await browser.newBrowserCDPSession();
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
 await page.addInitScript(() => { const m = new BroadcastChannel("blender-memtop"); m.onmessage = (e) => { window.__memtop = e.data; window.__memtop_t = Date.now(); }; });
 await page.addInitScript(() => { const c = new BroadcastChannel("blender-perf"); c.onmessage = (e) => { if (e.data && e.data.heap_mb) window.__heap = e.data; }; });
-let mpOn = 0; page.on("console", (m) => { const t = m.text(); if (/WGPU_SNAP_/.test(t)) console.log("SNAP " + t.slice(0, 120)); if (/WGPU_TEXCREATE/.test(t)) console.log("TEXC " + (mpOn ? "mp " : "pre ") + t.slice(0, 160)); if (/RAMTOP_SHADE MATERIAL/.test(t)) mpOn = Date.now(); if (/MEMTOP|Error|abort/i.test(t) && !/WGPU_NOTE/.test(t)) console.log("CONSOLE " + t.slice(0, 200)); });
+let mpOn = 0; page.on("console", (m) => { const t = m.text(); if (/WGPU_SNAP_|WGPU_PROBE1K|PIPE_INVALID/.test(t)) console.log("SNAP " + t.slice(0, 120)); if (/WGPU_TEXCREATE/.test(t)) console.log("TEXC " + (mpOn ? "mp " : "pre ") + t.slice(0, 160)); if (/RAMTOP_SHADE MATERIAL/.test(t)) mpOn = Date.now(); if (/MEMTOP|Error|abort/i.test(t) && !/WGPU_NOTE/.test(t)) console.log("CONSOLE " + t.slice(0, 200)); });
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 function osmem(pids) {
   const out = execSync(`powershell -NoProfile -Command "Get-Process -Id ${pids.join(",")} -ErrorAction SilentlyContinue | % { $_.Id.ToString() + ' ' + [int]($_.PrivateMemorySize64/1MB) + ' ' + [int]($_.WorkingSet64/1MB) }"`).toString();
