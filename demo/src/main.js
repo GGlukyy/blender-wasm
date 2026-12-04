@@ -2575,6 +2575,11 @@ try {
       for (const [fn, key] of [["createBindGroup", "bindGroups"], ["createBindGroupLayout", "bgLayouts"], ["createSampler", "samplers"], ["createComputePipeline", "cpipes"]]) {
         const o = P[fn]; P[fn] = function (d) { cnt[key]++; return o.call(this, d); };
       }
+      /* live (not yet garbage-collected) JS wrappers: bind groups and texture views — the soak's renderer growth suspects */
+      cnt.bgLive = 0; cnt.viewLive = 0;
+      const liveReg = new FinalizationRegistry((k) => { cnt[k]--; });
+      { const o = P.createBindGroup; P.createBindGroup = function (d) { const r = o.call(this, d); cnt.bgLive++; liveReg.register(r, "bgLive"); return r; }; }
+      { const o = GPUTexture.prototype.createView; GPUTexture.prototype.createView = function (d) { const r = o.call(this, d); cnt.viewLive++; liveReg.register(r, "viewLive"); return r; }; }
       const csm = P.createShaderModule;
       P.createShaderModule = function (d) { cnt.modules++; if (d && typeof d.code === "string") cnt.wgslBytes += d.code.length; return csm.call(this, d); };
       /* The Blender pthread rarely yields to its event loop -> CDP evaluate there times out. Push the report from inside GPU calls instead. */

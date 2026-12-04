@@ -29,9 +29,9 @@ def act(i):
             bpy.context.object.data.materials.append(m)
         elif k == 4:
             mode('EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.extrude_region_shrink_fatten(TRANSFORM_OT_shrink_fatten={'value': 0.05}); mode('OBJECT')
-        elif k == 5: bpy.ops.ed.undo()
-        elif k == 6: bpy.ops.ed.undo()
-        elif k == 7: bpy.ops.ed.redo()
+        elif k in (5, 6, 7):
+            with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
+                (bpy.ops.ed.redo if k == 7 else bpy.ops.ed.undo)()
         elif k == 8: shade('SOLID')
         elif k == 9: bpy.ops.view3d.view_orbit(angle=0.3, type='ORBITRIGHT')
         elif k == 10:
@@ -58,7 +58,7 @@ const cdp = await browser.newBrowserCDPSession();
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
 await page.addInitScript(() => { const m = new BroadcastChannel("blender-memtop"); m.onmessage = (e) => { window.__memtop = e.data; };
   const c = new BroadcastChannel("blender-perf"); c.onmessage = (e) => { if (e.data && e.data.heap_mb) window.__heap = e.data; }; });
-const errs = {}; page.on("console", (m) => { const t = m.text(); if (/SOAKPY/.test(t)) { const k = t.replace(/\d+/g, "#").slice(0, 80); if ((errs[k] = (errs[k] || 0) + 1) <= 3) console.log("PY " + t.slice(0, 160)); }
+const errs = {}; let cN = 0, cB = 0; const cTop = {}; page.on("console", (m) => { const t = m.text(); cN++; cB += t.length; { const k = t.slice(0, 24).replace(/[0-9]+/g, '#'); cTop[k] = (cTop[k] || 0) + 1; } if (/SOAKPY/.test(t)) { const k = t.replace(/\d+/g, "#").slice(0, 80); if ((errs[k] = (errs[k] || 0) + 1) <= 3) console.log("PY " + t.slice(0, 160)); }
   if (/RuntimeError|abort\(|memory access/.test(t)) console.log("ERR " + t.slice(0, 200)); });
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 function osmem(pids) {
@@ -71,23 +71,38 @@ for (let i = 0; i < 120 && !(await page.getByRole("button", { name: /Launch Blen
 await page.getByRole("button", { name: /Launch Blender/ }).click();
 for (let i = 0; i < 300; i++) { if ((await page.evaluate(() => window.__BGUI__ || {})).window) break; await wait(1000); }
 await wait(5000); await page.keyboard.press("Escape").catch(() => {});
+let cid = 1; const pend = new Map();
+cdp.on("Target.receivedMessageFromTarget", (e) => { const m = JSON.parse(e.message); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } });
+const call = (sessionId, method, params = {}) => new Promise((res) => { const i = cid++; pend.set(i, res);
+  cdp.send("Target.sendMessageToTarget", { sessionId, message: JSON.stringify({ id: i, method, params }) }).catch((e) => res({ error: String(e) }));
+  setTimeout(() => { if (pend.has(i)) { pend.delete(i); res({ error: "timeout" }); } }, 5000); });
+const workersMb = async (gc) => { let su = 0, mx = 0;
+  for (const t of (await cdp.send("Target.getTargets")).targetInfos.filter((t) => t.type === "worker")) {
+    try { const { sessionId } = await cdp.send("Target.attachToTarget", { targetId: t.targetId, flatten: false });
+      if (gc) await call(sessionId, "HeapProfiler.collectGarbage");
+      const h = await call(sessionId, "Runtime.getHeapUsage"); if (h.result) { const u = h.result.usedSize / 1048576; su += u; mx = Math.max(mx, u); }
+      await cdp.send("Target.detachFromTarget", { sessionId }).catch(() => {}); } catch (_) {} }
+  return [Math.round(su), Math.round(mx)]; };
 const rows = []; const t0 = Date.now();
-console.log("SOAK t_s,renderer_priv,gpu_priv,tex_mb,buf_mb,ntex,nbuf,bindGroups,pipes_modules,heap_used_mb,js_main_mb");
+console.log("SOAK t_s,renderer_priv,gpu_priv,tex_mb,buf_mb,ntex,nbuf,bindGroups,pipes_modules,heap_used_mb,js_main_mb,workers_js_mb,max_worker_js_mb,bg_live,view_live");
 while (Date.now() - t0 < MIN * 60000) {
   await wait(30000);
   const info = (await cdp.send("SystemInfo.getProcessInfo")).processInfo; const m = osmem(info.map(p => p.id));
   let rp = 0, gp = 0; for (const p of info) { if (p.type === "renderer") rp += m[p.id] || 0; if (p.type === "GPU" || p.type === "gpu") gp += m[p.id] || 0; }
   const s = await page.evaluate(() => { const t = window.__memtop ? JSON.parse(window.__memtop) : {}; const h = window.__heap || {};
-    return { tex: t.tex_mb, buf: t.buf_mb, ntex: t.ntex, nbuf: t.nbuf, bg: t.bindGroups, mod: t.modules, heap: Math.round(h.heap_used_mb || 0), js: Math.round(performance.memory.usedJSHeapSize / 1048576) }; });
-  const r = [Math.round((Date.now() - t0) / 1000), rp, gp, s.tex, s.buf, s.ntex, s.nbuf, s.bg, s.mod, s.heap, s.js]; rows.push(r);
+    return { tex: t.tex_mb, buf: t.buf_mb, ntex: t.ntex, nbuf: t.nbuf, bg: t.bindGroups, bgl: t.bgLive, vl: t.viewLive, mod: t.modules, heap: Math.round(h.heap_used_mb || 0), js: Math.round(performance.memory.usedJSHeapSize / 1048576) }; });
+  const wk = await workersMb(false);
+  const r = [Math.round((Date.now() - t0) / 1000), rp, gp, s.tex, s.buf, s.ntex, s.nbuf, s.bg, s.mod, s.heap, s.js, wk[0], wk[1], s.bgl, s.vl]; rows.push(r);
   console.log("SOAK " + r.join(","));
 }
-const names = ["renderer_priv", "gpu_priv", "tex_mb", "buf_mb", "ntex", "nbuf", "bindGroups", "modules", "heap_used_mb", "js_main_mb"];
+const names = ["renderer_priv", "gpu_priv", "tex_mb", "buf_mb", "ntex", "nbuf", "bindGroups", "modules", "heap_used_mb", "js_main_mb", "workers_js_mb", "max_worker_js_mb", "bg_live", "view_live"];
 const use = rows.filter((r) => r[0] >= 120);
-for (let c = 1; c < 11; c++) {
+for (let c = 1; c < 15; c++) {
   const xs = use.map((r) => r[0] / 60), ys = use.map((r) => +r[c]); const n = xs.length; if (n < 3 || ys.some(isNaN)) { console.log("SLOPE " + names[c - 1] + " n/a"); continue; }
   const mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
   const sl = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
   console.log("SLOPE " + names[c - 1] + " " + sl.toFixed(2) + "/min first=" + ys[0] + " last=" + ys[n - 1]);
 }
+console.log("CONSOLE_STATS n=" + cN + " kb=" + Math.round(cB / 1024) + " top=" + JSON.stringify(Object.entries(cTop).sort((a, b) => b[1] - a[1]).slice(0, 8)));
+const g = await workersMb(true); console.log("SOAK_END workers_js_after_gc=" + g[0] + " max=" + g[1]);
 await browser.close();
