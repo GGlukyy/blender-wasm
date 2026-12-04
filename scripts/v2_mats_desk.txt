@@ -1,0 +1,6 @@
+OPS v2mats assign [0, 0, 0, 0, 0, 1]
+OPS v2mats copy ['K0', 'K1']
+OPS v2mats purge (4, 2)
+OPS v2mats select 1
+OPS v2mats separate [(1, 'K1'), (5, 'K0')]
+OPS v2mats unused_removed ['K0', 'K1']
