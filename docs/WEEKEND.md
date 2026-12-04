@@ -5,6 +5,12 @@ session: read `CLAUDE.md`, `docs/STATUS.md`, `docs/PLAN.md` and `docs/BACKLOG.md
 Lukáš cannot test on the iPad until he is back — verify everything yourself in Windows
 Chrome on the real GPU (`scripts/p2_win.sh`, `scripts/parity_win.sh`).
 
+## PRIORITA 0 (4. 12. 11:40, next run): P0 H50i is BLOCKED on Mac data (`mac_measure.sh`, Lukáš, needs published pages) → do NOT guess-tune workers. Order:
+1. Full `regress_sim` lean + PC `regress_pick` on current state (JS changes after 05:00 on 4. 12. never got a full regression). Fix real FAILs first.
+2. **H65 Smart UV Project differs** — high user impact (asset workflow). Find cause (float/threads/islands packing; compare packing vs desktop), fix, `v2_uv2` part PASS.
+3. **H64 Minimum Stretch (SLIM) all-zero UVs** — likely SLIM/Eigen solver path broken in wasm (exceptions? threads?). Fix, `v2_uv2` PASS → add to `regress_all`.
+4. Then C2b (EEVEE passes zeros), H57/H58/H59 F12 differences, H60 GP occlusion.
+5. End: `package_pages.sh` + `pages_win` PASS; STATUS "co otestovat na iPadu".
 ## PRIORITA 0 (3. 12. 21:00, Mac footprint — see BACKLOG H50i): target = **WebKit Malloc ~1.3 GB** (JS side, present cold AND warm; wasm only ~150–210 MB, graphics ~0.7 GB). Cold-vs-warm +1.4 GB NOT reproduced → don't chase it.
 Steps: (1) on PC/sim measure JS heap per realm (main + each worker: `performance.measureUserAgentSpecificMemory` / CDP `Runtime.getHeapUsage` per target), count workers actually created on iPad profile; (2) find retained JS: WGSL seed JSON object, translated WGSL strings, shader-module/pipeline descriptor refs, assets/zst/wasm bytes, telemetry arrays → drop refs after use; (3) reduce worker count on iPad if workers dominate; (4) measure before/after (table in STATUS), tour 75/75 sim + regress_sim 0 FAIL; (5) `package_pages.sh`, STATUS "co otestovat na iPadu" (Mac: `footprint` WebKit Malloc before/after). Then K1, H50h.
 ## PRIORITA 0 (Lukáš 3. 12.): K1 inventura stavebnice (docs/INVENTURA.md) → H50h srovnání RAM s desktopem (docs/PAMET.md) → zbytek níže.
