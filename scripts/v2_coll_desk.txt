@@ -1,0 +1,7 @@
+OPS v2coll dg_instances 2
+OPS v2coll exclude_visible 3
+OPS v2coll hide_render ['K1A']
+OPS v2coll instance ('COLLECTION', 'K1A')
+OPS v2coll link (1, 2)
+OPS v2coll make_real 6
+OPS v2coll move (2, 2)
