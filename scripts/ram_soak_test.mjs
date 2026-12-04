@@ -53,7 +53,7 @@ def tick():
     st['i'] += 1
     if st['i'] % 60 == 0: print('SOAKPY actions', st['i'], flush=True)
     return 3.0
-bpy.app.timers.register(tick, first_interval=20.0)`;
+${process.env.SOAK_IDLE ? '' : 'bpy.app.timers.register(tick, first_interval=20.0)'}`;
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME,
   args: ["--js-flags=--expose-gc", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
@@ -92,12 +92,12 @@ let uk = 0;
 while (Date.now() - t0 < MIN * 60000) {
   /* real undo/redo through the keyboard (bpy.ops.ed.undo can't run from a timer): 2× Ctrl+Z, 1× Ctrl+Shift+Z over the viewport */
   for (let j = 0; j < 3; j++) { await wait(10000); await page.mouse.move(500, 400);
-    await page.keyboard.press(j === 2 ? "Control+Shift+Z" : "Control+Z").catch(() => {}); uk++; }
+    if (!process.env.SOAK_IDLE) { await page.keyboard.press(j === 2 ? "Control+Shift+Z" : "Control+Z").catch(() => {}); uk++; } }
   const info = (await cdp.send("SystemInfo.getProcessInfo")).processInfo; const m = osmem(info.map(p => p.id));
   let rp = 0, gp = 0; for (const p of info) { if (p.type === "renderer") rp += m[p.id] || 0; if (p.type === "GPU" || p.type === "gpu") gp += m[p.id] || 0; }
   const s = await page.evaluate(() => { const t = window.__memtop ? JSON.parse(window.__memtop) : {}; const h = window.__heap || {};
     return { tex: t.tex_mb, buf: t.buf_mb, ntex: t.ntex, nbuf: t.nbuf, bg: t.bindGroups, bgl: t.bgLive, vl: t.viewLive, mod: t.modules, heap: Math.round(h.heap_used_mb || 0), js: Math.round(performance.memory.usedJSHeapSize / 1048576) }; });
-  const wk = await workersMb(false);
+  const wk = process.env.SOAK_NOWK ? [0, 0] : await workersMb(false);
   const r = [Math.round((Date.now() - t0) / 1000), rp, gp, s.tex, s.buf, s.ntex, s.nbuf, s.bg, s.mod, s.heap, s.js, wk[0], wk[1], s.bgl, s.vl]; rows.push(r);
   console.log("SOAK " + r.join(","));
 }
