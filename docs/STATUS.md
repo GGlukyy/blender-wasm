@@ -1,5 +1,5 @@
 # Pá 4. 12. 12:19– — WEEKEND run: RAM ONLY (P0 Lukáš 4. 12. 11:50)
-Výsledek: 🟡 PC green (lean regress_sim 0 FAIL + journey OK, PC pick 22 tests 0 FAIL, tours 75/75); iPad MP −149 MB total / −178 MB GPU process in Chrome sim (target −300 not reached); iPad not verified
+Výsledek: 🟡 PC green (lean regress_sim 0 FAIL + journey OK, PC pick 22 0 FAIL, lean pick after H66 0 FAIL, tours 75/75, Pages PASS); iPad MP −149 MB total / −178 MB GPU process in Chrome sim (target −300 not reached); soak: growth cut (GPU 15→3 MB/min), renderer ~6 MB/min open (H66); iPad not verified
 
 *Co je nového*
 1. `scripts/ram_top_win.sh` + `?memtop=1` (main.js, report from Blender pthread via BroadcastChannel `blender-memtop`): live GPU textures/buffers top-N, counts, OS private per Chrome process type, Solid → MP. Names: `?env=WGPU_LOG_TEXCREATE=1`.
@@ -20,9 +20,14 @@ Výsledek: 🟡 PC green (lean regress_sim 0 FAIL + journey OK, PC pick 22 tests
 
 *Důkaz*: `out/regress_sim_lean_ram2.log` (final lean build, all levers) 0 FAIL, journey TABULKA all OK, seed_verify 7; `out/regress_pc_ram_pick.log` 22 tests (parity, interactive, undo, sculpt, touch, render_*, sweeps, v2_eevee2/probe/gp/stamp/wb2/cycles2/tex, k1, saveload_all) 0 FAIL; tour PC 75/75, tour lean sim ipad 75/75. Known FAIL outside regress: v2_lights (H58), v2_world (H59, identical with probe1k 0/1), mp_lite (obsolete test).
 
-*Pushnuto*: master up to this STATUS; fork `ipad-5.3` 0fa8eccfe1d = `BLENDER_REF`. demo/public = lean + PC builds with A+B+C (backup `out/bak_pre_ram/`), seed 235 (backup `out/bak_pre_ram/wgsl-cache.json`).
+*Pushnuto*: master up to this STATUS; fork `ipad-5.3` 13a126aacff = `BLENDER_REF`. demo/public = lean + PC builds with A+B+C (backup `out/bak_pre_ram/`), seed 235 (backup `out/bak_pre_ram/wgsl-cache.json`).
 
-*Co dál*: soak leak tracker `scripts/ram_soak_win.sh` (WEEKEND RAM step 2) — results below when done. Remaining MP items: depth ×5 (32 MB), full-res rgba16f ×4 (26), GPU process untracked +180 MB Solid→MP (pipelines).
+8. **RAM step 2 soak** `scripts/ram_soak_win.sh [min]` (lean sim iPad, scripted work loop, sample 30 s, SLOPE/min): GPU tracked + wasm heap + worker JS flat. OLD build (pre-R1): GPU process **+15.2 MB/min**, wasm heap +2.8/min → new build +2.8 / +0.8 (R1 levers also cut growth). Renderer native ~+9 MB/min in both (not V8, not wasm) = H66 open.
+9. **H66 part fixed** (fork 13a126aacff, all platforms, no behaviour change): `webgpu_instance()` retried a refused `wgpuCreateInstance` (TimedWaitAny needs JSPI) ~20×/s, each printing `timedWaitAnyEnable…` → console 15.7k → 3.9k lines / 7 min; renderer slope 8.7 → 6.1 MB/min (one 7-min A/B, odhad). Residual growth open. Live bind groups bounded by cache (2048) — not the cause.
+   - Proof: tours lean sim ipad + PC 75/75; lean sim pick 20 tests (`out/regress_sim_lean_h66_pick.log`: parity, interactive, undo, sculpt, touch, render_*, sweeps, v2_eevee2/probe/gp, saveload_all, memhud, recent, dropbad, restore_auto, wheel_iframe, k1, seed_verify) 0 FAIL. Full regress_sim ran on the build before H66 only.
+   - `out/pages` repackaged 20:30 with H66 builds + seed 235; `pages_win` PASS online + offline. **Publish = Lukáš.**
+
+*Co dál*: H66 residual renderer growth (~6 MB/min: Chrome memory-infra trace for allocator split, WEEKEND step 2), soak undo/redo harness (poll fails from timer). Remaining MP items: depth ×5 (32 MB), full-res rgba16f ×4 (26), GPU process untracked +180 MB Solid→MP (pipelines).
 
 *Co otestovat na iPadu* (after Lukáš publishes)
 1. Clear site data (new seed). Cube → Material Preview: RAM label Solid vs MP; compare with old (MP before ≈ +500 MB over Solid in sim, now ≈ +300). 5 min MP soak, rotate view + HDRI rotation in shading popover → reflections OK, no crash.
