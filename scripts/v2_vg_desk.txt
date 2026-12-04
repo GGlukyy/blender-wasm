@@ -1,0 +1,8 @@
+OPS v2vg normalize_all (16.965, 16.758, 38.534, 8.743)
+OPS v2vg limit_total (21.75, 14.35, 21.405, 1.25)
+OPS v2vg clean (22.5, 15.75, 24.3, 0)
+OPS v2vg smooth ERR Operator bpy.ops.object.vertex_group_smooth.poll() failed, context is incorrect
+OPS v2vg mirror (22.5, 15.75, 24.3, 4.05)
+OPS v2vg quantize (22.5, 15.75, 24.75, 0.0)
+OPS v2vg levels (37.575, 33.975, 48.6, 18.225)
+OPS v2vg invert (58.5, 65.25, 56.7, 76.95)
