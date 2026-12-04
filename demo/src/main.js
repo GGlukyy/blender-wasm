@@ -2185,7 +2185,10 @@ def _open_tick():
 bpy.app.timers.register(_open_tick, first_interval=1.0, persistent=True)
 # P0: CJK font se načítá líně (main.js loadCjkFont). Jazyk zh/ja/ko → požádat JS, po /tmp/cjk_ready.txt znovu načíst fonty UI.
 _CJK_FONT = os.path.join(bpy.utils.system_resource('DATAFILES'), 'fonts', 'Noto Sans CJK Regular.woff2')
-_cjk = {'asked': False, 'done': os.path.exists(_CJK_FONT)}
+_cjk = {'asked': False, 'done': os.path.exists(_CJK_FONT), 'ready': False, 'tries': 0}
+def _cjk_w():
+    import blf
+    blf.size(0, 20.0); return blf.dimensions(0, '日本語')[0]
 def _cjk_tick():
     try:
         if _cjk['done']: return None
@@ -2193,10 +2196,17 @@ def _cjk_tick():
         if lang[:2] in ('zh', 'ja', 'ko') and not _cjk['asked']:
             _cjk['asked'] = True; print('WEB_CJK_NEED', lang, flush=True)
         if os.path.exists('/tmp/cjk_ready.txt'):
-            os.remove('/tmp/cjk_ready.txt')
+            os.remove('/tmp/cjk_ready.txt'); _cjk['ready'] = True; _cjk['w0'] = _cjk_w()
+        if _cjk['ready']:
             v = bpy.context.preferences.view
             v.font_path_ui = v.font_path_ui  # update = BLF_cache_clear + reinit_font → BLF_load_font_stack najde nový soubor
-            _cjk['done'] = True; print('WEB_CJK_LOADED', os.path.exists(_CJK_FONT), flush=True)
+            _cjk['tries'] += 1
+            # H62: the reload sometimes doesn't pick the new font up (width = tofu) → retry next tick (max 10×)
+            if _cjk_w() != _cjk['w0'] or _cjk['tries'] >= 10:
+                _cjk['done'] = True; print('WEB_CJK_LOADED', os.path.exists(_CJK_FONT), 'tries', _cjk['tries'], flush=True)
+            else:
+                # the font face came up without glyphs (its own width = tofu too): unload so the next reinit reopens it
+                import blf; blf.unload(_CJK_FONT); print('WEB_CJK_RETRY', _cjk['tries'], flush=True)
     except Exception as e: print('WEB_CJK ERR', e, flush=True)
     return 1.0
 bpy.app.timers.register(_cjk_tick, first_interval=2.0, persistent=True)

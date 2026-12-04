@@ -29,7 +29,9 @@ Výsledek: 🟡 all green on PC (lean sim regress 2× 0 real FAIL, PC pick 21 te
 
 *Úklid*: stopped both vite servers I started (5173, 5174), Windows node from tests killed; no regress/test processes running; no `ask.txt`.
 
-*Co dál*: (1) Mac `mac_measure.sh` result decides P0: workers dominate → consider fewer threads on iPad (threads=2) / smaller pool; else JSC wasm metadata → smaller wasm. (2) H62 CJK reload race. (3) H60 follow-up: GP occlusion by meshes in F12 (needs depth). (4) H57/H58/H59 F12 differences.
+5. **H62 CJK font reload race — FIXED (JS)**: language ja/zh/ko on iPad sometimes left squares (font face opened without glyphs). Now detected + font unloaded/reloaded (max 10×). `cjk_win.sh` 12/12 PASS (before ~1/3 FAIL), tour lean ipad 75/75. Not in `out/pages` yet (re-run `package_pages.sh` before publish).
+
+*Co dál*: (1) Mac `mac_measure.sh` result decides P0: workers dominate → consider fewer threads on iPad (threads=2) / smaller pool; else JSC wasm metadata → smaller wasm. (3) H60 follow-up: GP occlusion by meshes in F12 (needs depth). (4) H57/H58/H59 F12 differences.
 
 *Co otestovat na iPadu / Macu* (podle důležitosti)
 1. **Mac (Lukáš):** `bash scripts/mac_measure.sh` (Safari ▸ Develop ▸ Allow JavaScript from Apple Events). ~6 min. Pošli řádky `MEM …` z ~/Desktop/blender_mem.txt.
