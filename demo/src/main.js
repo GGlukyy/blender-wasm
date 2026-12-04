@@ -877,6 +877,15 @@ const scan = (t) => {
       console.log("WEB_DROP_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
+  /* 4. 12.: otevření .blend (File ▸ Open bez prohlížeče) / import přes systémový výběr (U3) selhal — výjimka z Pythonu, Blender ji v UI neukáže. */
+  { const m = /^(OPEN_REQ|U3_DIRECT) failed (.*)$/.exec(t.trim());
+    if (m && !document.getElementById("open-bad")) {
+      const n = document.createElement("div"); n.id = "open-bad";
+      n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
+      n.textContent = "⚠️ " + (m[1] === "OPEN_REQ" ? "Soubor se nepodařilo otevřít" : "Import se nepodařil") + ": " + m[2].replace(/^Error:\s*/, "").slice(0, 200);
+      console.log("WEB_OPEN_BAD_BAR shown");
+      document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
+    } }
   /* V2g: odložený zápis F12/animace selhal (např. AVIF: web nemá libheif) — Blender to na webu nikde neukáže. */
   { const m = /WGPU_FILM deferred write (\S+) ok=0/.exec(t);
     if (m && !document.getElementById("write-bad")) {
@@ -2190,7 +2199,7 @@ def _open_tick():
             with open(p) as f: fps = [x for x in f.read().split('\\n') if x]
             os.remove(p)
             for fp in fps: _drop_one(fp)
-    except Exception as e: print('OPEN_REQ failed', e)
+    except Exception as e: print('OPEN_REQ failed', str(e).replace('\\n', ' '))
     return 0.3
 bpy.app.timers.register(_open_tick, first_interval=1.0, persistent=True)
 # 4. 12.: Safari/iPad Ctrl+S = stažení přes /tmp/websave (MEMFS) → po reloadu v Open Recent mrtvé položky; /mnt složky (Chrome) se po reloadu
