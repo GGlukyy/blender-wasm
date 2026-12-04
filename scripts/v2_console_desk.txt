@@ -1,0 +1,6 @@
+OPS v2console con_exec ERR thon 3.3, maybe a bug???         level=0,     ) ModuleNotFoundError: No module named '_console_' Location: C:\Users\lukil\p2win\v2_console_test.py:22 
+OPS v2console con_auto ERR thon 3.3, maybe a bug???         level=0,     ) ModuleNotFoundError: No module named '_console_' Location: C:\Users\lukil\p2win\v2_console_test.py:26 
+OPS v2console text_run 123
+OPS v2console text_save_open (True, 2)
+OPS v2console script_reload True
+OPS_DONE

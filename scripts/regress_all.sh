@@ -120,6 +120,7 @@ run v2_bind scripts/v2_bind_win.sh # Surface/Mesh/Laplacian Deform bind, Data Tr
 run v2_phys scripts/v2_phys_win.sh # cloth kolize/self/pin+wind, hair dynamika, částice + pole = desktop
 run v2_img scripts/v2_img_win.sh # operace s obrázky (flip/invert/resize/scale/pack/save/generated/float) = desktop
 run v2_fur scripts/v2_fur_win.sh # Quick Fur: Essentials hair node assets present, curves created
+run v2_console scripts/v2_console_win.sh # Text editor run/save/open, script.reload (F8), konzole = desktop
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000
 run fuzz scripts/fuzz_win.sh
 run ui_fuzz scripts/ui_fuzz_win.sh
