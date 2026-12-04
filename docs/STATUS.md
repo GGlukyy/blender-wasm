@@ -1,5 +1,5 @@
 # Čt 3. 12. 21:18 – pá 4. 12. 07:00 — WEEKEND run (P0 WebKit Malloc → K1 → H50h → H60)
-Výsledek: 🟡 (in progress; regression numbers below are filled as they finish)
+Výsledek: 🟡 all green on PC (lean sim regress 2× 0 real FAIL, PC pick 21 tests 0 FAIL, tours 75/75 ×3, Pages PASS online+offline); iPad/Mac not verified; WebKit Malloc cause = hypothesis until Mac measurement
 
 *Co je nového*
 1. **P0 H50i (WebKit Malloc 1.3 GB)** — measured, not fixed by guess:
@@ -21,11 +21,19 @@ Výsledek: 🟡 (in progress; regression numbers below are filled as they finish
 - Tour 75/75: lean sim, lean sim `ipad=1`, PC — before (P0) and after H60 deploy.
 - `k1_win.sh` PASS PC + lean; added to `regress_all` with `v2_gp`.
 
-*Pushnuto*: master 5db265d (P0, K1, H50h, STATUS). Fork + `BLENDER_REF` + new builds: after 2nd regression (see below).
+- 2nd `regress_sim` lean with H60 builds 00:47–03:10 `out/regress_sim_lean_h60.log`: only FAIL `cjk` = flaky pre-existing race (reproduced 1/3 on pre-H60 build, 1/4 with pool=32) → new **H62** in BACKLOG. k1 + v2_gp PASS inside it.
+- PC `regress_pick` 21 tests (parity, ops, undo, interactive, sculpt, touch, render_*, sweeps, saveload, fluid, v2_stamp/eevee2/wb2/gp/nodesc/cycles2, k1) `out/regress_pc_h60_pick.log`: **0 FAIL**.
+- `package_pages.sh` → `out/pages` (4. 12. ~04:00, H60 builds) + `pages_win.sh` PASS online + offline. **Publish = Lukáš** (`publish_pages.sh`).
+
+*Pushnuto*: master 17fada4+ ; fork `ipad-5.3` 5a80051347a5 = `BLENDER_REF`. demo/public = H60 lean + PC builds (backup `out/bak_pre_h60_public/`). `build-5.3` is now the **PC** tree.
+
+*Úklid*: stopped both vite servers I started (5173, 5174), Windows node from tests killed; no regress/test processes running; no `ask.txt`.
+
+*Co dál*: (1) Mac `mac_measure.sh` result decides P0: workers dominate → consider fewer threads on iPad (threads=2) / smaller pool; else JSC wasm metadata → smaller wasm. (2) H62 CJK reload race. (3) H60 follow-up: GP occlusion by meshes in F12 (needs depth). (4) H57/H58/H59 F12 differences.
 
 *Co otestovat na iPadu / Macu* (podle důležitosti)
 1. **Mac (Lukáš):** `bash scripts/mac_measure.sh` (Safari ▸ Develop ▸ Allow JavaScript from Apple Events). ~6 min. Pošli řádky `MEM …` z ~/Desktop/blender_mem.txt.
-2. iPad: Grease Pencil opička (Add ▸ Grease Pencil ▸ Monkey) → F12 → opička je vidět (dřív chyběla).
+2. iPad (po publish_pages): Grease Pencil opička (Add ▸ Grease Pencil ▸ Monkey) → F12 → opička je vidět (dřív chyběla).
 
 # Neděle 29. 11. 07:16–14:00 — SOUHRN běhu
 Výsledek: 🟡 vše na PC zelené (`regress_sim` lean 0 skutečných FAIL, PC výběr 25 testů 0 FAIL, parity 0 ❌, tour lean 75/75, Pages PASS online+offline); poslední oprava H61 (13:45) jen cílené testy, celá regrese po ní neběžela; iPad neověřen; otevřené H57/H58/H59/H60
