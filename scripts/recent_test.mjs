@@ -37,7 +37,7 @@ const r1 = a.logs.find((l) => l.startsWith("RECENT1")); await a.page.close();
 const b = await boot(PY2); const r2 = b.logs.find((l) => l.startsWith("RECENT2 ")); const m2 = b.logs.find((l) => l.startsWith("RECENT2_MENU"));
 console.log("R1 " + r1); console.log("R2 " + r2); console.log("R2M " + m2);
 // Safari/iPad (webkit_sim): Ctrl+S = stažení do zařízení (/tmp/websave) → po reloadu nic, ale ani mrtvá položka.
-const webkit = /webkit_sim=1/.test(process.env.Q || "");
+const webkit = /webkit_sim=1/.test(b.page.url() + (process.env.Q || ""));
 const ok = r2 && r2.includes("dead []") && (webkit || r2.includes("/opfs/home/k1recent.blend"));
 console.log(ok ? "PASS recent" : "FAIL recent");
 await browser.close();
