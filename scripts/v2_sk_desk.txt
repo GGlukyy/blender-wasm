@@ -1,0 +1,5 @@
+OPS v2sk apply_mix -231.276
+OPS v2sk from_mix (('Basis', -227.641), ('K1', -203.134), ('Key 2', -210.486))
+OPS v2sk join (('Basis', -227.641), ('K1', -252.066), ('Key 2', -210.486), ('Suzanne.001', -227.641))
+OPS v2sk mirror (('Basis', -227.641), ('K1', -252.066), ('Key 2', -210.486))
+OPS v2sk move ['Basis', 'K1', 'Key 2']
