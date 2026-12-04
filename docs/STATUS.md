@@ -33,7 +33,7 @@ Výsledek: 🟡 PC green (lean regress_sim 0 FAIL + journey OK, PC pick 22 0 FAI
 
 *Úklid*: no regress/test/build processes running, no Windows node from tests; vite (started earlier by agent session) left running; no `ask.txt`; demo/public has no staging builds (blender-next/old removed).
 
-*Co dál*: H66 residual renderer growth (~6 MB/min: Chrome memory-infra trace for allocator split, WEEKEND step 2), soak undo/redo harness (poll fails from timer). Remaining MP items: depth ×5 (32 MB), full-res rgba16f ×4 (26), GPU process untracked +180 MB Solid→MP (pipelines).
+*Co dál*: (1) `fb_dummy_attachment` r8 8192² = 64 MB whenever shadows render (PC always, iPad when user enables shadows) — shared dummy sized by EEVEE shadow attachment-less FB (8192 viewport); idea: smaller dummy + clamp pass area (BACKLOG R1). (2) H66 residual renderer growth (~6 MB/min: Chrome memory-infra trace for allocator split, WEEKEND step 2), soak undo/redo harness (poll fails from timer). Remaining MP items: depth ×5 (32 MB), full-res rgba16f ×4 (26), GPU process untracked +180 MB Solid→MP (pipelines).
 
 *Co otestovat na iPadu* (after Lukáš publishes)
 1. Clear site data (new seed). Cube → Material Preview: RAM label Solid vs MP; compare with old (MP before ≈ +500 MB over Solid in sim, now ≈ +300). 5 min MP soak, rotate view + HDRI rotation in shading popover → reflections OK, no crash.
