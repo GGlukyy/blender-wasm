@@ -1,3 +1,27 @@
+# Pá 4. 12. 12:19– — WEEKEND run: RAM ONLY (P0 Lukáš 4. 12. 11:50)
+Výsledek: 🟡 (in progress) 2 C++ levers built (PC + lean), lean sim iPad MP −90 MB total / −118 MB GPU process; regress_sim lean running
+
+*Co je nového*
+1. `scripts/ram_top_win.sh` + `?memtop=1` (main.js hook in Blender pthread, report via BroadcastChannel `blender-memtop`): live GPU textures/buffers top-N (fmt/dims), counts, OS private per Chrome process type, Solid → MP. Names: `?env=WGPU_LOG_TEXCREATE=1` → TEXC lines.
+2. Lean sim iPad MP breakdown (before): tracked tex 326 + buf 31 MB. Top: Probes atlas 43, lookdev world_sphere_probe_ 43, WebGPU snapshot copy of Probes 43, shadow tilemap 16 + atlas 16 + tiles buf 21 (shadows are OFF in MP lite!), irradiance atlas 16 + snapshot 16, depth ×5 1147×741 32.
+3. Lever A (fork 4e8e5e33476, webgpu_context): snapshot copies (sample-while-storage-write emulation) freed at end_frame unless used in consecutive frames; cached bind groups of their views dropped (B3 WebKit pin). `?env=WGPU_SNAP_KEEP=1` = old behaviour.
+4. Lever B (same commit, eevee_shadow): shadows disabled → 1-texel tilemap_tx/atlas + 1 tile-map tiles_data. Applies PC too but only when shadows off (no visual change).
+5. No effect: pool 8→4 + threads 4→2 (workers 9→5 realms, V8 −26 MB, renderer priv within ±60 noise) → not applied, Mac variant D decides.
+
+| lean sim iPad, MP (2 runs avg) | before | after |
+|---|---|---|
+| total priv (renderer+GPU) | 2464 | 2374 |
+| GPU process priv | 925 | 807 |
+| tracked GPU tex+buf | 357 | 245 |
+| wasm heap_used | 250 | 206 |
+| Solid total | 1958 | 2006 (noise) |
+
+*Důkaz*: PC build (ipad profile) `v2_eevee2` PASS (F12 shadows on), `v2_probe` PASS, tour PC 75/75, tour PC-build sim ipad 75/75, tour lean sim ipad 75/75. `v2_lights` FAIL = known H58; `mp_lite` FAIL = obsolete test (expects old MP→Solid). regress_sim lean: running (`out/regress_sim_lean_ram.log`).
+
+*Co nefunguje / odloženo*: −300 MB target not reached. Sphere atlas 2048→1024 (−64 MB) needs shader change + WGSL seed regen and touches PC (see BACKLOG R1). Assets tar 64 MB on main thread: spread over many dirs (largest datafiles/assets 12 MB) → lazy load low value.
+
+*Co otestovat na iPadu*: (after publish) cube → Material Preview: RAM label Solid vs MP before/after (old build ~ +X); 5 min MP soak, rotate view; Render ▸ shadows ON in MP still shows shadows.
+
 # Čt 3. 12. 21:18 – pá 4. 12. 07:00 — WEEKEND run (P0 WebKit Malloc → K1 → H50h → H60)
 Výsledek: 🟡 all green on PC (lean sim regress 2× 0 real FAIL, PC pick 21 tests 0 FAIL, tours 75/75 ×3, Pages PASS online+offline); iPad/Mac not verified; WebKit Malloc cause = hypothesis until Mac measurement
 
