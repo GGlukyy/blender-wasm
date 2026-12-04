@@ -1,5 +1,6 @@
 // 4. 12.: File ▸ Open Recent po znovunačtení stránky (web: HOME=/opfs/home, config v OPFS). Python save_as dá cestu (historii z Pythonu
-// Blender nezapisuje ani na desktopu), Ctrl+S z UI zapíše recent-files.txt; reload stránky → seznam pořád obsahuje soubor.
+// Blender nezapisuje ani na desktopu), Ctrl+S z UI zapíše recent-files.txt; reload stránky → seznam pořád obsahuje soubor (PC: OPFS),
+// a nesmí obsahovat neexistující položky (Safari Ctrl+S = stažení přes /tmp/websave).
 const { chromium } = await import(process.env.PW || "playwright");
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME,
   args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
@@ -14,7 +15,8 @@ bpy.app.timers.register(_s, first_interval=6.0)`;
 const PY2 = `import bpy, os
 def _r():
     rf = os.path.join(bpy.utils.user_resource('CONFIG'), 'recent-files.txt')
-    print('RECENT2', os.path.exists(rf) and open(rf).read().splitlines()[:3], flush=True)
+    lst = open(rf).read().splitlines() if os.path.exists(rf) else []
+    print('RECENT2', lst[:3], 'dead', [x for x in lst if not os.path.exists(x)], flush=True)
     try: print('RECENT2_MENU', [f for f in bpy.utils._recent_files()] if hasattr(bpy.utils, '_recent_files') else 'n/a', flush=True)
     except Exception as e: print('RECENT2_MENU err', e, flush=True)
 bpy.app.timers.register(_r, first_interval=6.0)`;
@@ -34,5 +36,8 @@ await a.page.keyboard.press("Control+s"); await wait(4000);
 const r1 = a.logs.find((l) => l.startsWith("RECENT1")); await a.page.close();
 const b = await boot(PY2); const r2 = b.logs.find((l) => l.startsWith("RECENT2 ")); const m2 = b.logs.find((l) => l.startsWith("RECENT2_MENU"));
 console.log("R1 " + r1); console.log("R2 " + r2); console.log("R2M " + m2);
-console.log(r2 && r2.includes("/opfs/home/k1recent.blend") ? "PASS recent" : "FAIL recent");
+// Safari/iPad (webkit_sim): Ctrl+S = stažení do zařízení (/tmp/websave) → po reloadu nic, ale ani mrtvá položka.
+const webkit = /webkit_sim=1/.test(process.env.Q || "");
+const ok = r2 && r2.includes("dead []") && (webkit || r2.includes("/opfs/home/k1recent.blend"));
+console.log(ok ? "PASS recent" : "FAIL recent");
 await browser.close();

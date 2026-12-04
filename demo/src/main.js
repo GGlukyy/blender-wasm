@@ -2193,6 +2193,13 @@ def _open_tick():
     except Exception as e: print('OPEN_REQ failed', e)
     return 0.3
 bpy.app.timers.register(_open_tick, first_interval=1.0, persistent=True)
+# 4. 12.: Safari/iPad Ctrl+S = stažení přes /tmp/websave (MEMFS) → po reloadu v Open Recent mrtvé položky; /mnt složky (Chrome) se po reloadu
+# musí vybrat znovu. Při startu odstranit neexistující (= desktop File ▸ Open Recent ▸ Clear Recent Files List ▸ Items Not Found).
+def _prune_recent():
+    try: bpy.ops.wm.clear_recent_files(remove='MISSING')
+    except Exception as e: print('RECENT prune failed', e)
+    return None
+bpy.app.timers.register(_prune_recent, first_interval=1.5)
 # P0: CJK font se načítá líně (main.js loadCjkFont). Jazyk zh/ja/ko → požádat JS, po /tmp/cjk_ready.txt znovu načíst fonty UI.
 _CJK_FONT = os.path.join(bpy.utils.system_resource('DATAFILES'), 'fonts', 'Noto Sans CJK Regular.woff2')
 _cjk = {'asked': False, 'done': os.path.exists(_CJK_FONT), 'ready': False, 'tries': 0}
