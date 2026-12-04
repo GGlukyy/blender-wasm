@@ -19,7 +19,7 @@ def mode(m):
 def act(i):
     k = i % 12
     with bpy.context.temp_override(**ctx()):
-        if k == 0: shade('MATERIAL')
+        if k == 0: shade('${process.env.SOAK_NOMP ? "SOLID" : "MATERIAL"}')
         elif k == 1: bpy.ops.mesh.primitive_monkey_add(location=((i % 7) - 3, (i % 5) - 2, 0))
         elif k == 2:
             o = bpy.context.object; m = o.modifiers.new('S', 'SUBSURF'); m.levels = 2; bpy.ops.object.modifier_apply(modifier='S')
