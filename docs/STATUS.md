@@ -1,26 +1,33 @@
 # Pá 4. 12. 12:19– — WEEKEND run: RAM ONLY (P0 Lukáš 4. 12. 11:50)
-Výsledek: 🟡 (in progress) 2 C++ levers built (PC + lean), lean sim iPad MP −90 MB total / −118 MB GPU process; regress_sim lean running
+Výsledek: 🟡 PC green (lean regress_sim 0 FAIL + journey OK, PC pick 22 tests 0 FAIL, tours 75/75); iPad MP −149 MB total / −178 MB GPU process in Chrome sim (target −300 not reached); iPad not verified
 
 *Co je nového*
-1. `scripts/ram_top_win.sh` + `?memtop=1` (main.js hook in Blender pthread, report via BroadcastChannel `blender-memtop`): live GPU textures/buffers top-N (fmt/dims), counts, OS private per Chrome process type, Solid → MP. Names: `?env=WGPU_LOG_TEXCREATE=1` → TEXC lines.
-2. Lean sim iPad MP breakdown (before): tracked tex 326 + buf 31 MB. Top: Probes atlas 43, lookdev world_sphere_probe_ 43, WebGPU snapshot copy of Probes 43, shadow tilemap 16 + atlas 16 + tiles buf 21 (shadows are OFF in MP lite!), irradiance atlas 16 + snapshot 16, depth ×5 1147×741 32.
-3. Lever A (fork 4e8e5e33476, webgpu_context): snapshot copies (sample-while-storage-write emulation) freed at end_frame unless used in consecutive frames; cached bind groups of their views dropped (B3 WebKit pin). `?env=WGPU_SNAP_KEEP=1` = old behaviour.
-4. Lever B (same commit, eevee_shadow): shadows disabled → 1-texel tilemap_tx/atlas + 1 tile-map tiles_data. Applies PC too but only when shadows off (no visual change).
-5. No effect: pool 8→4 + threads 4→2 (workers 9→5 realms, V8 −26 MB, renderer priv within ±60 noise) → not applied, Mac variant D decides.
+1. `scripts/ram_top_win.sh` + `?memtop=1` (main.js, report from Blender pthread via BroadcastChannel `blender-memtop`): live GPU textures/buffers top-N, counts, OS private per Chrome process type, Solid → MP. Names: `?env=WGPU_LOG_TEXCREATE=1`.
+2. Breakdown lean sim iPad MP (before): tracked tex 326 + buf 31 MB. Probes atlas 43, lookdev world_sphere_probe_ 43, WebGPU snapshot copy of Probes 43, shadow tilemap 16 + atlas 16 + tiles buf 21 (shadows OFF in MP lite!), irradiance atlas 16 + snapshot 16, depth ×5 viewport-size 32.
+3. Lever A (all platforms, pure waste): WebGPU snapshot copies freed at end_frame unless used in consecutive frames; their cached bind groups dropped. `?env=WGPU_SNAP_KEEP=1` = old.
+4. Lever B (all platforms, identical output): shadows disabled → 1-texel tilemap/atlas + 1 tile-map. `shadow_toggle_win.sh` PASS (OFF→ON regrows pool, image = old build).
+5. Lever C (iPad only, architect decision): sphere probe atlas 1024² (`BLENDER_WEB_PROBE_1K`, `?probe1k=0/1`): C++ runtime res + backend patches the one GLSL literal before WGSL cache key. MP image diff vs 2048 = 0.000 (`probe1k_win.sh`); v2_probe, v2_eevee2 PASS. WGSL seed +20 iPad entries (235; verify iPad 0 / PC 7 translations, PC as before).
+6. No effect (not applied): pool 8→4 + threads 4→2 (workers 9→5, V8 −26 MB, Chrome renderer within noise) → Mac `mac_measure.sh` variant D decides.
+7. Side: `docs/UPSTREAM.md` — 2 candidates NOT REPRODUCED on desktop (edge ring, editmesh undo limit).
 
-| lean sim iPad, MP (2 runs avg) | before | after |
-|---|---|---|
-| total priv (renderer+GPU) | 2464 | 2374 |
-| GPU process priv | 925 | 807 |
-| tracked GPU tex+buf | 357 | 245 |
-| wasm heap_used | 250 | 206 |
-| Solid total | 1958 | 2006 (noise) |
+| lean sim iPad profile (2 runs avg) | before | after A+B | after A+B+C |
+|---|---|---|---|
+| MP total priv (renderer+GPU) | 2464 | 2374 | **2315 (−149)** |
+| MP GPU process priv | 925 | 807 | **747 (−178)** |
+| MP tracked GPU tex+buf | 357 | 245 | **181 (−176)** |
+| MP wasm heap_used | 250 | 206 | 206 |
+| Solid total | ~1960–2000 | same | same |
 
-*Důkaz*: PC build (ipad profile) `v2_eevee2` PASS (F12 shadows on), `v2_probe` PASS, tour PC 75/75, tour PC-build sim ipad 75/75, tour lean sim ipad 75/75. `v2_lights` FAIL = known H58; `mp_lite` FAIL = obsolete test (expects old MP→Solid). regress_sim lean: running (`out/regress_sim_lean_ram.log`).
+*Důkaz*: `out/regress_sim_lean_ram2.log` (final lean build, all levers) 0 FAIL, journey TABULKA all OK, seed_verify 7; `out/regress_pc_ram_pick.log` 22 tests (parity, interactive, undo, sculpt, touch, render_*, sweeps, v2_eevee2/probe/gp/stamp/wb2/cycles2/tex, k1, saveload_all) 0 FAIL; tour PC 75/75, tour lean sim ipad 75/75. Known FAIL outside regress: v2_lights (H58), v2_world (H59, identical with probe1k 0/1), mp_lite (obsolete test).
 
-*Co nefunguje / odloženo*: −300 MB target not reached. Sphere atlas 2048→1024 (−64 MB) needs shader change + WGSL seed regen and touches PC (see BACKLOG R1). Assets tar 64 MB on main thread: spread over many dirs (largest datafiles/assets 12 MB) → lazy load low value.
+*Pushnuto*: master up to this STATUS; fork `ipad-5.3` 0fa8eccfe1d = `BLENDER_REF`. demo/public = lean + PC builds with A+B+C (backup `out/bak_pre_ram/`), seed 235 (backup `out/bak_pre_ram/wgsl-cache.json`).
 
-*Co otestovat na iPadu*: (after publish) cube → Material Preview: RAM label Solid vs MP before/after (old build ~ +X); 5 min MP soak, rotate view; Render ▸ shadows ON in MP still shows shadows.
+*Co dál*: soak leak tracker `scripts/ram_soak_win.sh` (WEEKEND RAM step 2) — results below when done. Remaining MP items: depth ×5 (32 MB), full-res rgba16f ×4 (26), GPU process untracked +180 MB Solid→MP (pipelines).
+
+*Co otestovat na iPadu* (after Lukáš publishes)
+1. Clear site data (new seed). Cube → Material Preview: RAM label Solid vs MP; compare with old (MP before ≈ +500 MB over Solid in sim, now ≈ +300). 5 min MP soak, rotate view + HDRI rotation in shading popover → reflections OK, no crash.
+2. MP + Render ▸ Shadows ON + sun → shadows appear.
+3. Mac: `bash scripts/mac_measure.sh` still pending (workers question).
 
 # Čt 3. 12. 21:18 – pá 4. 12. 07:00 — WEEKEND run (P0 WebKit Malloc → K1 → H50h → H60)
 Výsledek: 🟡 all green on PC (lean sim regress 2× 0 real FAIL, PC pick 21 tests 0 FAIL, tours 75/75 ×3, Pages PASS online+offline); iPad/Mac not verified; WebKit Malloc cause = hypothesis until Mac measurement
