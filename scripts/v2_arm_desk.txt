@@ -1,0 +1,6 @@
+OPS v2arm apply_rest (6, 14.023, -0.042)
+OPS v2arm paste_flipped 0.0
+OPS v2arm roll (6, 13.4, 0.0)
+OPS v2arm subdivide (3, 12.7, 0.0)
+OPS v2arm switch (6, 13.933, 0.0)
+OPS v2arm symmetrize (6, 13.4, 0.0)
