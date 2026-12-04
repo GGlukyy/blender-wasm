@@ -134,6 +134,7 @@ run v2_modops scripts/v2_modops_win.sh # operátory modifikátorů = desktop
 run v2_curve scripts/v2_curve_win.sh # Bezier křivky edit operátory = desktop
 run v2_deform scripts/v2_deform_win.sh # Lattice/Hook/Cast/Warp/Curve/Laplacian Smooth = desktop
 run v2_essgn scripts/v2_essgn_win.sh # Shade Auto Smooth (Essentials GN asset) = desktop
+run v2_scene scripts/v2_scene_win.sh # scény a view layers = desktop
 run dropbad scripts/dropbad_win.sh # neúspěšný import přetaženého souboru (.abc/.usd) ukáže lištu
 run recent scripts/recent_win.sh # Open Recent po reloadu: OPFS soubor zůstane, žádné mrtvé položky (Safari /tmp/websave)
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000
