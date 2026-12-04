@@ -1,0 +1,5 @@
+OPS v2attr attrs [('Col', 'POINT', 'FLOAT_COLOR'), ('Col.001', 'POINT', 'FLOAT_COLOR'), ('F', 'FACE', 'FLOAT'), ('UVMap', 'CORNER', 'FLOAT2'), ('UVMap.001', 'CORNER', 'FLOAT2'), ('position', 'POINT', 'FLOAT_VECTOR'), ('sharp_face', 'FACE', 'BOOLEAN')]
+OPS v2attr color_convert ('POINT', 'FLOAT_COLOR', 25.08)
+OPS v2attr color_dup ['Col', 'Col.001']
+OPS v2attr convert_face ('FACE', 80, 120.833)
+OPS v2attr uv (3, 2)
