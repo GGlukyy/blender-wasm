@@ -30,8 +30,11 @@ def act(i):
         elif k == 4:
             mode('EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.extrude_region_shrink_fatten(TRANSFORM_OT_shrink_fatten={'value': 0.05}); mode('OBJECT')
         elif k in (5, 6, 7):
-            with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
-                (bpy.ops.ed.redo if k == 7 else bpy.ops.ed.undo)()
+            w = bpy.context.window_manager.windows[0]
+            with bpy.context.temp_override(window=w, screen=w.screen):
+                op = bpy.ops.ed.redo if k == 7 else bpy.ops.ed.undo
+                if op.poll(): op()
+                else: print('SOAKPY undo poll false', k, flush=True)
         elif k == 8: shade('SOLID')
         elif k == 9: bpy.ops.view3d.view_orbit(angle=0.3, type='ORBITRIGHT')
         elif k == 10:
