@@ -124,6 +124,7 @@ run v2_console scripts/v2_console_win.sh # Text editor run/save/open, script.rel
 run v2_paths scripts/v2_paths_win.sh # External Data: relative/absolute, find missing, pack/unpack = desktop
 run v2_graph scripts/v2_graph_win.sh # Graph Editor ops + F-modifiers = desktop
 run v2_model scripts/v2_model_win.sh # bisect, symmetrize, merge, normals, origin set, apply, parent, links, duplicates real = desktop
+run v2_snap scripts/v2_snap_win.sh # snap/align/randomize/duplicate linked = desktop
 run dropbad scripts/dropbad_win.sh # neúspěšný import přetaženého souboru (.abc/.usd) ukáže lištu
 run recent scripts/recent_win.sh # Open Recent po reloadu: OPFS soubor zůstane, žádné mrtvé položky (Safari /tmp/websave)
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000

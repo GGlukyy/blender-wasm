@@ -1,0 +1,6 @@
+OPS v2snap cursor_to_sel (0.0, 0.5, 1.667)
+OPS v2snap sel_to_cursor (15.0, 15.0, 15.0)
+OPS v2snap align ((2.0, 2.0, 4.0), (2.0, 0.5, 4.0), (2.0, -1.0, 4.0))
+OPS v2snap randomize (0.638, 2.381, 6.64)
+OPS v2snap dup_linked (True, (2.0, 0.0, 0.0))
+OPS v2snap edit_snap (0.5, 0.5, 0.5)
