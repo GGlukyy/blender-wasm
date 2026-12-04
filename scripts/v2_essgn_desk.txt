@@ -1,0 +1,4 @@
+OPS v2essgn auto_smooth_mods [('NODES', 'Smooth by Angle')]
+OPS v2essgn by_angle_sharp 24
+OPS v2essgn sharp_edges 24
+OPS v2essgn smooth_faces 14
