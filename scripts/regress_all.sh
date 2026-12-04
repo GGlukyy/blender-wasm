@@ -118,6 +118,7 @@ run v2_compo scripts/v2_compo_win.sh # K1: F12 compositor uzly vč. Device=CPU =
 run v2_bake2 scripts/v2_bake2_win.sh # Cycles bake Selected to Active normal/emit, AO, roughness = desktop (jen PC)
 run v2_bind scripts/v2_bind_win.sh # Surface/Mesh/Laplacian Deform bind, Data Transfer, Shrinkwrap, Corrective Smooth = desktop
 run v2_phys scripts/v2_phys_win.sh # cloth kolize/self/pin+wind, hair dynamika, částice + pole = desktop
+run v2_img scripts/v2_img_win.sh # operace s obrázky (flip/invert/resize/scale/pack/save/generated/float) = desktop
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000
 run fuzz scripts/fuzz_win.sh
 run ui_fuzz scripts/ui_fuzz_win.sh

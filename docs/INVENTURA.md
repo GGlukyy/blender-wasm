@@ -28,7 +28,7 @@ CMake: `out/k1_cmake_diff.txt` (blender_release.cmake vs `build-5.3/CMakeCache.t
 | OIDN denoise, Embree, GPU devices | ✅ | ❌ | ❌ | Cycles: no denoise, slower BVH | OIDN study done (BACKLOG Denoise) |
 | Mantaflow (fluid) | ✅ | ✅ | ❌ (full=1) | lean: Fluid shows message | by design (P0 28. 11.) |
 | FFmpeg (video, FFMPEG format) | ✅ | ✅ | ❌ (full=1) | lean: no video render/VSE movie strips | by design |
-| Draco / meshoptimizer | ✅ | ❌ | ❌ | glTF export with Draco compression fails/absent | small; PC only |
+| Draco / meshoptimizer | ✅ | ❌ | ❌ | glTF Draco option hidden in UI; via Python `export_draco_mesh_compression_enable=True` finishes uncompressed, no warning (checked 4. 12.) | small; PC only |
 | CPU compositor (`WITH_COMPOSITOR_CPU`) | ✅ | ❌ | ❌ | none visible: Device=CPU falls back to GPU, F12 = desktop (`v2_compo` 11 variants PASS PC + lean sim) | — |
 | NDOF, OpenXR, WASAPI, console_toggle | ✅ | ❌ | ❌ | 3D mouse, VR, Windows console | n/a on web |
 | OIIO version | 3.1.16 | 3.1.13 | 3.1.13 | none known | — |
