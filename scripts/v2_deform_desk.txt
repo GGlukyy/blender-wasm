@@ -1,0 +1,6 @@
+OPS v2deform lattice (114, 21.175, 0.0, 0.0)
+OPS v2deform hook (114, 16.5, 0.0, 16.5)
+OPS v2deform cast (98, 0.0, 0.0, 0.0)
+OPS v2deform warp (114, 29.556, 0.0, 14.778)
+OPS v2deform curve (448, 0.0, -1217.812, 0.0)
+OPS v2deform laplacian_smooth (507, 0.0, -164.826, 33.436)
