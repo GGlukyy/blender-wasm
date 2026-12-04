@@ -1,3 +1,6 @@
+## H62 — CJK font lazy reload sometimes has no effect (found 4. 12. 03:00, `scripts/cjk_win.sh`, flaky ~1 in 3–4)
+- [ ] lean sim `ipad=1`: font arrives (`WEB_CJK font loaded`, `WEB_CJK_LOADED True` printed = `font_path_ui` re-set ran), but `blf.dimensions` width stays 218 (= tofu) for 20 s; other runs 264 (= PC). Same rate on pre-H60 build and with `pool=32` → not caused by H60/P0. User impact (odhad): after switching UI language to ja/zh/ko on iPad, text may stay squares until restart. Next: log in `_cjk_tick` whether BLF sees the file (`blf.load` the path directly / `os.path.getsize`), check provider read of the freshly added index entry (partial read?), consider retrying reload once if width unchanged.
+
 ## H50i — MAC SAFARI MEASUREMENT (Lukáš 3. 12., iMac M1, Safari, Pages build 29. 11., lean) — KEY DATA
 WebContent footprint (`top -pid … -stats mem`) of the Blender tab:
 | step | Blender WebContent | WebKit.GPU |
