@@ -2538,6 +2538,59 @@ try {
         };
       }
     }
+    /* RAM P0 (4. 12.): ?memtop=1 = živé GPU textury/buffery s labelem/velikostí/formátem + počty pipeline/bind group/modulů.
+     * Čte scripts/ram_top_test.mjs přes globalThis.__MEMTOP__() v realmu, který volá WebGPU (Blender pthread). */
+    if (/[?&]memtop=1/.test(globalThis.__PT_SEARCH || location.search) && globalThis.GPUTexture && !P.__memtop) {
+      P.__memtop = true;
+      const bpp = (f) => { f = String(f);
+        if (/^(bc1|bc4|etc2-rgb8|etc2-rgb8a1|eac-r11)/.test(f)) return 0.5;
+        if (/^(bc|etc2|eac|astc)/.test(f)) return 1;
+        if (f === "depth32float-stencil8") return 8; if (f === "depth24plus-stencil8" || f === "depth24plus" || f === "depth32float") return 4;
+        if (f === "depth16unorm") return 2; if (f === "stencil8") return 1;
+        if (/^(rgb10a2|rg11b10|rgb9e5|bgra8|rgba8)/.test(f)) return 4;
+        const m = /^(r|rg|rgba)(8|16|32)/.exec(f); return m ? m[1].length * (+m[2] / 8) : 4; };
+      const live = new Map(); let nextId = 1; const cnt = { pipes: 0, cpipes: 0, bindGroups: 0, bgLayouts: 0, samplers: 0, modules: 0, wgslBytes: 0 };
+      const reg = new FinalizationRegistry((id) => live.delete(id));
+      const track = (o, rec) => { const id = nextId++; rec.ref = new WeakRef(o); live.set(id, rec); reg.register(o, id); o.__mtid = id; };
+      const untrack = (o) => { if (o.__mtid) { live.delete(o.__mtid); o.__mtid = 0; } };
+      const ct = P.createTexture, cb = P.createBuffer, td = GPUTexture.prototype.destroy, bd = GPUBuffer.prototype.destroy;
+      P.createTexture = function (d) {
+        const t = ct.call(this, d);
+        try { let px = 0; const D = t.dimension === "3d";
+          for (let l = 0; l < t.mipLevelCount; l++) px += Math.max(1, t.width >> l) * Math.max(1, t.height >> l) * (D ? Math.max(1, t.depthOrArrayLayers >> l) : t.depthOrArrayLayers);
+          track(t, { k: "tex", label: t.label || (d && d.label) || "", fmt: t.format, dim: t.width + "x" + t.height + "x" + t.depthOrArrayLayers + (t.mipLevelCount > 1 ? " m" + t.mipLevelCount : "") + (t.sampleCount > 1 ? " s" + t.sampleCount : ""),
+                      bytes: px * bpp(t.format) * t.sampleCount, usage: t.usage }); } catch (_) {}
+        return t;
+      };
+      P.createBuffer = function (d) {
+        const b = cb.call(this, d);
+        try { track(b, { k: "buf", label: b.label || (d && d.label) || "", fmt: "usage" + b.usage, dim: String(b.size), bytes: b.size, usage: b.usage }); } catch (_) {}
+        return b;
+      };
+      GPUTexture.prototype.destroy = function () { untrack(this); return td.call(this); };
+      GPUBuffer.prototype.destroy = function () { untrack(this); return bd.call(this); };
+      for (const [fn, key] of [["createBindGroup", "bindGroups"], ["createBindGroupLayout", "bgLayouts"], ["createSampler", "samplers"], ["createComputePipeline", "cpipes"]]) {
+        const o = P[fn]; P[fn] = function (d) { cnt[key]++; return o.call(this, d); };
+      }
+      const csm = P.createShaderModule;
+      P.createShaderModule = function (d) { cnt.modules++; if (d && typeof d.code === "string") cnt.wgslBytes += d.code.length; return csm.call(this, d); };
+      /* The Blender pthread rarely yields to its event loop -> CDP evaluate there times out. Push the report from inside GPU calls instead. */
+      let lastPost = 0, ch = null;
+      const tick = () => { const t = performance.now(); if (t - lastPost < 3000) return; lastPost = t;
+        try { (ch || (ch = new BroadcastChannel("blender-memtop"))).postMessage(globalThis.__MEMTOP__(40)); } catch (_) {} };
+      for (const fn of ["createBindGroup", "createBuffer", "createTexture", "createCommandEncoder"]) { const o = P[fn]; P[fn] = function (d) { const r = o.call(this, d); tick(); return r; }; }
+      const qs = GPUQueue.prototype.submit; GPUQueue.prototype.submit = function (c) { const r = qs.call(this, c); tick(); return r; };
+      globalThis.__MEMTOP__ = (n = 20) => {
+        const all = []; for (const r of live.values()) if (r.ref.deref()) all.push(r);
+        const tot = { tex: 0, buf: 0, ntex: 0, nbuf: 0 };
+        const byLabel = new Map();
+        for (const r of all) { tot[r.k] += r.bytes; tot["n" + r.k]++; const key = r.k + "|" + r.label + "|" + r.fmt + "|" + r.dim;
+          const g = byLabel.get(key) || { k: r.k, label: r.label, fmt: r.fmt, dim: r.dim, n: 0, bytes: 0 }; g.n++; g.bytes += r.bytes; byLabel.set(key, g); }
+        const top = [...byLabel.values()].sort((a, b) => b.bytes - a.bytes).slice(0, n).map((g) => ({ ...g, mb: +(g.bytes / 1048576).toFixed(2) }));
+        return JSON.stringify({ tex_mb: +(tot.tex / 1048576).toFixed(1), buf_mb: +(tot.buf / 1048576).toFixed(1), ntex: tot.ntex, nbuf: tot.nbuf,
+          pipes: stats.pipes, ...cnt, wgsl_mb: +(cnt.wgslBytes / 1048576).toFixed(1), specCache: specCache.size, top });
+      };
+    }
     P.createRenderPipeline = function (d) {
       stats.pipes++;
       try {
