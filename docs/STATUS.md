@@ -34,6 +34,9 @@ Výsledek: 🟡 all green on PC (lean sim regress 2× 0 real FAIL, PC pick 21 te
 
 6. **Hunt 04:50– (new tests, all = desktop 5.3.0, PC + lean sim, all in `regress_all`)**: `v2_compo` (F12 compositor 11 variants incl. Device=CPU — web has no CPU compositor, falls back, same result), `v2_bake2` (Cycles bake selected-to-active normal/emit, AO, roughness; PC only), `v2_bind` (Surface/Mesh/Laplacian Deform bind, Data Transfer, Shrinkwrap), `v2_phys` (cloth collision/self/pin+wind, hair dynamics, particle fields), `v2_img` (image flip/invert/resize/scale/pack/save), `v2_fur` (Quick Fur Essentials assets), `v2_console` (text editor run/save/open, script.reload), `v2_paths` (relative/absolute paths, Find Missing Files, Pack/Unpack All), `v2_graph` (Graph Editor clean/smooth/decimate/euler/bake/interpolation + F-modifiers). No new web bugs found. Dropped: paint-stroke operator harness (unreliable, LESSONS).
 
+7. **Drop of unsupported file (.usd/.abc) — FIXED (JS)**: import failure was only a console line; now red bar „Soubor X se nepodařilo importovat. USD a Alembic web zatím neumí — …FBX, glTF nebo OBJ". `dropbad_win.sh` PASS PC + lean ipad sim (obj still imports, no bar), tour lean sim 75/75; in `regress_all`.
+8. `v2_pass`: confirms **C2b** — all non-Combined EEVEE passes (Normal, Diffuse Color, AO, Depth, Glossy) are zeros on web (compositor/EXR). Known, fix idea in BACKLOG C2b. Not in regress.
+
 *Co dál*: (1) Mac `mac_measure.sh` result decides P0: workers dominate → consider fewer threads on iPad (threads=2) / smaller pool; else JSC wasm metadata → smaller wasm. (3) H60 follow-up: GP occlusion by meshes in F12 (needs depth). (4) H57/H58/H59 F12 differences.
 
 *Co otestovat na iPadu / Macu* (podle důležitosti)
