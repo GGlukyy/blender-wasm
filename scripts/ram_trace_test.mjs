@@ -86,8 +86,8 @@ const workersMb = async (gc) => { let su = 0, mx = 0;
 const rows = []; const t0 = Date.now();
 const tr = []; cdp.on("Tracing.dataCollected", (e) => { for (const v of e.value) tr.push(v); });
 let trDone; const trEnd = new Promise((r) => { trDone = r; }); cdp.on("Tracing.tracingComplete", () => trDone());
-await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["disabled-by-default-memory-infra"], memoryDumpConfig: { triggers: [] } }, transferMode: "ReportEvents" });
-const dump = async () => { try { const r = await cdp.send("Tracing.requestMemoryDump", { deterministic: true, levelOfDetail: "detailed" }); console.log("DUMP " + JSON.stringify(r)); } catch (e) { console.log("DUMP err " + e); } };
+await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["disabled-by-default-memory-infra"] }, transferMode: "ReportEvents" });
+const dump = async () => { try { const r = await cdp.send("Tracing.requestMemoryDump", { deterministic: false, levelOfDetail: "light" }); console.log("DUMP " + JSON.stringify(r)); } catch (e) { console.log("DUMP err " + e); } };
 await wait(60000); await dump();
 console.log("SOAK t_s,renderer_priv,gpu_priv,tex_mb,buf_mb,ntex,nbuf,bindGroups,pipes_modules,heap_used_mb,js_main_mb,workers_js_mb,max_worker_js_mb,bg_live,view_live");
 while (Date.now() - t0 < MIN * 60000) {

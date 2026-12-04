@@ -27,7 +27,7 @@ Výsledek: 🟡 PC green (lean regress_sim 0 FAIL + journey OK, PC pick 22 0 FAI
    - Proof: tours lean sim ipad + PC 75/75; lean sim pick 20 tests (`out/regress_sim_lean_h66_pick.log`: parity, interactive, undo, sculpt, touch, render_*, sweeps, v2_eevee2/probe/gp, saveload_all, memhud, recent, dropbad, restore_auto, wheel_iframe, k1, seed_verify) 0 FAIL. Full regress_sim ran on the build before H66 only.
    - `out/pages` repackaged 20:30 with H66 builds + seed 235; `pages_win` PASS online + offline. **Publish = Lukáš.**
 
-*Pozn.*: `scripts/ram_trace_win.sh` (memory-infra allocator split) WIP — dumps fail (`success:false`), see BACKLOG H66.
+*Pozn.*: `scripts/ram_trace_win.sh` (memory-infra allocator split) WIP — dumps work on a blank page but fail while Blender runs (odhad: pthread never yields), see BACKLOG H66. Python at startup: 360 modules / 59k objects — no lever.
 
 *Úklid*: no regress/test/build processes running, no Windows node from tests; vite (started earlier by agent session) left running; no `ask.txt`; demo/public has no staging builds (blender-next/old removed).
 
