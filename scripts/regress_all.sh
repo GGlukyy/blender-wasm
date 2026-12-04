@@ -122,6 +122,7 @@ run v2_img scripts/v2_img_win.sh # operace s obrázky (flip/invert/resize/scale/
 run v2_fur scripts/v2_fur_win.sh # Quick Fur: Essentials hair node assets present, curves created
 run v2_console scripts/v2_console_win.sh # Text editor run/save/open, script.reload (F8), konzole = desktop
 run v2_paths scripts/v2_paths_win.sh # External Data: relative/absolute, find missing, pack/unpack = desktop
+run v2_graph scripts/v2_graph_win.sh # Graph Editor ops + F-modifiers = desktop
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000
 run fuzz scripts/fuzz_win.sh
 run ui_fuzz scripts/ui_fuzz_win.sh
