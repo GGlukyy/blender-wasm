@@ -5,6 +5,7 @@ session: read `CLAUDE.md`, `docs/STATUS.md`, `docs/PLAN.md` and `docs/BACKLOG.md
 Lukáš cannot test on the iPad until he is back — verify everything yourself in Windows
 Chrome on the real GPU (`scripts/p2_win.sh`, `scripts/parity_win.sh`).
 
+## RULE (Lukáš 4. 12. 15:00): anything that lowers quality/features (smaller atlases, lower res, fewer probes, disabled effects) = **iPad/lean profile only, PC unchanged**. Pure waste/leak fixes with identical output (e.g. lever A snapshot free) may apply everywhere. Sphere atlas 2048→1024 → iPad only.
 ## PRIORITA 0 (Lukáš 4. 12. 11:50): RAM ONLY. No hunt tests, no UV bugs (H64/H65 stay in BACKLOG), no new features. Lukáš: "main problém je menší RAM".
 Already done (don't redo): shadow pool 128 on iPad, MP lite profile, undo 256 MB/16, CJK lazy, no Mantaflow, threads 4 / pool 8, dead WGSL cache copy.
 Measure everything in iPad profile `?cycles=0&webkit_sim=1&ipad=1`, Solid AND Material Preview (cube default scene), table before/after per lever in STATUS.
