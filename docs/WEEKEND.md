@@ -5,12 +5,17 @@ session: read `CLAUDE.md`, `docs/STATUS.md`, `docs/PLAN.md` and `docs/BACKLOG.md
 Lukáš cannot test on the iPad until he is back — verify everything yourself in Windows
 Chrome on the real GPU (`scripts/p2_win.sh`, `scripts/parity_win.sh`).
 
-## PRIORITA 0 (4. 12. 11:40, next run): P0 H50i is BLOCKED on Mac data (`mac_measure.sh`, Lukáš, needs published pages) → do NOT guess-tune workers. Order:
-1. Full `regress_sim` lean + PC `regress_pick` on current state (JS changes after 05:00 on 4. 12. never got a full regression). Fix real FAILs first.
-2. **H65 Smart UV Project differs** — high user impact (asset workflow). Find cause (float/threads/islands packing; compare packing vs desktop), fix, `v2_uv2` part PASS.
-3. **H64 Minimum Stretch (SLIM) all-zero UVs** — likely SLIM/Eigen solver path broken in wasm (exceptions? threads?). Fix, `v2_uv2` PASS → add to `regress_all`.
-4. Then C2b (EEVEE passes zeros), H57/H58/H59 F12 differences, H60 GP occlusion.
-5. End: `package_pages.sh` + `pages_win` PASS; STATUS "co otestovat na iPadu".
+## PRIORITA 0 (Lukáš 4. 12. 11:50): RAM ONLY. No hunt tests, no UV bugs (H64/H65 stay in BACKLOG), no new features. Lukáš: "main problém je menší RAM".
+Already done (don't redo): shadow pool 128 on iPad, MP lite profile, undo 256 MB/16, CJK lazy, no Mantaflow, threads 4 / pool 8, dead WGSL cache copy.
+Measure everything in iPad profile `?cycles=0&webkit_sim=1&ipad=1`, Solid AND Material Preview (cube default scene), table before/after per lever in STATUS.
+1. **GPU breakdown**: from WebGPU backend accounting list top 20 live textures/buffers by bytes with label/size/format (MP + Solid); pipelines + bind groups count. Write `scripts/ram_top_win.sh` → `MEMTOP` lines.
+2. Per big item, cut on iPad only (PC unchanged) + measure: e.g. MP studio-light HDRI/LUT resolution, light probe atlas/irradiance sizes, screen buffers rgba32f→rgba16f where safe, HiZ/depth mip chains, duplicate pipelines/bind-group cache (B3), workers pool 8→4 / threads 4→2 (measure renderer private + speed of subsurf 3 apply).
+3. JS side: renderer private memory (Chrome) before/after each lever; anything retained > 20 MB → drop refs.
+4. Target: −300 MB measured total (renderer + GPU process) in iPad profile MP. Lever without effect → log number, revert, next.
+5. After each kept lever: tour 75/75 lean ipad sim; at end `regress_sim` lean (0 real FAIL), `package_pages.sh`, `pages_win` PASS.
+6. STATUS "co otestovat na iPadu": RAM label Solid/MP before vs after + 5 min MP soak.
+If done early: still RAM — wasm heap used vs growth (`heap_used_mb`), MEMFS content size (assets unpacked), Python modules loaded at startup.
+
 ## PRIORITA 0 (3. 12. 21:00, Mac footprint — see BACKLOG H50i): target = **WebKit Malloc ~1.3 GB** (JS side, present cold AND warm; wasm only ~150–210 MB, graphics ~0.7 GB). Cold-vs-warm +1.4 GB NOT reproduced → don't chase it.
 Steps: (1) on PC/sim measure JS heap per realm (main + each worker: `performance.measureUserAgentSpecificMemory` / CDP `Runtime.getHeapUsage` per target), count workers actually created on iPad profile; (2) find retained JS: WGSL seed JSON object, translated WGSL strings, shader-module/pipeline descriptor refs, assets/zst/wasm bytes, telemetry arrays → drop refs after use; (3) reduce worker count on iPad if workers dominate; (4) measure before/after (table in STATUS), tour 75/75 sim + regress_sim 0 FAIL; (5) `package_pages.sh`, STATUS "co otestovat na iPadu" (Mac: `footprint` WebKit Malloc before/after). Then K1, H50h.
 ## PRIORITA 0 (Lukáš 3. 12.): K1 inventura stavebnice (docs/INVENTURA.md) → H50h srovnání RAM s desktopem (docs/PAMET.md) → zbytek níže.
