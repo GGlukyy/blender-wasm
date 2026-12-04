@@ -1,0 +1,5 @@
+OPS v2modops apply_first (8, 0.0, 0.0, 0.0)
+OPS v2modops as_shape ['Basis', 'W']
+OPS v2modops convert (True, 0, (98, 0.0, 0.0, 0.0), 2)
+OPS v2modops copy ['BEVEL']
+OPS v2modops order ['T', 'B', 'S']
