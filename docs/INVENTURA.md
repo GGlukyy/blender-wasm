@@ -29,7 +29,7 @@ CMake: `out/k1_cmake_diff.txt` (blender_release.cmake vs `build-5.3/CMakeCache.t
 | Mantaflow (fluid) | ✅ | ✅ | ❌ (full=1) | lean: Fluid shows message | by design (P0 28. 11.) |
 | FFmpeg (video, FFMPEG format) | ✅ | ✅ | ❌ (full=1) | lean: no video render/VSE movie strips | by design |
 | Draco / meshoptimizer | ✅ | ❌ | ❌ | glTF export with Draco compression fails/absent | small; PC only |
-| CPU compositor (`WITH_COMPOSITOR_CPU`) | ✅ | ❌ | ❌ | compositor runs on GPU only; Device=CPU setting → verify behaviour | TODO verify (smoke) |
+| CPU compositor (`WITH_COMPOSITOR_CPU`) | ✅ | ❌ | ❌ | none visible: Device=CPU falls back to GPU, F12 = desktop (`v2_compo` 11 variants PASS PC + lean sim) | — |
 | NDOF, OpenXR, WASAPI, console_toggle | ✅ | ❌ | ❌ | 3D mouse, VR, Windows console | n/a on web |
 | OIIO version | 3.1.16 | 3.1.13 | 3.1.13 | none known | — |
 | Desktop-only user extensions (auto_rig_pro, retopoflow, faceit…) | user-installed on Lukáš's PC | ❌ | ❌ | not bundled with Blender; web extension install = separate topic | — |
