@@ -1,5 +1,5 @@
 // WEEKEND P0 (H50i): JS heap per realm (main + every worker) after Launch → Material Preview.
-// Env Q = extra query. Arg1 = mp|solid, Arg2 = seconds after UI up (default 30).
+// Env Q = extra query. Arg1 = mp|solid|f12, Arg2 = seconds after UI up (default 30).
 // Output: REALM lines (type, url tail, V8 used/total MB, WGSL cache entries/MB in that realm) + SUM line.
 const { chromium } = await import(process.env.PW || "playwright");
 const mode = process.argv[2] || "mp", secs = +(process.argv[3] || 30);
@@ -8,13 +8,14 @@ def shade(t):
     for a in bpy.context.window_manager.windows[0].screen.areas:
         if a.type == 'VIEW_3D': a.spaces[0].shading.type = t
     return None
-${mode === "mp" ? "bpy.app.timers.register(lambda: shade('MATERIAL'), first_interval=8.0)" : ""}`;
+${mode === "mp" ? "bpy.app.timers.register(lambda: shade('MATERIAL'), first_interval=8.0)" : ""}
+${mode === "f12" ? "bpy.app.timers.register(lambda: (bpy.ops.render.render('INVOKE_DEFAULT'), None)[1], first_interval=8.0)" : ""}`;
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME,
   args: ["--js-flags=--expose-gc", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
 const cdp = await browser.newBrowserCDPSession();
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
-page.on("console", (m) => { if (/WGSL seed loaded|P0JS/.test(m.text())) console.log("CONSOLE " + m.text().slice(0, 200)); });
+let wmiss = 0; page.on("console", (m) => { if (/^WGSL_MISS/.test(m.text())) wmiss++; if (/WGSL seed loaded|P0JS/.test(m.text())) console.log("CONSOLE " + m.text().slice(0, 200)); });
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 await page.goto("http://localhost:5173/?tel=1" + (process.env.Q ? "&" + process.env.Q : ""), { waitUntil: "load" });
 await page.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {});
@@ -45,5 +46,5 @@ for (const t of targets) {
     " " + (p.result && p.result.result ? p.result.result.value : JSON.stringify(p.error || p).slice(0, 120)));
   await cdp.send("Target.detachFromTarget", { sessionId }).catch(() => {});
 }
-console.log("SUM realms=" + targets.length + " used_mb=" + su.toFixed(0) + " total_mb=" + st.toFixed(0) + " q=" + (process.env.Q || "") + " mode=" + mode);
+console.log("SUM realms=" + targets.length + " used_mb=" + su.toFixed(0) + " total_mb=" + st.toFixed(0) + " q=" + (process.env.Q || "") + " mode=" + mode + " wgsl_runtime_translations=" + wmiss);
 await browser.close();

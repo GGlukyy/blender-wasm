@@ -12,6 +12,7 @@ Výsledek: 🟡 all green on PC (lean sim regress 2× 0 real FAIL, PC pick 21 te
    | main V8 used | 12.8 MB | 8.6 MB |
    | all realms V8 total | 84 MB | 79 MB |
    | workers with `?ipad=1` | 32+ (pool not applied) | 8 |
+   - WGSL seed coverage (lean sim ipad, `p0js_win.sh solid|mp|f12` → `wgsl_runtime_translations`): Solid 0, MP 1, F12 2 → seed is complete enough; cold-cache is not a memory/hitch factor (consistent with Mac cold ≈ warm).
 2. **K1 inventory** `docs/INVENTURA.md`: all node types (Shader/GN/Compositor/Function/Texture), modifiers, constraints, object types = desktop. Missing on web: sound (audaspace), motion tracking (libmv), Alembic, USD, OTIO, Trace Image (potrace), UI translations, HarfBuzz, OSL, OIDN, Draco. iPad lean also: Cycles, Fluid, FFmpeg. **GN smoke: 276 node types evaluated on web = desktop** (only Raycast t≈0 self-hit edge case). Test `scripts/k1_win.sh` (PC PASS, lean PASS).
 3. **H50h** `docs/PAMET.md`: desktop 5.3.0 cube: Solid private 1074 MB, **MP private 2449 MB**, Rendered 2458 MB → web MP (~2.2 GB Mac) is the same order as desktop.
 4. **H60 Grease Pencil in F12 — FIXED** (fork 5a80051347a5 on `ipad-5.3`): `v2_gp` PASS PC + lean sim (= desktop ±0.03; before: no GP at all). Cause 2×: GP engine skipped on web + GP accumulation shader used read_write RGBA16F storage image (invalid on WebGPU). Limitation: on web meshes don't hide GP strokes behind them in F12 (no CPU depth). `v2_eevee2`, `v2_stamp`, `v2_wb2`, `render_anim` PASS PC + lean sim with the fix. Deployed to demo/public 00:40 (backup `out/bak_pre_h60_public/`).
