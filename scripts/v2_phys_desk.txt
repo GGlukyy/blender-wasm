@@ -1,0 +1,11 @@
+OPS v2phys cloth_collision (289, 0.54, 0.84, -338.62)
+OPS v2phys cloth_self (225, -0.14, -116.97, -181.89)
+OPS v2phys cloth_pin_wind (169, -0.13, 141.88, -165.73)
+OPS v2phys hair_dyn (30, 180, 89.94)
+OPS v2phys part_wind (80, 4.08, -3.98, 22.53)
+OPS v2phys part_turb (80, 0.31, -0.66, -16.17)
+OPS v2phys part_vortex (80, 120.12, -8.79, -17.43)
+OPS v2phys dyn_paint (441, 0)
+OPS v2phys rb_hinge (1.0, 0.0, 3.0)
+OPS v2phys soft_goal (42, 0.0, 0.0, -0.0)
+OPS_DONE
