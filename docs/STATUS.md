@@ -30,7 +30,7 @@ Výsledek: 🟡 all green on PC (lean sim regress 2× 0 real FAIL, PC pick 21 te
 
 *Úklid*: stopped both vite servers I started (5173, 5174), Windows node from tests killed; no regress/test processes running; no `ask.txt`.
 
-5. **H62 CJK font reload race — FIXED (JS)**: language ja/zh/ko on iPad sometimes left squares (font face opened without glyphs). Now detected + font unloaded/reloaded (max 10×). `cjk_win.sh` 12/12 PASS (before ~1/3 FAIL), tour lean ipad 75/75. In `out/pages` (repackaged ~05:00, `pages_win` PASS online+offline).
+5. **H62 CJK font reload race — FIXED (JS)**: language ja/zh/ko on iPad sometimes left squares (font face opened without glyphs). Now detected + font unloaded/reloaded (max 10×). `cjk_win.sh` 12/12 PASS (before ~1/3 FAIL), tour lean ipad 75/75. In `out/pages` (repackaged ~05:45 incl. drop bar, `pages_win` PASS online+offline).
 
 6. **Hunt 04:50– (new tests, all = desktop 5.3.0, PC + lean sim, all in `regress_all`)**: `v2_compo` (F12 compositor 11 variants incl. Device=CPU — web has no CPU compositor, falls back, same result), `v2_bake2` (Cycles bake selected-to-active normal/emit, AO, roughness; PC only), `v2_bind` (Surface/Mesh/Laplacian Deform bind, Data Transfer, Shrinkwrap), `v2_phys` (cloth collision/self/pin+wind, hair dynamics, particle fields), `v2_img` (image flip/invert/resize/scale/pack/save), `v2_fur` (Quick Fur Essentials assets), `v2_console` (text editor run/save/open, script.reload), `v2_paths` (relative/absolute paths, Find Missing Files, Pack/Unpack All), `v2_graph` (Graph Editor clean/smooth/decimate/euler/bake/interpolation + F-modifiers). No new web bugs found. Dropped: paint-stroke operator harness (unreliable, LESSONS).
 
