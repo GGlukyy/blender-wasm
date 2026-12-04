@@ -136,6 +136,7 @@ run v2_deform scripts/v2_deform_win.sh # Lattice/Hook/Cast/Warp/Curve/Laplacian 
 run v2_essgn scripts/v2_essgn_win.sh # Shade Auto Smooth (Essentials GN asset) = desktop
 run v2_scene scripts/v2_scene_win.sh # scény a view layers = desktop
 run v2_attr scripts/v2_attr_win.sh # atributy, color attributes, UV mapy = desktop
+run v2_sel scripts/v2_sel_win.sh # výběrové operátory edit mode = desktop
 run dropbad scripts/dropbad_win.sh # neúspěšný import přetaženého souboru (.abc/.usd) ukáže lištu
 run recent scripts/recent_win.sh # Open Recent po reloadu: OPFS soubor zůstane, žádné mrtvé položky (Safari /tmp/websave)
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000

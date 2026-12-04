@@ -1,0 +1,10 @@
+OPS v2sel linked 33
+OPS v2sel more2 21
+OPS v2sel more_less 12
+OPS v2sel sharp 417
+OPS v2sel non_manifold 42
+OPS v2sel loose 0
+OPS v2sel random 152
+OPS v2sel similar_normal ERR Error: No face selected 
+OPS v2sel by_sides 64
+OPS v2sel nth 485
