@@ -10,10 +10,10 @@ Výsledek: 🟡 H67 fixed + RAM lever D (−60 MB tab on iPad profile) + H66 clo
    |---|---|---|
    | Solid | 1537 | **1475 (−62)** |
    | MP | 1567 | **1509 (−58)** |
-   Write 74 ms (Chrome).
+   Write 74 ms (Chrome). One OPFS file per page load, held by a Web Lock; startup cleanup deletes files nobody holds (a shared name broke a 2nd tab: NotReadableError) — `scripts/tardisk2tab_win.sh` PASS (in regress_all).
 3. **H66 CLOSED — no leak**: Playwright telemetry growth = DevTools Network retention (artefact); plain Chrome without CDP (`scripts/ram_soak_plain_win.sh`, new `?autostart=1`): idle +4.1/min with or without `tel=1`; forced GC (`SOAK_AFTER_GC`): 10-min WORK soak renderer 1571→1584, after GC 1562 (< start) → growth = uncollected garbage. GPU proc +1.0/min, wasm heap +0.7/min (undo).
 4. UPSTREAM #5 bump+noise implicit: NOT REPRODUCED on desktop; #3 dropped (documented).
-5. **H69** v2_probe sphere floor flaky in lean sim (old build too) — BACKLOG.
+5. **H69** v2_probe sphere floor flaky in lean sim (old build too); **H70** long single Python timer never fires in test page (tardisk=0 too) — BACKLOG.
 
 *Důkaz*: h67_points PASS ×3 modes; `out/regress_sim_lean_h67.log` (H67 builds, before tardisk) only FAIL v2_probe (flaky, H69), journey TABULKA all OK; tours 75/75 PC, lean sim ipad (after H67, after tardisk), Chrome `tardisk=1`; sim pick 23 tests (parity, undo, interactive, h67, blend_open, files, utf8, templates, addons×3, bincache, cachecorrupt, memhud, u3_open, restore_auto, saveload_all, cjk, p0opts, k1, dropbad, recent, seed_verify) 0 FAIL with tardisk (`out/regress_sim_tardisk_pick.log`); pages_win PASS online+offline Chrome and SIM=1.
 
