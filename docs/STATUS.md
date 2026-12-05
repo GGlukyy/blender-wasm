@@ -1,3 +1,5 @@
+# iPad confirmation (Lukáš 5. 12. 03:00, published R1 build): lowpoly scene in Material Preview, iPad left idle on desk for a long time → **no crash** (before: idle MP crashed). Lattice edit points 1 px → H67. Not yet tested: active heavy work (sculpt/subdiv) 10 min in MP.
+
 # Pá 4. 12. 12:19– — WEEKEND run: RAM ONLY (P0 Lukáš 4. 12. 11:50)
 Výsledek: 🟡 PC green (lean regress_sim 0 FAIL + journey OK, PC pick 22 0 FAIL, lean pick after H66 0 FAIL, tours 75/75, Pages PASS); iPad MP −149 MB total / −178 MB GPU process in Chrome sim (target −300 not reached); soak: growth cut (GPU 15→3 MB/min), renderer ~6 MB/min open (H66); iPad not verified
 
