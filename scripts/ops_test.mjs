@@ -16,7 +16,7 @@ const browser = await chromium.launch({ headless: false, executablePath: process
   args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
 const lines = []; let done = false;
-page.on("console", (m) => { const t = m.text(); const i = t.indexOf("OPS"); if (t.includes("WGPU_FILM") || process.env.OPS_ALL) lines.push(t.slice(0, +(process.env.OPS_LINE || 160))); if (i >= 0) { lines.push(t.slice(i)); if (t.includes("OPS_DONE")) done = true; } });
+page.on("console", (m) => { const t = m.text(); const i = t.indexOf("OPS"); if (t.includes("WGPU_FILM") || process.env.OPS_ALL) lines.push(t.slice(0, +(process.env.OPS_LINE || 160))); if (i >= 0) { lines.push(t.slice(i)); const sm = t.slice(i).match(/^OPS shot (\S+)/); if (process.env.OPS_SHOTDIR && !page.__splash) { page.__splash = 1; page.mouse.move(700, 400).then(() => page.keyboard.press("Escape")).then(() => page.mouse.move(1300, 842)).catch(() => {}); } if (sm && process.env.OPS_SHOTDIR) page.screenshot({ path: process.env.OPS_SHOTDIR + "/" + sm[1] + ".png" }).catch(() => {}); if (t.includes("OPS_DONE")) done = true; } });
 if (existsSync("capenv.json")) { const env = JSON.parse(readFileSync("capenv.json", "utf8")); await page.addInitScript((e) => { window.__CAPENV = e; }, env); }
 page.on("pageerror", (e) => lines.push("PAGEERR " + (e.stack || e.message)));
 /* OPS_BARGS: další argumenty Blenderu před --python-expr (např. "--debug-memory", "--threads 1"); OPS_MAXS: strop čekání v s (výchozí 280). */
