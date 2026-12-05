@@ -112,5 +112,10 @@ for (let c = 1; c < 15; c++) {
   console.log("SLOPE " + names[c - 1] + " " + sl.toFixed(2) + "/min first=" + ys[0] + " last=" + ys[n - 1]);
 }
 console.log("UNDO_KEYS " + uk); console.log("CONSOLE_STATS n=" + cN + " kb=" + Math.round(cB / 1024) + " top=" + JSON.stringify(Object.entries(cTop).sort((a, b) => b[1] - a[1]).slice(0, 8)));
+const rprivNow = async () => { const info = (await cdp.send("SystemInfo.getProcessInfo")).processInfo; const m = osmem(info.map(p => p.id)); let rp = 0; for (const p of info) if (p.type === "renderer") rp += m[p.id] || 0; return rp; };
+const rBefore = await rprivNow();
 const g = await workersMb(true); console.log("SOAK_END workers_js_after_gc=" + g[0] + " max=" + g[1]);
+/* H66: GC main realm too, then re-read renderer private — a big drop = uncollected garbage (native parts of churned WebGPU wrappers), not a leak. */
+try { const ps = await page.context().newCDPSession(page); await ps.send("HeapProfiler.collectGarbage"); } catch (_) {}
+await wait(5000); console.log("SOAK_AFTER_GC renderer_priv before=" + rBefore + " after=" + (await rprivNow()));
 await browser.close();

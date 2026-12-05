@@ -424,6 +424,12 @@ function refreshStartGate() {
   const needAck = !!(gpuStatus && gpuStatus.software);
   const acked = needAck ? gpuAck.checked : true;
   startBtn.disabled = !assetsReady || !acked;
+  /* H66: ?autostart=1 launches without a click, so memory soaks can run in a plain Chrome with no
+   * automation/DevTools attached (CDP itself retains renderer memory). */
+  if (!startBtn.disabled && !refreshStartGate.auto && /[?&]autostart=1/.test(location.search)) {
+    refreshStartGate.auto = true;
+    setTimeout(() => void start(), 0);
+  }
 }
 
 function applyGpuStatus(s) {
