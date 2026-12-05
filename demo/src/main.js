@@ -387,7 +387,7 @@ function makeAssetProvider(index) {
     stat(path) {
       const p = normalizeAssetPath(path);
       const file = index.files.get(p);
-      if (file) return { size: file.byteLength, isDir: false };
+      if (file) return { size: file.byteLength, isDir: false }; /* Uint8Array view or tardisk {off, byteLength} */
       if (index.dirs.has(p)) return { size: 0, isDir: true };
       return null;
     },
@@ -399,7 +399,9 @@ function makeAssetProvider(index) {
     readFile(path) {
       const file = index.files.get(normalizeAssetPath(path));
       if (!file) throw new Error(`asset-fs: no such file ${path}`);
-      return file; // zero-copy view into the one decompressed buffer
+      if (file instanceof Uint8Array) return file; // zero-copy view into the one decompressed buffer
+      /* tardisk: slice the disk-backed tar (provider_read awaits this). */
+      return index.disk.slice(file.off, file.off + file.byteLength).arrayBuffer().then((b) => new Uint8Array(b));
     },
   };
 }
@@ -565,9 +567,51 @@ await Promise.all([
 ]);
 zstdWorker.terminate();
 assetIndex = indexTar(assetsTar);
+const assetsTarMB = (assetsTar.length / 1048576) | 0;
+/* RAM: ?tardisk=1 keeps the decompressed asset tar (~64 MB) in an OPFS FILE instead of an ArrayBuffer in the tab;
+ * provider reads slice the disk-backed File (provider_read is async). Default on for WebKit (iPad: the tab's footprint
+ * is what Jetsam kills), ?tardisk=0 = old in-memory tar. Any failure/timeout falls back to memory. */
+async function tarToDisk(bytes, index, tok) {
+  const t0 = performance.now();
+  const root = await navigator.storage.getDirectory();
+  const fh = await root.getFileHandle("__assets.tar", { create: true });
+  if (fh.createWritable) {
+    const w = await fh.createWritable(); await w.write(bytes); await w.close();
+  } else {
+    /* Older WebKit: no createWritable on the main thread → sync access handle in a throwaway worker. */
+    const src = "onmessage = async (e) => { try { const r = await navigator.storage.getDirectory(); const h = await (await r.getFileHandle('__assets.tar', { create: true })).createSyncAccessHandle(); h.truncate(0); h.write(e.data, { at: 0 }); h.flush(); h.close(); postMessage('ok'); } catch (x) { postMessage('err ' + x); } };";
+    const wk = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+    const r = await new Promise((res) => { wk.onmessage = (e) => res(e.data); wk.postMessage(bytes); });
+    wk.terminate(); if (r !== "ok") throw new Error(r);
+  }
+  const file = await fh.getFile();
+  if (file.size !== bytes.length) throw new Error(`tardisk size ${file.size} != ${bytes.length}`);
+  const probe = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+  for (let i = 0; i < 512; i++) if (probe[i] !== bytes[i]) throw new Error("tardisk content mismatch");
+  if (tok.dead) throw new Error("tardisk cancelled"); /* timed out meanwhile: the caller kept the memory tar */
+  for (const [p, v] of index.files) if (v.buffer === bytes.buffer) index.files.set(p, { off: v.byteOffset, byteLength: v.byteLength });
+  index.disk = file;
+  log(`tardisk: assets tar on disk (${(bytes.length / 1048576) | 0} MB) in ${Math.round(performance.now() - t0)} ms`);
+}
+{
+  const _td = new URLSearchParams(location.search).get("tardisk");
+  const _wk = new URLSearchParams(location.search).get("webkit_sim") === "1" ||
+    /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(navigator.userAgent);
+  if (_td === "1" || (_td !== "0" && _wk)) {
+    const tok = { dead: false };
+    try {
+      await Promise.race([tarToDisk(assetsTar, assetIndex, tok), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]);
+      assetsTar = null; /* the views were replaced: the 64 MB buffer is garbage now */
+    } catch (e) {
+      tok.dead = true;
+      console.warn("tardisk failed, keeping assets in memory:", String(e));
+      assetIndex.disk = null;
+    }
+  }
+}
 const assetProvider = makeAssetProvider(assetIndex);
 if (cjkEager()) await loadCjkFont("start");
-log(`assets indexed zero-copy: ${(assetsTar.length / 1048576) | 0} MB · wasm ${(wasmBytes.length / 1048576) | 0} MB`);
+log(`assets indexed ${assetIndex.disk ? "on disk" : "zero-copy"}: ${assetsTarMB} MB · wasm ${(wasmBytes.length / 1048576) | 0} MB`);
 setProgress({ phase: "ready", percent: 1, message: "Ready to launch" });
 setUiPhase("ready");
 assetsReady = true;
@@ -580,7 +624,7 @@ if (sessionStorage.getItem("upd_autostart")) { sessionStorage.removeItem("upd_au
 if (new URLSearchParams(location.search).has("memstage")) {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99999;background:#000c;color:#fff;font:13px monospace;padding:8px;max-width:520px;white-space:pre-wrap";
-  const out = document.createElement("div"); out.textContent = `KROK A: stránka načtena, drží se assets ${(assetsTar.length / 1048576) | 0} MB + wasm bajty ${(wasmBytes.length / 1048576) | 0} MB.\nZapiš paměť procesu této karty (Monitor aktivity), pak klikni B.`;
+  const out = document.createElement("div"); out.textContent = `KROK A: stránka načtena, drží se assets ${assetIndex.disk ? 0 : assetsTarMB} MB + wasm bajty ${(wasmBytes.length / 1048576) | 0} MB.\nZapiš paměť procesu této karty (Monitor aktivity), pak klikni B.`;
   let mod = null;
   const btn = (t, fn) => { const b = document.createElement("button"); b.textContent = t; b.style.margin = "4px 4px 0 0"; b.onclick = async () => { try { await fn(); } catch (e) { out.textContent += "\nCHYBA " + e; } }; box.appendChild(b); };
   btn("B: compile", async () => { const t = performance.now(); mod = await WebAssembly.compile(wasmBytes); out.textContent += `\nKROK B: compile hotov za ${Math.round(performance.now() - t)} ms. Zapiš paměť, pak klikni C.`; });
