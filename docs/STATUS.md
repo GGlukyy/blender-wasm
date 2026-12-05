@@ -1,3 +1,18 @@
+# So 5. 12. 03:09– — WEEKEND run: H67 first, then RAM
+Výsledek: 🟡 H67 fixed on PC (h67_points PASS PC Chrome + lean + lean sim ipad, = desktop 5.3.0); full regress_sim lean running; iPad not verified
+
+*Co je nového*
+1. **H67 FIXED** (fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`, all platforms): lattice edit points were 1 px because PassMain draws them INDIRECT (GPU-generated commands) and point->quad expansion only handled direct draws. Now indirect point draws (non-indexed: lattice; indexed: point-cloud edit) replicate verts 4x on CPU and a tiny compute pass rewrites the DRW command into DrawIndexed (6×len, 6×first; copy-gather, no per-draw uniforms). Also UV editor verts (single-attribute deinterleaved VBO) were 1 px → now expanded.
+2. New sweep `scripts/h67_points_win.sh` (+ `h67_points_test.py`, in `regress_all`): lattice, bezier, nurbs, surface, curves, GP, particle, weight/vpaint vsel, mesh, UV, pointcloud; web screenshot vs desktop 5.3.0 screenshot (same script, desktop run cached in p2win/out/h67d), `imgdiff` n40 (pixels diff>40) ≤ 60 (pointcloud ≤ 200). PASS PC (Q=''), lean (`cycles=0`), lean sim ipad. Old build: FAIL lattice n40=90, uv 170 + `NOT expanded` log. `imgdiff.mjs` prints extra `n40=` (mean= unchanged for probe1k).
+3. Found by sweep: **H68** armature Edit Mode joint spheres drawn hollow on web (desktop filled) — BACKLOG, not fixed (P0 RAM).
+4. UPSTREAM #5 (bump+noise implicit coords): NOT REPRODUCED on desktop (implicit tilts like explicit) → web issue if any; #3 dropped (documented Float solver limitation).
+5. `ram_soak_win.sh`: `SOAK_NOTEL=1` (no tel/memtop), `SOAK_NOCONSOLE=1` (no console listener) for H66 idle-growth isolation.
+
+*Pushnuto*: master (H67 commits), fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`. demo/public = H67 lean + PC builds (backup `out/bak_pre_h67/`). `build-5.3` is now the **PC** tree.
+
+*Co otestovat na iPadu*
+1. Lattice: Add ▸ Lattice, Tab → corner points visible as normal dots (not 1 px). Also UV Editing workspace: UV vertices visible dots.
+
 # iPad confirmation (Lukáš 5. 12. 03:00, published R1 build): lowpoly scene in Material Preview, iPad left idle on desk for a long time → **no crash** (before: idle MP crashed). Lattice edit points 1 px → H67. Not yet tested: active heavy work (sculpt/subdiv) 10 min in MP.
 
 # Pá 4. 12. 12:19– — WEEKEND run: RAM ONLY (P0 Lukáš 4. 12. 11:50)

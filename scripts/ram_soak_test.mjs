@@ -61,14 +61,16 @@ const cdp = await browser.newBrowserCDPSession();
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
 await page.addInitScript(() => { const m = new BroadcastChannel("blender-memtop"); m.onmessage = (e) => { window.__memtop = e.data; };
   const c = new BroadcastChannel("blender-perf"); c.onmessage = (e) => { if (e.data && e.data.heap_mb) window.__heap = e.data; }; });
-const errs = {}; let cN = 0, cB = 0; const cTop = {}; page.on("console", (m) => { const t = m.text(); cN++; cB += t.length; { const k = t.slice(0, 24).replace(/[0-9]+/g, '#'); cTop[k] = (cTop[k] || 0) + 1; } if (/SOAKPY/.test(t)) { const k = t.replace(/\d+/g, "#").slice(0, 80); if ((errs[k] = (errs[k] || 0) + 1) <= 3) console.log("PY " + t.slice(0, 160)); }
+/* H66: SOAK_NOCONSOLE=1 = no Playwright console listener (Runtime console events not consumed). */
+const errs = {}; let cN = 0, cB = 0; const cTop = {}; if (!process.env.SOAK_NOCONSOLE) page.on("console", (m) => { const t = m.text(); cN++; cB += t.length; { const k = t.slice(0, 24).replace(/[0-9]+/g, '#'); cTop[k] = (cTop[k] || 0) + 1; } if (/SOAKPY/.test(t)) { const k = t.replace(/\d+/g, "#").slice(0, 80); if ((errs[k] = (errs[k] || 0) + 1) <= 3) console.log("PY " + t.slice(0, 160)); }
   if (/RuntimeError|abort\(|memory access/.test(t)) console.log("ERR " + t.slice(0, 200)); });
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 function osmem(pids) {
   const out = execSync(`powershell -NoProfile -Command "Get-Process -Id ${pids.join(",")} -ErrorAction SilentlyContinue | % { $_.Id.ToString() + ' ' + [int]($_.PrivateMemorySize64/1MB) }"`).toString();
   const r = {}; for (const l of out.split(/\r?\n/)) { const [id, priv] = l.trim().split(" "); if (id) r[id] = +priv; } return r;
 }
-await page.goto("http://localhost:5173/?tel=1&memtop=1&" + (process.env.Q || "cycles=0&webkit_sim=1&ipad=1"), { waitUntil: "load" });
+/* H66: SOAK_NOTEL=1 drops tel=1&memtop=1 (no telemetry/memtop BroadcastChannels; tex/bg columns then empty). */
+await page.goto("http://localhost:5173/?" + (process.env.SOAK_NOTEL ? "" : "tel=1&memtop=1&") + (process.env.Q || "cycles=0&webkit_sim=1&ipad=1"), { waitUntil: "load" });
 await page.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {});
 for (let i = 0; i < 120 && !(await page.getByRole("button", { name: /Launch Blender/ }).isEnabled().catch(() => false)); i++) await wait(1000);
 await page.getByRole("button", { name: /Launch Blender/ }).click();
