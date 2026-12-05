@@ -17,7 +17,7 @@ Výsledek: 🟡 H67 fixed + RAM lever D tardisk (−60 MB tab, iPad profile) + H
 
 *Důkaz*: h67_points PASS ×3 modes; `out/regress_sim_lean_h67.log` (H67 builds, before tardisk) only FAIL v2_probe (flaky, H69), journey TABULKA all OK; tours 75/75 PC, lean sim ipad (after H67, after tardisk), Chrome `tardisk=1`; sim pick 23 tests (parity, undo, interactive, h67, blend_open, files, utf8, templates, addons×3, bincache, cachecorrupt, memhud, u3_open, restore_auto, saveload_all, cjk, p0opts, k1, dropbad, recent, seed_verify) 0 FAIL with tardisk (`out/regress_sim_tardisk_pick.log`); pages_win PASS online+offline Chrome and SIM=1.
 
-- Final `regress_sim` lean (H67 + tardisk, `out/regress_sim_lean_final1205.log`, 09:19–): all tests up to journey 0 real FAIL except `restore_auto` (ran during my parallel Pages packaging) → rerun alone 2× PASS (sim, tardisk on); v2_probe PASS this time (H69 flaky). Journey still running at 11:45 (result in the log). Pages repackaged 09:50 (per-load tardisk), `pages_win` PASS online+offline Chrome + SIM=1 (11:00).
+- Final `regress_sim` lean (H67 + tardisk, `out/regress_sim_lean_final1205.log`, 09:19–): all tests up to journey 0 real FAIL except `restore_auto` (ran during my parallel Pages packaging) → rerun alone 2× PASS (sim, tardisk on); v2_probe PASS this time (H69 flaky). Journey TABULKA 113/113 OK (11:45); ui_fuzz + seed_verify were still running at the deadline (see log end). Pages repackaged 09:50 (per-load tardisk), `pages_win` PASS online+offline Chrome + SIM=1 (11:00).
 
 *Pushnuto*: master (all above), fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`. demo/public = H67 lean + PC builds (backup `out/bak_pre_h67/`). `out/pages` repackaged 09:10 (H67 + tardisk). **Publish = Lukáš.** `build-5.3` is now the **PC** tree.
 
