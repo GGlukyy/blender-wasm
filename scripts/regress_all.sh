@@ -15,6 +15,7 @@ run sculpt scripts/sculpt_win.sh
 run touch scripts/touch_win.sh
 run occl scripts/p2_occl_check.sh
 TAILN=20 run h67_points scripts/h67_points_win.sh
+run tardisk2tab scripts/tardisk2tab_win.sh
 run blend_open scripts/blend_open_win.sh
 run files scripts/files_win.sh
 run utf8 scripts/utf8_win.sh

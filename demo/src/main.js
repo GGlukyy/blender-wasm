@@ -574,14 +574,30 @@ const assetsTarMB = (assetsTar.length / 1048576) | 0;
 async function tarToDisk(bytes, index, tok) {
   const t0 = performance.now();
   const root = await navigator.storage.getDirectory();
-  const fh = await root.getFileHandle("__assets.tar", { create: true });
+  /* One file per page load, held by a Web Lock while the page lives: a second tab (or a duplicated tab) rewriting a
+   * shared file makes the first tab's File unreadable (NotReadableError, tardisk2tab_test SAME=1). Files nobody holds
+   * belong to closed/reloaded pages → removed (no Web Locks: only files older than 6 h). */
+  const name = "__assets_" + Math.random().toString(36).slice(2, 10) + ".tar";
+  if (navigator.locks) {
+    let granted; const g = new Promise((r) => { granted = r; });
+    navigator.locks.request("tardisk:" + name, () => { granted(); return new Promise(() => {}); }).catch(() => {});
+    await Promise.race([g, new Promise((r) => setTimeout(r, 1000))]); /* hold it before the file exists (other tabs' cleanup) */
+  }
+  try {
+    const held = navigator.locks ? new Set(((await navigator.locks.query()).held || []).map((l) => l.name)) : null;
+    for await (const [n, h] of root.entries()) {
+      if (n === name || !/^__assets(_\w+)?\.tar$/.test(n) || h.kind !== "file") continue;
+      if (held ? !held.has("tardisk:" + n) : Date.now() - (await h.getFile()).lastModified > 6 * 3600e3) await root.removeEntry(n).catch(() => {});
+    }
+  } catch {}
+  const fh = await root.getFileHandle(name, { create: true });
   if (fh.createWritable) {
     const w = await fh.createWritable(); await w.write(bytes); await w.close();
   } else {
     /* Older WebKit: no createWritable on the main thread → sync access handle in a throwaway worker. */
-    const src = "onmessage = async (e) => { try { const r = await navigator.storage.getDirectory(); const h = await (await r.getFileHandle('__assets.tar', { create: true })).createSyncAccessHandle(); h.truncate(0); h.write(e.data, { at: 0 }); h.flush(); h.close(); postMessage('ok'); } catch (x) { postMessage('err ' + x); } };";
+    const src = "onmessage = async (e) => { try { const r = await navigator.storage.getDirectory(); const h = await (await r.getFileHandle(e.data.name, { create: true })).createSyncAccessHandle(); h.truncate(0); h.write(e.data.bytes, { at: 0 }); h.flush(); h.close(); postMessage('ok'); } catch (x) { postMessage('err ' + x); } };";
     const wk = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
-    const r = await new Promise((res) => { wk.onmessage = (e) => res(e.data); wk.postMessage(bytes); });
+    const r = await new Promise((res) => { wk.onmessage = (e) => res(e.data); wk.postMessage({ name, bytes }); });
     wk.terminate(); if (r !== "ok") throw new Error(r);
   }
   const file = await fh.getFile();
