@@ -17,7 +17,7 @@ Výsledek: 🟡 H67 fixed + RAM lever D tardisk (−60 MB tab, iPad profile) + H
 
 *Důkaz*: h67_points PASS ×3 modes; `out/regress_sim_lean_h67.log` (H67 builds, before tardisk) only FAIL v2_probe (flaky, H69), journey TABULKA all OK; tours 75/75 PC, lean sim ipad (after H67, after tardisk), Chrome `tardisk=1`; sim pick 23 tests (parity, undo, interactive, h67, blend_open, files, utf8, templates, addons×3, bincache, cachecorrupt, memhud, u3_open, restore_auto, saveload_all, cjk, p0opts, k1, dropbad, recent, seed_verify) 0 FAIL with tardisk (`out/regress_sim_tardisk_pick.log`); pages_win PASS online+offline Chrome and SIM=1.
 
-- Final `regress_sim` lean (H67 + tardisk, `out/regress_sim_lean_final1205.log`, 09:19–): all tests up to journey 0 real FAIL except `restore_auto` (ran during my parallel Pages packaging) → rerun alone 2× PASS (sim, tardisk on); v2_probe PASS this time (H69 flaky). Journey TABULKA 113/113 OK (11:45); ui_fuzz + seed_verify were still running at the deadline (see log end). Pages repackaged 09:50 (per-load tardisk), `pages_win` PASS online+offline Chrome + SIM=1 (11:00).
+- Final `regress_sim` lean (H67 + tardisk, `out/regress_sim_lean_final1205.log`, 09:19–): all tests up to journey 0 real FAIL except `restore_auto` (ran during my parallel Pages packaging) → rerun alone 2× PASS (sim, tardisk on); v2_probe PASS this time (H69 flaky). Journey TABULKA 113/113 OK (11:45); ui_fuzz PASS, seed_verify 0 translations (235 seed) — regress done 11:53. Pages repackaged 09:50 (per-load tardisk), `pages_win` PASS online+offline Chrome + SIM=1 (11:00).
 
 *Pushnuto*: master (all above), fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`. demo/public = H67 lean + PC builds (backup `out/bak_pre_h67/`). `out/pages` repackaged 09:10 (H67 + tardisk). **Publish = Lukáš.** `build-5.3` is now the **PC** tree.
 
@@ -25,6 +25,8 @@ Výsledek: 🟡 H67 fixed + RAM lever D tardisk (−60 MB tab, iPad profile) + H
 1. Clear site data, open app. Lattice: Add ▸ Lattice, Tab → corner points normal dots (not 1 px). UV Editing: UV vertices visible.
 2. RAM label after start (Solid) and in MP: expect ~60 MB lower than yesterday's build (tardisk). If the app fails to start / fonts missing → open with `?tardisk=0` and tell me.
 3. Point cloud / curves edit points visible (optional).
+
+*Úklid*: no regress/test/soak processes, no test node.exe, plain-Chrome soak windows closed; vite left running; no ask.txt.
 
 *Co dál*: H68 armature joints; fb_dummy (iPad only with shadows ON); depth ×5 owners (needs texture labels); GPU process +180 MB Solid→MP (pipelines).
 
