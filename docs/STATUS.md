@@ -1,17 +1,30 @@
 # So 5. 12. 03:09– — WEEKEND run: H67 first, then RAM
-Výsledek: 🟡 H67 fixed on PC (h67_points PASS PC Chrome + lean + lean sim ipad, = desktop 5.3.0); full regress_sim lean running; iPad not verified
+Výsledek: 🟡 H67 fixed + RAM lever D (−60 MB tab on iPad profile) + H66 closed (no leak); all green on PC; full regress_sim lean (final) running since 09:19; iPad not verified
 
 *Co je nového*
-1. **H67 FIXED** (fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`, all platforms): lattice edit points were 1 px because PassMain draws them INDIRECT (GPU-generated commands) and point->quad expansion only handled direct draws. Now indirect point draws (non-indexed: lattice; indexed: point-cloud edit) replicate verts 4x on CPU and a tiny compute pass rewrites the DRW command into DrawIndexed (6×len, 6×first; copy-gather, no per-draw uniforms). Also UV editor verts (single-attribute deinterleaved VBO) were 1 px → now expanded.
-2. New sweep `scripts/h67_points_win.sh` (+ `h67_points_test.py`, in `regress_all`): lattice, bezier, nurbs, surface, curves, GP, particle, weight/vpaint vsel, mesh, UV, pointcloud; web screenshot vs desktop 5.3.0 screenshot (same script, desktop run cached in p2win/out/h67d), `imgdiff` n40 (pixels diff>40) ≤ 60 (pointcloud ≤ 200). PASS PC (Q=''), lean (`cycles=0`), lean sim ipad. Old build: FAIL lattice n40=90, uv 170 + `NOT expanded` log. `imgdiff.mjs` prints extra `n40=` (mean= unchanged for probe1k).
-3. Found by sweep: **H68** armature Edit Mode joint spheres drawn hollow on web (desktop filled) — BACKLOG, not fixed (P0 RAM).
-4. UPSTREAM #5 (bump+noise implicit coords): NOT REPRODUCED on desktop (implicit tilts like explicit) → web issue if any; #3 dropped (documented Float solver limitation).
-5. `ram_soak_win.sh`: `SOAK_NOTEL=1` (no tel/memtop), `SOAK_NOCONSOLE=1` (no console listener) for H66 idle-growth isolation.
+1. **H67 FIXED** (fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`, all platforms): lattice edit points were 1 px because PassMain draws them INDIRECT (GPU-generated commands); point->quad expansion only handled direct draws. Now indirect point draws (non-indexed: lattice; indexed: point-cloud edit) replicate verts 4x on CPU and a tiny compute pass rewrites the DRW command into DrawIndexed (6×len, 6×first; copy-gather, no per-draw uniforms). UV editor verts (single-attribute deinterleaved VBO) were 1 px too → fixed.
+   - Sweep `scripts/h67_points_win.sh` (in `regress_all`): 11 point modes, web vs desktop 5.3.0 screenshots, `imgdiff` n40 ≤ 60 (pointcloud ≤ 200). PASS PC, lean, lean sim ipad. Old build FAIL (lattice 90, uv 170). `imgdiff.mjs` prints extra `n40=`.
+   - Found: **H68** armature Edit Mode joint spheres hollow on web (BACKLOG, not fixed).
+2. **RAM lever D `tardisk`** (JS only, main.js): decompressed assets tar (61 MB) goes to an OPFS file; provider reads slice the disk-backed File. Default ON for WebKit (+ `webkit_sim`), `?tardisk=0/1`, any failure/8 s timeout → old in-memory path. PC Chrome unchanged by default.
+   | lean sim iPad, renderer private (2 runs each, identical) | tardisk=0 | tardisk=1 |
+   |---|---|---|
+   | Solid | 1537 | **1475 (−62)** |
+   | MP | 1567 | **1509 (−58)** |
+   Write 74 ms (Chrome).
+3. **H66 CLOSED — no leak**: Playwright telemetry growth = DevTools Network retention (artefact); plain Chrome without CDP (`scripts/ram_soak_plain_win.sh`, new `?autostart=1`): idle +4.1/min with or without `tel=1`; forced GC (`SOAK_AFTER_GC`): 10-min WORK soak renderer 1571→1584, after GC 1562 (< start) → growth = uncollected garbage. GPU proc +1.0/min, wasm heap +0.7/min (undo).
+4. UPSTREAM #5 bump+noise implicit: NOT REPRODUCED on desktop; #3 dropped (documented).
+5. **H69** v2_probe sphere floor flaky in lean sim (old build too) — BACKLOG.
 
-*Pushnuto*: master (H67 commits), fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`. demo/public = H67 lean + PC builds (backup `out/bak_pre_h67/`). `build-5.3` is now the **PC** tree.
+*Důkaz*: h67_points PASS ×3 modes; `out/regress_sim_lean_h67.log` (H67 builds, before tardisk) only FAIL v2_probe (flaky, H69), journey TABULKA all OK; tours 75/75 PC, lean sim ipad (after H67, after tardisk), Chrome `tardisk=1`; sim pick 23 tests (parity, undo, interactive, h67, blend_open, files, utf8, templates, addons×3, bincache, cachecorrupt, memhud, u3_open, restore_auto, saveload_all, cjk, p0opts, k1, dropbad, recent, seed_verify) 0 FAIL with tardisk (`out/regress_sim_tardisk_pick.log`); pages_win PASS online+offline Chrome and SIM=1.
 
-*Co otestovat na iPadu*
-1. Lattice: Add ▸ Lattice, Tab → corner points visible as normal dots (not 1 px). Also UV Editing workspace: UV vertices visible dots.
+*Pushnuto*: master (all above), fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`. demo/public = H67 lean + PC builds (backup `out/bak_pre_h67/`). `out/pages` repackaged 09:10 (H67 + tardisk). **Publish = Lukáš.** `build-5.3` is now the **PC** tree.
+
+*Co otestovat na iPadu* (after publish)
+1. Clear site data, open app. Lattice: Add ▸ Lattice, Tab → corner points normal dots (not 1 px). UV Editing: UV vertices visible.
+2. RAM label after start (Solid) and in MP: expect ~60 MB lower than yesterday's build (tardisk). If the app fails to start / fonts missing → open with `?tardisk=0` and tell me.
+3. Point cloud / curves edit points visible (optional).
+
+*Co dál*: H68 armature joints; fb_dummy (iPad only with shadows ON); depth ×5 owners (needs texture labels); GPU process +180 MB Solid→MP (pipelines).
 
 # iPad confirmation (Lukáš 5. 12. 03:00, published R1 build): lowpoly scene in Material Preview, iPad left idle on desk for a long time → **no crash** (before: idle MP crashed). Lattice edit points 1 px → H67. Not yet tested: active heavy work (sculpt/subdiv) 10 min in MP.
 
