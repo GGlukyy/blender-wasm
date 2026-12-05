@@ -1,3 +1,6 @@
+## H69 — v2_probe `sphere` floor flaky in lean sim ipad (found 5. 12. regress_sim_lean_h67)
+- [ ] floor 0.187–0.239 vs desktop 0.185 (tol 0.03): new H67 build 1 PASS / 2 FAIL (incl. regress), OLD pre-H67 build 2 PASS / 1 FAIL → pre-existing, not H67. Odhad: probe1k sphere probe capture timing (F12 before probe update finished). Not RAM → later.
+
 ## H68 — Armature Edit Mode: joint spheres drawn hollow (outline only) on web; desktop = filled shaded spheres (found by H67 sweep 5. 12.)
 - [ ] `out/win/h67/armature.png` vs `out/win/h67d/armature.png` (h67_points_win INFO line, n40=3753). Not points: armature_sphere_solid (instanced) path. Check PassMain/instanced draw of the solid sphere batch, depth/blend state.
 
