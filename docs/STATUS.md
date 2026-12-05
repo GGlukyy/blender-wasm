@@ -1,5 +1,5 @@
 # So 5. 12. 03:09– — WEEKEND run: H67 first, then RAM
-Výsledek: 🟡 H67 fixed + RAM lever D (−60 MB tab on iPad profile) + H66 closed (no leak); all green on PC; full regress_sim lean (final) running since 09:19; iPad not verified
+Výsledek: 🟡 H67 fixed + RAM lever D tardisk (−60 MB tab, iPad profile) + H66 closed (no leak); PC green; iPad not verified
 
 *Co je nového*
 1. **H67 FIXED** (fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`, all platforms): lattice edit points were 1 px because PassMain draws them INDIRECT (GPU-generated commands); point->quad expansion only handled direct draws. Now indirect point draws (non-indexed: lattice; indexed: point-cloud edit) replicate verts 4x on CPU and a tiny compute pass rewrites the DRW command into DrawIndexed (6×len, 6×first; copy-gather, no per-draw uniforms). UV editor verts (single-attribute deinterleaved VBO) were 1 px too → fixed.
@@ -16,6 +16,8 @@ Výsledek: 🟡 H67 fixed + RAM lever D (−60 MB tab on iPad profile) + H66 clo
 5. **H69** v2_probe sphere floor flaky in lean sim (old build too); **H70** long single Python timer never fires in test page (tardisk=0 too) — BACKLOG.
 
 *Důkaz*: h67_points PASS ×3 modes; `out/regress_sim_lean_h67.log` (H67 builds, before tardisk) only FAIL v2_probe (flaky, H69), journey TABULKA all OK; tours 75/75 PC, lean sim ipad (after H67, after tardisk), Chrome `tardisk=1`; sim pick 23 tests (parity, undo, interactive, h67, blend_open, files, utf8, templates, addons×3, bincache, cachecorrupt, memhud, u3_open, restore_auto, saveload_all, cjk, p0opts, k1, dropbad, recent, seed_verify) 0 FAIL with tardisk (`out/regress_sim_tardisk_pick.log`); pages_win PASS online+offline Chrome and SIM=1.
+
+- Final `regress_sim` lean (H67 + tardisk, `out/regress_sim_lean_final1205.log`, 09:19–): all tests up to journey 0 real FAIL except `restore_auto` (ran during my parallel Pages packaging) → rerun alone 2× PASS (sim, tardisk on); v2_probe PASS this time (H69 flaky). Journey still running at 11:45 (result in the log). Pages repackaged 09:50 (per-load tardisk), `pages_win` PASS online+offline Chrome + SIM=1 (11:00).
 
 *Pushnuto*: master (all above), fork `ipad-5.3` 3840c881e62 = `BLENDER_REF`. demo/public = H67 lean + PC builds (backup `out/bak_pre_h67/`). `out/pages` repackaged 09:10 (H67 + tardisk). **Publish = Lukáš.** `build-5.3` is now the **PC** tree.
 
