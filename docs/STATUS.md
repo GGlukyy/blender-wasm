@@ -23,6 +23,8 @@ H73 builds: tours 75/75 PC + lean sim iPad, shot/eyedrop PASS both. Lean sim pic
 
 *Pushnuto*: fork `ipad-5.3` 019fbe3a178 = `BLENDER_REF` (f4599116014 irr lever + 6816e87b5fc H72 + H73); master. demo/public = H73 lean + PC builds (backups `out/bak_pre_irr/`, `out/bak_irr_publean/`).
 
+Final H73 build, lean sim iPad (`ramtop_final_h73`): Solid renderer 1542 / GPU proc 488 / total 2030 MB, tracked tex 86.5; MP renderer 1562 / GPU 738 / total 2300, tracked 147.8 (night build MP total 2308–2346, noise ±30).
+
 *Co otestovat na iPadu* (after publish)
 1. Material Preview default cube: looks the same as before; RAM label MP vs yesterday (−16 MB GPU, small).
 2. Optional: open a .blend with baked Irradiance Volume (baked on desktop) in Material Preview → indirect light visible.
