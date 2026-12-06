@@ -1,5 +1,5 @@
 ## R2 — GPU memory after-MP findings (6. 12. night)
-- [ ] EEVEE GPU textures (C++ tex_mb 153) stay alive after MP→Solid; workbench textures alive in MP. Check desktop behaviour (3b) + DRW_view_data_free_unused / texture pool GC timing on web. Possible −80 MB after leaving MP.
+- [x] 6. 12. 06:30 **CLOSED: no leak.** Old CYCLE runs were invalid: `ram_top_win.sh` did not forward `CYCLE` to Windows unless set by hand (WSLENV had only Q) + `print` without flush. Fixed (WSLENV Q:CYCLE:REDRAW:CHROME_ARGS, 0.5 s polling timer, flush). Lean sim iPad tracked tex: solid 86.5 → mp 163.8 → solid2 107.5 → mp2 163.8 (no growth per MP entry). Residual +21 MB in solid2 = EEVEE pool textures (GBuffer*, denoised_bilateral, TextureFromPool) on the free list; with `REDRAW=1` (tag_redraw every 0.5 s) solid 77 → solid2 74.3 → pool frees after 8 redraws = upstream TexturePool behaviour (desktop same). Optional tiny lever: force-free pool free list when an engine instance is freed. Debug patch `out/r2_engines_log.patch` (not committed in fork).
 - [ ] fb_dummy transient: verify on iPad telemetry `adapter.transient` (Safari support?) + RAM label MP shadows ON.
 
 ## H70 — a Python timer with a long single `first_interval` (e.g. 70 s) never fired in a test page (found 5. 12. tardisk2tab)

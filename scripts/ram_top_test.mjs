@@ -10,13 +10,18 @@ const expr = `import bpy
 def shade(t):
     for a in bpy.context.window_manager.windows[0].screen.areas:
         if a.type == 'VIEW_3D': a.spaces[0].shading.type = t
-    print('RAMTOP_SHADE', t)
+    print('RAMTOP_SHADE', t, flush=True)
     return None
-seq = ${process.env.CYCLE ? "['MATERIAL', 'SOLID', 'MATERIAL']" : "['MATERIAL']"}
-def step():
-    shade(seq.pop(0))
-    return 70.0 if seq else None
-bpy.app.timers.register(step, first_interval=${MP_AT}.0)`;
+# short polling timer + wall clock: long timer intervals do not fire on web (H70), 0.5 s repeats do
+import time
+_t0 = time.time()
+_seq = [(${MP_AT}.0 + 70.0 * i, t) for i, t in enumerate(${process.env.CYCLE ? "['MATERIAL', 'SOLID', 'MATERIAL']" : "['MATERIAL']"})]
+def _poll():
+    while _seq and time.time() - _t0 >= _seq[0][0]:
+        shade(_seq.pop(0)[1])
+    if ${process.env.REDRAW ? 1 : 0}: [a.tag_redraw() for a in bpy.context.window_manager.windows[0].screen.areas if a.type == 'VIEW_3D'] # REDRAW=1: texture pool GC needs redraws
+    return 0.5 if _seq else None
+bpy.app.timers.register(_poll, first_interval=0.5)`;
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME,
   args: ["--js-flags=--expose-gc", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950", ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(" ") : [])] });
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
@@ -24,7 +29,7 @@ const cdp = await browser.newBrowserCDPSession();
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
 await page.addInitScript(() => { const m = new BroadcastChannel("blender-memtop"); m.onmessage = (e) => { window.__memtop = e.data; window.__memtop_t = Date.now(); }; });
 await page.addInitScript(() => { const c = new BroadcastChannel("blender-perf"); c.onmessage = (e) => { if (e.data && e.data.heap_mb) window.__heap = e.data; }; });
-let mpOn = 0; page.on("console", (m) => { const t = m.text(); if (/WGPU_SNAP_|WGPU_PROBE1K|PIPE_INVALID/.test(t)) console.log("SNAP " + t.slice(0, 120)); if (/WGPU_TEXCREATE/.test(t)) console.log("TEXC " + (mpOn ? "mp " : "pre ") + t.slice(0, 160)); if (/RAMTOP_SHADE MATERIAL/.test(t)) mpOn = Date.now(); if (/MEMTOP|Error|abort/i.test(t) && !/WGPU_NOTE/.test(t)) console.log("CONSOLE " + t.slice(0, 200)); });
+let mpOn = 0; page.on("console", (m) => { const t = m.text(); if (/WGPU_SNAP_|WGPU_PROBE1K|PIPE_INVALID/.test(t)) console.log("SNAP " + t.slice(0, 120)); if (/WGPU_TEXCREATE/.test(t)) console.log("TEXC " + (mpOn ? "mp " : "pre ") + t.slice(0, 160)); if (/RAMTOP_SHADE MATERIAL/.test(t)) mpOn = Date.now(); if (/MEMTOP|Error|abort|WGPU_ENGINES|RAMTOP_SHADE/i.test(t) && !/WGPU_NOTE/.test(t)) console.log("CONSOLE " + t.slice(0, 200)); });
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 function osmem(pids) {
   const out = execSync(`powershell -NoProfile -Command "Get-Process -Id ${pids.join(",")} -ErrorAction SilentlyContinue | % { $_.Id.ToString() + ' ' + [int]($_.PrivateMemorySize64/1MB) + ' ' + [int]($_.WorkingSet64/1MB) }"`).toString();
@@ -66,11 +71,15 @@ for (let i = 0; i < 200 && !mpOn; i++) await wait(1000);
 await wait(secs * 1000);
 await snap("mp");
 if (process.env.CYCLE) { /* CYCLE=1: MP -> Solid -> MP (one-time vs per-entry GPU process growth) */
+  /* Python timers only fire while input events arrive (H70) -> keep the mouse moving while waiting */
+  const waitMoving = async (ms) => { const e = Date.now() + ms; let i = 0; while (Date.now() < e) { await page.mouse.move(400 + (i++ % 20) * 10, 420); await wait(500); } };
   const t2 = mpOn; let back = 0; page.on("console", (m) => { if (/RAMTOP_SHADE SOLID/.test(m.text())) back = Date.now(); });
-  for (let i = 0; i < 120 && !back; i++) await wait(1000);
-  await wait(secs * 1000); await snap("solid2");
-  for (let i = 0; i < 120 && mpOn === t2; i++) await wait(1000);
-  await wait(secs * 1000); await snap("mp2");
+  for (let i = 0; i < 120 && !back; i++) await waitMoving(1000);
+  console.log("STEP solid2 seen=" + !!back);
+  await waitMoving(secs * 1000); await page.screenshot({ path: "out/ramtop_solid2.png" }); await snap("solid2");
+  for (let i = 0; i < 120 && mpOn === t2; i++) await waitMoving(1000);
+  console.log("STEP mp2 seen=" + (mpOn !== t2));
+  await waitMoving(secs * 1000); await snap("mp2");
 }
 console.log("DONE ui_s=" + Math.round((Date.now() - t0) / 1000) + " q=" + (process.env.Q || "ipad"));
 await browser.close();
