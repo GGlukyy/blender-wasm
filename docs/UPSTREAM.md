@@ -27,3 +27,4 @@ Only REPRODUCED get a ready report. Scripts in `scripts/upstream/`.
 **Actual:** all 12 Edit Mode steps undoable (limit 0 and 1 give the same result), memory grows without bound on big meshes.
 
 Scripts: `scripts/upstream/editmesh_undo_count.py`, `scripts/upstream/objmode_undo_count.py`.
+- iPad impact (6. 12.): 98k-face mesh, all-vert moves: ~4–5 MB/step, plateau +78 MB at the 16-step cap (`editmesh_undo_stepsize.py`).
