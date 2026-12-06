@@ -15,7 +15,16 @@ Výsledek: 🟡 H68 fixed (all platforms) + 2 small RAM levers; +180 MB GPU proc
 
 *Důkaz*: h67_points PASS PC (H68 build) + lean sim ipad (H68, then final lean); tours lean sim ipad 75/75 (H68 build, final lean build); shadow_toggle PASS (transient on/off); logs out/win/ramtop_{pipes1,cycle1,dxc,labels,wire1,wire2}.log.
 
-*Pushnuto*: fork `ipad-5.3` 3d21f73295d = `BLENDER_REF`. master: see git log.
+PC (final build): h67_points PASS, tour 75/75. Lean sim iPad regress pick 23 tests (parity, interactive, undo, sculpt, touch, occl, h67_points, overlay/eevee/wb sweeps, render_features, v2_eevee2/probe/wb2/gp/arm, armature_ops_sweep, saveload_all, memhud_green, restore_auto, editors, bar, seed_verify 0 translations) **0 FAIL** (`out/regress_sim_night_pick.log`). `out/pages` repackaged 03:10, `pages_win` PASS online+offline Chrome + SIM=1. **Publish = Lukáš.**
+
+*Pushnuto*: fork `ipad-5.3` 3d21f73295d = `BLENDER_REF`; master 23246cf+. demo/public = night lean + PC builds (backup `out/bak_pre_h68/`).
+
+*Co otestovat na iPadu* (after publish)
+1. Armature: Add ▸ Armature, Tab → joint balls filled (not just rings). Spot light: Light properties ▸ Show Cone → filled cone.
+2. Material Preview + Render ▸ Shadows ON + sun: shadows appear, no crash; RAM label vs shadows OFF (expect less growth than before if Safari supports transient; odhad). If shadows broken → open with `?env=WGPU_NO_TRANSIENT=1` and tell me.
+3. Object with Viewport Display ▸ Wire, and Overlays ▸ Wireframe: wires visible.
+
+*Úklid*: see end of run.
 
 # So 5. 12. 03:09– — WEEKEND run: H67 first, then RAM
 Výsledek: 🟡 H67 fixed + RAM lever D tardisk (−60 MB tab, iPad profile) + H66 closed (no leak); PC green; iPad not verified
