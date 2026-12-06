@@ -39,7 +39,9 @@ export function telAdapterLimits(a) {
   if (!telEnabled || adapter) return;
   adapter = true;
   const limits = {}; for (const k in a.limits) limits[k] = a.limits[k];
-  send({ kind: "adapter", info: a.info ? { vendor: a.info.vendor, architecture: a.info.architecture, device: a.info.device, description: a.info.description } : null, limits, features: [...a.features] });
+  send({ kind: "adapter", info: a.info ? { vendor: a.info.vendor, architecture: a.info.architecture, device: a.info.device, description: a.info.description } : null, limits, features: [...a.features],
+    /* fb_dummy lever: memoryless shadow-raster dummy only if the browser knows TRANSIENT_ATTACHMENT */
+    transient: typeof GPUTextureUsage !== "undefined" ? (GPUTextureUsage.TRANSIENT_ATTACHMENT | 0) : -1 });
 }
 
 export function installTelemetry() {

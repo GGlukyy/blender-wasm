@@ -1,3 +1,22 @@
+# Ne 6. 12. 00:40– — WEEKEND night run: H68, RAM items 2–4
+Výsledek: 🟡 H68 fixed (all platforms) + 2 small RAM levers; +180 MB GPU proc explained (Windows shader compiler, not iPad); iPad not verified
+
+*Co je nového*
+1. **H68 FIXED** (fork 443ce156ac1): WebGPU has no triangle fans; `GPU_PRIM_TRI_FAN` batches were drawn as triangle LIST (`webgpu_batch.cc to_wgpu_topology`) → 65-vert fan disc = slivers. Armature joint spheres (bone_sphere) and spot light cone (light_spot_volume) hollow. Fix: non-indexed fans draw indexed via shared `{0,i,i+1}` index buffer, baseVertex = vertex_first. Indexed/indirect fans log `WGPU_FAN` once (none seen). `h67_points_win.sh` now checks armature + spot_cone vs desktop: armature n40 3753 → 0, spot_cone 4. PASS PC Chrome + lean sim ipad.
+2. **RAM item 2 (GPU proc +180 MB Solid→MP) = NOT pipelines.** memtop counters were broken (`pipes` overwritten by `cnt` spread = always 0, `cpipes` never counted) → fixed + per-label + duplicate stats. Lean sim iPad: Solid 43 render / 3 compute pipelines, MP 59 / 19; **pipeDup 0**, modDup 3 (tiny). `ram_top CYCLE=1` (MP→Solid→MP): growth is one-time (mp2 +0). Chrome D3D12 compiler A/B (`CHROME_ARGS`): MP GPU-proc growth DXC (default) +307 MB vs FXC +592 MB with identical pipelines/textures → untracked part = **Windows shader compiler memory in Chrome GPU process**. iPad: Metal compiles in a separate system process → no iPad lever here (odhad). Not changed.
+   - Side fact: EEVEE GPU memory (C++ tex_mb 153) stays after MP→Solid (solid2), workbench textures alive in MP too. Not investigated further (odhad: pool / engine free timing). Later candidate.
+3. **RAM item 3 fb_dummy 64 MB**: size is structural (EEVEE renders whole 8192² tilemap through one viewport, WebGPU has no multi-viewport). Lever: dummy gets `TRANSIENT_ATTACHMENT` (0x20) if browser exposes `GPUTextureUsage.TRANSIENT_ATTACHMENT` (memoryless on Apple TBDR). Chrome exposes it (`WGPU_FB_DUMMY 8192x8192 transient=32`), shadow_toggle PASS, image = old path. Chrome D3D12 gpu_priv shadows ON 965 vs 921 (no saving, expected on D3D). iPad saving −64 MB only if Safari has it (odhad) → telemetry `adapter.transient` now reports it. Kill switch `?env=WGPU_NO_TRANSIENT=1`.
+4. **RAM item 4 depth ×5 owners** (WebGPU labels = Blender texture names now, memtop shows owners): `dtxl_depth`, `txl.depth_in_front` (upstream always allocates), `outline_depth_tx`, `tmp_depth_tx` ×2 (overlay wireframe depth copy workaround, regular + in-front layer, pool). Lever (all platforms, pure waste): wireframe overlay skips its per-frame full-res depth copy + pool texture when it has no draws. MP tracked 171.9 → 163.8 MB, Solid 93 → 86.5 (sim viewport 1147×741; iPad viewport larger → more, odhad). New sweep steps wire_obj / wire_overlay = desktop (PASS).
+   | lean sim iPad | before (labels build) | wire skip (2 runs) |
+   |---|---|---|
+   | Solid C++ tex_mb / tracked | 69 / 93 | 65 / 86.5 |
+   | MP C++ tex_mb / tracked | 153 / 171.9 | 148 / 163.8 |
+   | MP gpu_priv (noise ±30) | 758 | 742 / 750 |
+
+*Důkaz*: h67_points PASS PC (H68 build) + lean sim ipad (H68, then final lean); tours lean sim ipad 75/75 (H68 build, final lean build); shadow_toggle PASS (transient on/off); logs out/win/ramtop_{pipes1,cycle1,dxc,labels,wire1,wire2}.log.
+
+*Pushnuto*: fork `ipad-5.3` 3d21f73295d = `BLENDER_REF`. master: see git log.
+
 # So 5. 12. 03:09– — WEEKEND run: H67 first, then RAM
 Výsledek: 🟡 H67 fixed + RAM lever D tardisk (−60 MB tab, iPad profile) + H66 closed (no leak); PC green; iPad not verified
 

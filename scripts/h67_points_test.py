@@ -41,6 +41,17 @@ def spot_add():
     # H68: kužel spot světla = GPU_PRIM_TRI_FAN (light_spot_volume), stejně jako klouby armatury (bone_sphere)
     bpy.ops.object.light_add(type='SPOT', rotation=(0.6, 0.3, 0)); bpy.context.object.data.show_cone = True
 S('spot_cone', add_edit(spot_add, mode='OBJECT'))
+def wire_add():
+    # RAM 6. 12.: overlay wireframe depth copy is skipped when nothing draws -> wire objects must still draw (= desktop)
+    bpy.ops.mesh.primitive_cube_add(location=(-1.5, 0, 0)); bpy.ops.mesh.primitive_uv_sphere_add(location=(1.5, 0, 0))
+    bpy.context.object.display_type = 'WIRE'
+S('wire_obj', add_edit(wire_add, mode='OBJECT'))
+def wire_ovl():
+    clear(); bpy.ops.mesh.primitive_monkey_add()
+    v3d_area().spaces.active.overlay.show_wireframes = True
+    frame()
+S('wire_overlay', wire_ovl)
+S('wire_overlay_off', lambda: setattr(v3d_area().spaces.active.overlay, 'show_wireframes', False))
 def curves_add():
     bpy.ops.mesh.primitive_uv_sphere_add(); s = bpy.context.object
     bpy.ops.object.curves_empty_hair_add() if hasattr(bpy.ops.object, 'curves_empty_hair_add') else None

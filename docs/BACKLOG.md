@@ -1,3 +1,7 @@
+## R2 — GPU memory after-MP findings (6. 12. night)
+- [ ] EEVEE GPU textures (C++ tex_mb 153) stay alive after MP→Solid; workbench textures alive in MP. Check desktop behaviour (3b) + DRW_view_data_free_unused / texture pool GC timing on web. Possible −80 MB after leaving MP.
+- [ ] fb_dummy transient: verify on iPad telemetry `adapter.transient` (Safari support?) + RAM label MP shadows ON.
+
 ## H70 — a Python timer with a long single `first_interval` (e.g. 70 s) never fired in a test page (found 5. 12. tardisk2tab)
 - [ ] `bpy.app.timers.register(f, first_interval=70)` via `--python-expr`: no call within 3 min; 5 s works; even a repeating 5 s timer stopped before 70 s in that harness (page without mouse moves). Desktop check pending (3b). Odhad: web wm idle wait doesn't wake for timers. Not RAM → later.
 
@@ -5,7 +9,7 @@
 - [ ] floor 0.187–0.239 vs desktop 0.185 (tol 0.03): new H67 build 1 PASS / 2 FAIL (incl. regress), OLD pre-H67 build 2 PASS / 1 FAIL → pre-existing, not H67. Odhad: probe1k sphere probe capture timing (F12 before probe update finished). Not RAM → later.
 
 ## H68 — Armature Edit Mode: joint spheres drawn hollow (outline only) on web; desktop = filled shaded spheres (found by H67 sweep 5. 12.)
-- [ ] `out/win/h67/armature.png` vs `out/win/h67d/armature.png` (h67_points_win INFO line, n40=3753). Not points: armature_sphere_solid (instanced) path. Check PassMain/instanced draw of the solid sphere batch, depth/blend state.
+- [x] 6. 12. fork 443ce156ac1: cause = GPU_PRIM_TRI_FAN drawn as triangle list in WebGPU backend (also spot light cone). Non-indexed fans now indexed {0,i,i+1}. h67_points_win armature n40 3753 → 0, spot_cone 4 (PASS PC + lean sim ipad). iPad not verified.
 
 ## H67 — Lattice Edit Mode: vertices are 1-pixel dots (Lukáš iPad 5. 12. 02:40)
 - [x] 5. 12. 04:00 fork 3840c881e62: point->quad expansion now also for INDIRECT point draws (PassMain: edit-lattice points, point-cloud edit; GPU commands rewritten by copy-gather + tiny compute into DrawIndexed over 4x replicated verts, restart slots = degenerate quads) and single-attribute deinterleaved VBOs (UV editor verts, were 1 px too). Sweep `scripts/h67_points_win.sh` (in regress_all): lattice, bezier, nurbs, surface, curves, GP, particle, weight/vpaint vsel, mesh, UV, pointcloud vs desktop 5.3.0 screenshots: n40 ≤ 60 (pointcloud ≤ 200) — PASS PC Chrome, lean, lean sim ipad. Old build: FAIL lattice n40=90, uv 170, NOT expanded log. Armature joints differ → H68. iPad not verified.
