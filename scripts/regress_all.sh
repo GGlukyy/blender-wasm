@@ -18,6 +18,7 @@ TAILN=20 run h67_points scripts/h67_points_win.sh
 run tardisk2tab scripts/tardisk2tab_win.sh
 run gpfill scripts/gpfill_win.sh
 run eyedrop scripts/eyedrop_win.sh
+run v2_shot scripts/v2_shot_win.sh
 run h70_timer scripts/h70_timer_win.sh
 run blend_open scripts/blend_open_win.sh
 run files scripts/files_win.sh

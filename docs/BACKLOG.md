@@ -1,3 +1,6 @@
+## H73 — screen.screenshot (and asset 'capture screenshot' preview) black on web (found 6. 12. 09:30, `scripts/v2_shot_win.sh`)
+- [x] 6. 12. fork 019fbe3a178: `WM_window_pixels_read` → offscreen GPU read → zeros. Fix (web only, same as H72): redraw + swap, read whole OffscreenCanvas via 2D canvas, rows bottom-up. PASS PC (old build mean 0.000). Remaining black readbacks (not fixed): `ED_view3d_draw_offscreen_imbuf` (viewport render, .blend file thumbnails, camera previews), GP image render (GP Fill works via another path).
+
 ## H72 — colour eyedropper picks black on web (found 6. 12. 08:40, `scripts/eyedrop_win.sh`)
 - [x] 6. 12. fork 6816e87b5fc: `WM_window_pixels_read_sample` → offscreen GPU read → no sync readback (H71) → zeros. Fix (web only): redraw + swap the window, then read the pixel from the pthread's OffscreenCanvas through a 1x1 2D canvas in the same task (canvas texture is dropped when the task yields — reading later gave 0,0,0,0). Test: Material ▸ Base Color, E, click UI theme blue → 0.063/0.168/0.451 (old build 0,0,0). PASS lean Chrome + lean sim ipad. iPad not verified (Safari drawImage of WebGPU OffscreenCanvas = odhad).
 - Also checked (OK on web): GP Fill tool (`scripts/gpfill_win.sh` PASS).
