@@ -1,5 +1,5 @@
-# Ne 6. 12. 05:41– — WEEKEND run: R2 close, H70 close, irradiance atlas lever, H71 found, H72 eyedropper fixed
-Výsledek: 🟡 RAM lever −16 MB GPU in MP (all platforms, viewport only); H72 eyedropper black → fixed; R2 + H70 closed (harness artefacts); new web bug H71 (volume probe bake = no effect, root cause found, not fixed); iPad not verified
+# Ne 6. 12. 05:41– — WEEKEND run: R2 close, H70 close, irradiance atlas lever, H71 found, H72 eyedropper + H73 screenshot fixed
+Výsledek: 🟡 RAM lever −16 MB GPU in MP (all platforms, viewport only); H72 eyedropper black + H73 screenshot black → fixed; R2 + H70 closed (harness artefacts); new web bug H71 (volume probe bake = no effect, root cause found, not fixed); iPad not verified
 
 *Co je nového*
 1. **R2 CLOSED, no leak** after MP→Solid. Old `ram_top CYCLE=1` runs were invalid: `ram_top_win.sh` did not forward `CYCLE` (WSLENV) + Python print without flush. Fixed harness (WSLENV Q:CYCLE:REDRAW:CHROME_ARGS, 0.5 s polling timer). Lean sim iPad tracked tex: Solid 86.5 → MP 163.8 → Solid2 107.5 → MP2 163.8 (no growth per MP entry). Solid2 leftover = pool free list, freed after 8 redraws (`REDRAW=1`: 74 ≈ 77) = upstream. Lever 'force-free pool on engine free' tried 2 placements: no effect, reverted. Finding: each Solid↔MP switch creates a new viewport/DRWViewData.
@@ -13,20 +13,26 @@ Výsledek: 🟡 RAM lever −16 MB GPU in MP (all platforms, viewport only); H72
 4. **H71 NEW (not fixed)**: Irradiance Volume bake on web has no effect (F12 + viewport, release build too). `scripts/v2_irrvol_win.sh` FAIL vs desktop (cube 0.90/0.40/0.33 desktop vs 0.011 web). Root cause: sync GPU readback unavailable (`WGPU_MAP sync readback unsupported (no JSPI)`) → bake reads CPU-side init values → 'no valid object'. Also found `strip_buffer_typename` bug (`capture_info_buf_1_atomic` → unresolved binding; patch `out/h71_strip_atomic_digits.patch`, not shipped — no visible effect alone). Needs blocking readback or async bake → architect + Lukáš. Workaround: bake on desktop, open .blend on web (works).
 
 5. **H72 FIXED (fork 6816e87b5fc = `BLENDER_REF`, web only)**: colour eyedropper (E over a colour field) always picked black (offscreen GPU read, no sync readback). Now: redraw + swap the window, read the pixel from the OffscreenCanvas via a 1×1 2D canvas in the same task. `scripts/eyedrop_win.sh` (in regress_all): UI blue → 0.063/0.168/0.451 PASS lean Chrome, lean sim iPad, PC; old build 0,0,0. Hunt also checked GP Fill tool = OK (`gpfill_win.sh`).
+6. **H73 FIXED (fork 019fbe3a178 = `BLENDER_REF`, web only)**: `screen.screenshot` / asset 'capture screenshot' preview were all black. Same canvas read for the whole window. `scripts/v2_shot_win.sh` (in regress_all) PASS PC + lean sim iPad (old: mean 0.000). Still black (not fixed): viewport render / .blend thumbnails (`ED_view3d_draw_offscreen_imbuf`).
 
 *Důkaz*: `out/win/ramtop_{r2flush,r2redraw,final_lean}.log`, `out/win/irr_*.png`, tours 75/75 lean sim iPad + PC (`out/tour_irr_{leansim,pc}.log`). Lean sim iPad regress pick 20 tests (parity, interactive, undo, sculpt, touch, occl, h67_points, overlay/eevee/wb sweeps, render_features, v2_eevee2, v2_probe, v2_wb2, armature_ops_sweep, saveload_all, memhud_green, restore_auto, editors, seed_verify) **0 FAIL** (`out/regress_sim_irr_pick.log`); shadow_toggle + probe1k PASS; v2_world FAIL = known H59, v2_lights area_sq FAIL = known H58 (both F12, lever is viewport-only). `out/pages` repackaged ~08:30, `pages_win` PASS online+offline Chrome + SIM=1. **Publish = Lukáš.**
 
 H72 builds: tours 75/75 lean sim iPad + PC; lean sim pick (parity, interactive, touch, undo, editors, saveload_all, memhud_green, restore_auto, gpfill, eyedrop, h70_timer, seed_verify 0 translations) 0 FAIL (`out/regress_sim_h72_pick.log`). `out/pages` repackaged 09:20 (H72), `pages_win` PASS online+offline Chrome + SIM=1. **Publish = Lukáš.**
 
-*Pushnuto*: fork `ipad-5.3` 6816e87b5fc = `BLENDER_REF` (f4599116014 irr lever + H72); master. demo/public = H72 lean + PC builds (backups `out/bak_pre_irr/`, `out/bak_irr_publean/`).
+H73 builds: tours 75/75 PC + lean sim iPad, shot/eyedrop PASS both. Lean sim pick (parity, interactive, touch, editors, saveload_all, restore_auto, gpfill) 0 FAIL (`out/regress_sim_h73_pick.log`). `out/pages` repackaged 10:05 (H73), `pages_win` PASS online+offline Chrome + SIM=1. **Publish = Lukáš.**
+
+*Pushnuto*: fork `ipad-5.3` 019fbe3a178 = `BLENDER_REF` (f4599116014 irr lever + 6816e87b5fc H72 + H73); master. demo/public = H73 lean + PC builds (backups `out/bak_pre_irr/`, `out/bak_irr_publean/`).
 
 *Co otestovat na iPadu* (after publish)
 1. Material Preview default cube: looks the same as before; RAM label MP vs yesterday (−16 MB GPU, small).
 2. Optional: open a .blend with baked Irradiance Volume (baked on desktop) in Material Preview → indirect light visible.
 3. Don't try Bake Light Probe Volume on iPad: no effect (H71, known).
 4. Eyedropper: Material ▸ Base Color, tap the pipette (or E) → tap a coloured spot → colour taken (not black). If still black on iPad → Safari can't read the WebGPU canvas (tell me).
+5. Optional: Window ▸ Save Screenshot → saved image shows the UI (not black).
 
-*Co dál*: H71 decision (blocking readback = also other silent readback users); RAM levers left are small (pool GC timing, depth_in_front).
+*Co dál*: H71 decision (blocking readback); viewport render + .blend thumbnails still black (same readback gap, could use canvas trick); RAM levers left are small (pool GC timing, depth_in_front).
+
+*Úklid*: no test/regress procs left running; vite left running; debug patches only in out/*.patch; build-5.3 = LEAN tree.
 
 # Ne 6. 12. 00:40– — WEEKEND night run: H68, RAM items 2–4
 Výsledek: 🟡 H68 fixed (all platforms) + 2 small RAM levers; +180 MB GPU proc explained (Windows shader compiler, not iPad); iPad not verified
