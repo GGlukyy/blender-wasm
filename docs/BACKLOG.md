@@ -3,7 +3,8 @@
 - [ ] fb_dummy transient: verify on iPad telemetry `adapter.transient` (Safari support?) + RAM label MP shadows ON.
 
 ## H70 — a Python timer with a long single `first_interval` (e.g. 70 s) never fired in a test page (found 5. 12. tardisk2tab)
-- [ ] `bpy.app.timers.register(f, first_interval=70)` via `--python-expr`: no call within 3 min; 5 s works; even a repeating 5 s timer stopped before 70 s in that harness (page without mouse moves). Desktop check pending (3b). Odhad: web wm idle wait doesn't wake for timers. Not RAM → later.
+- [x] 6. 12. 07:00 **CLOSED: harness artefact** — Python `print()` without `flush=True` stays buffered, so the console never showed the call. `scripts/h70_timer_win.sh` (no input events, lean sim ipad): one-shot 70 s fires at t=70.0, repeating 5 s fires 14× → PASS.
+- (old) `bpy.app.timers.register(f, first_interval=70)` via `--python-expr`: no call within 3 min; 5 s works; even a repeating 5 s timer stopped before 70 s in that harness (page without mouse moves). Desktop check pending (3b). Odhad: web wm idle wait doesn't wake for timers. Not RAM → later.
 
 ## H69 — v2_probe `sphere` floor flaky in lean sim ipad (found 5. 12. regress_sim_lean_h67)
 - [ ] floor 0.187–0.239 vs desktop 0.185 (tol 0.03): new H67 build 1 PASS / 2 FAIL (incl. regress), OLD pre-H67 build 2 PASS / 1 FAIL → pre-existing, not H67. Odhad: probe1k sphere probe capture timing (F12 before probe update finished). Not RAM → later.
