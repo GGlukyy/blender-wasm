@@ -2618,7 +2618,7 @@ try {
         if (f === "depth16unorm") return 2; if (f === "stencil8") return 1;
         if (/^(rgb10a2|rg11b10|rgb9e5|bgra8|rgba8)/.test(f)) return 4;
         const m = /^(r|rg|rgba)(8|16|32)/.exec(f); return m ? m[1].length * (+m[2] / 8) : 4; };
-      const live = new Map(); let nextId = 1; const cnt = { pipes: 0, cpipes: 0, bindGroups: 0, bgLayouts: 0, samplers: 0, modules: 0, wgslBytes: 0 };
+      const live = new Map(); let nextId = 1; const cnt = { cpipes: 0, bindGroups: 0, bgLayouts: 0, samplers: 0, modules: 0, wgslBytes: 0 };
       const reg = new FinalizationRegistry((id) => live.delete(id));
       const track = (o, rec) => { const id = nextId++; rec.ref = new WeakRef(o); live.set(id, rec); reg.register(o, id); o.__mtid = id; };
       const untrack = (o) => { if (o.__mtid) { live.delete(o.__mtid); o.__mtid = 0; } };
@@ -2638,7 +2638,7 @@ try {
       };
       GPUTexture.prototype.destroy = function () { untrack(this); return td.call(this); };
       GPUBuffer.prototype.destroy = function () { untrack(this); return bd.call(this); };
-      for (const [fn, key] of [["createBindGroup", "bindGroups"], ["createBindGroupLayout", "bgLayouts"], ["createSampler", "samplers"], ["createComputePipeline", "cpipes"]]) {
+      for (const [fn, key] of [["createBindGroup", "bindGroups"], ["createBindGroupLayout", "bgLayouts"], ["createSampler", "samplers"]]) {
         const o = P[fn]; P[fn] = function (d) { cnt[key]++; return o.call(this, d); };
       }
       /* live (not yet garbage-collected) JS wrappers: bind groups and texture views — the soak's renderer growth suspects */
@@ -2647,7 +2647,20 @@ try {
       { const o = P.createBindGroup; P.createBindGroup = function (d) { const r = o.call(this, d); cnt.bgLive++; liveReg.register(r, "bgLive"); return r; }; }
       { const o = GPUTexture.prototype.createView; GPUTexture.prototype.createView = function (d) { const r = o.call(this, d); cnt.viewLive++; liveReg.register(r, "viewLive"); return r; }; }
       const csm = P.createShaderModule;
-      P.createShaderModule = function (d) { cnt.modules++; if (d && typeof d.code === "string") cnt.wgslBytes += d.code.length; return csm.call(this, d); };
+      /* modules by identical WGSL (dupes = same code compiled twice) */
+      const modCode = new Map(); cnt.modDup = 0;
+      P.createShaderModule = function (d) { cnt.modules++; if (d && typeof d.code === "string") { cnt.wgslBytes += d.code.length;
+        const n = (modCode.get(d.code) || 0) + 1; modCode.set(d.code, n); if (n > 1) cnt.modDup++; } return csm.call(this, d); };
+      /* pipelines per label + identical descriptors (module identity + targets + depth + primitive + vertex layout) */
+      const pipeLbl = new Map(), pipeKey = new Map(), modId = new WeakMap(); let nMod = 0; cnt.pipeDup = 0;
+      const mid = (m) => { if (!m) return 0; let i = modId.get(m); if (!i) { i = ++nMod; modId.set(m, i); } return i; };
+      globalThis.__MEMTOP_PIPE__ = (d, compute) => { try {
+        const l = (compute ? "C:" : "") + String((d && d.label) || "?"); pipeLbl.set(l, (pipeLbl.get(l) || 0) + 1);
+        const k = compute ? l + "|" + mid(d.compute && d.compute.module) + "|" + JSON.stringify(d.compute && d.compute.constants || {}) :
+          l + "|" + mid(d.vertex && d.vertex.module) + "|" + mid(d.fragment && d.fragment.module) + "|" + JSON.stringify([d.vertex && d.vertex.constants, d.fragment && d.fragment.constants,
+          d.fragment && d.fragment.targets, d.depthStencil, d.primitive, d.multisample, (d.vertex && d.vertex.buffers || []).map((b) => b && [b.arrayStride, b.stepMode, [...b.attributes]])]);
+        const n = (pipeKey.get(k) || 0) + 1; pipeKey.set(k, n); if (n > 1) cnt.pipeDup++; } catch (_) {} };
+      globalThis.__MEMTOP_PIPES__ = (n = 30) => JSON.stringify([...pipeLbl.entries()].sort((a, b) => b[1] - a[1]).slice(0, n));
       /* The Blender pthread rarely yields to its event loop -> CDP evaluate there times out. Push the report from inside GPU calls instead. */
       let lastPost = 0, ch = null;
       const tick = () => { const t = performance.now(); if (t - lastPost < 3000) return; lastPost = t;
@@ -2662,11 +2675,13 @@ try {
           const g = byLabel.get(key) || { k: r.k, label: r.label, fmt: r.fmt, dim: r.dim, n: 0, bytes: 0 }; g.n++; g.bytes += r.bytes; byLabel.set(key, g); }
         const top = [...byLabel.values()].sort((a, b) => b.bytes - a.bytes).slice(0, n).map((g) => ({ ...g, mb: +(g.bytes / 1048576).toFixed(2) }));
         return JSON.stringify({ tex_mb: +(tot.tex / 1048576).toFixed(1), buf_mb: +(tot.buf / 1048576).toFixed(1), ntex: tot.ntex, nbuf: tot.nbuf,
-          pipes: stats.pipes, ...cnt, wgsl_mb: +(cnt.wgslBytes / 1048576).toFixed(1), specCache: specCache.size, top });
+          pipes: stats.pipes, ...cnt, cpipes: stats.cpipes || 0, wgsl_mb: +(cnt.wgslBytes / 1048576).toFixed(1), specCache: specCache.size,
+          pipeLabels: JSON.parse(globalThis.__MEMTOP_PIPES__(40)), top });
       };
     }
     P.createRenderPipeline = function (d) {
       stats.pipes++;
+      if (globalThis.__MEMTOP_PIPE__) globalThis.__MEMTOP_PIPE__(d, false);
       try {
         if (crumbOn) crumb(d);
         specialize(this, d.vertex); specialize(this, d.fragment);
@@ -2699,6 +2714,8 @@ try {
       }
     };
     P.createComputePipeline = function (d) {
+      stats.cpipes = (stats.cpipes || 0) + 1;
+      if (globalThis.__MEMTOP_PIPE__) globalThis.__MEMTOP_PIPE__(d, true);
       specialize(this, d.compute);
       return origCP.call(this, d);
     };

@@ -1,4 +1,4 @@
-# H67: projde všechny módy, které kreslí body (lattice/curve/surface/curves/GP/particle/mball/armature/weight vsel/UV),
+# H67/H68: projde všechny módy, které kreslí body (lattice/curve/surface/curves/GP/particle/mball/armature/weight vsel/UV),
 # v každém vybere vše a vypíše OPS řádek; s CAPENV WGPU_LOG_POINTS se pak v logu hledá "NOT expanded" / expand=0.
 import bpy, sys, os
 DESK = sys.platform != 'emscripten'  # desktop 5.3.0 (pravidlo 3b): screenshot přes bpy, web: Playwright na řádek 'OPS shot'
@@ -37,6 +37,10 @@ S('nurbs', add_edit(lambda: bpy.ops.curve.primitive_nurbs_path_add()))
 S('surface', add_edit(lambda: bpy.ops.surface.primitive_nurbs_surface_sphere_add()))
 S('mball', add_edit(lambda: bpy.ops.object.metaball_add()))
 S('armature', add_edit(lambda: bpy.ops.object.armature_add(), sel=lambda: bpy.ops.armature.select_all(action='SELECT')))
+def spot_add():
+    # H68: kužel spot světla = GPU_PRIM_TRI_FAN (light_spot_volume), stejně jako klouby armatury (bone_sphere)
+    bpy.ops.object.light_add(type='SPOT', rotation=(0.6, 0.3, 0)); bpy.context.object.data.show_cone = True
+S('spot_cone', add_edit(spot_add, mode='OBJECT'))
 def curves_add():
     bpy.ops.mesh.primitive_uv_sphere_add(); s = bpy.context.object
     bpy.ops.object.curves_empty_hair_add() if hasattr(bpy.ops.object, 'curves_empty_hair_add') else None

@@ -1,5 +1,6 @@
 // RAM P0 (4. 12.): GPU top-20 live textures/buffers + counts (via ?memtop=1 hook in main.js) and OS memory per Chrome process type,
 // at Solid (UI up + secs) and after Material Preview (+secs). Env Q = extra query (default iPad profile), Arg1 = secs (default 30), Arg2 = top N.
+// CYCLE=1: + Solid again (solid2) + MP again (mp2).
 // Output: RAM <stage> {renderer/gpu private+WS MB, wasm heap}  MEMTOP <stage> {...top}  MEMROW <stage> <k> <mb> <n> <fmt> <dim> <label>
 const { chromium } = await import(process.env.PW || "playwright");
 const { execSync } = await import("node:child_process");
@@ -11,9 +12,13 @@ def shade(t):
         if a.type == 'VIEW_3D': a.spaces[0].shading.type = t
     print('RAMTOP_SHADE', t)
     return None
-bpy.app.timers.register(lambda: shade('MATERIAL'), first_interval=${MP_AT}.0)`;
+seq = ${process.env.CYCLE ? "['MATERIAL', 'SOLID', 'MATERIAL']" : "['MATERIAL']"}
+def step():
+    shade(seq.pop(0))
+    return 70.0 if seq else None
+bpy.app.timers.register(step, first_interval=${MP_AT}.0)`;
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME,
-  args: ["--js-flags=--expose-gc", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
+  args: ["--js-flags=--expose-gc", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950", ...(process.env.CHROME_ARGS ? process.env.CHROME_ARGS.split(" ") : [])] });
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
 const cdp = await browser.newBrowserCDPSession();
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
@@ -60,5 +65,12 @@ await snap("solid");
 for (let i = 0; i < 200 && !mpOn; i++) await wait(1000);
 await wait(secs * 1000);
 await snap("mp");
+if (process.env.CYCLE) { /* CYCLE=1: MP -> Solid -> MP (one-time vs per-entry GPU process growth) */
+  const t2 = mpOn; let back = 0; page.on("console", (m) => { if (/RAMTOP_SHADE SOLID/.test(m.text())) back = Date.now(); });
+  for (let i = 0; i < 120 && !back; i++) await wait(1000);
+  await wait(secs * 1000); await snap("solid2");
+  for (let i = 0; i < 120 && mpOn === t2; i++) await wait(1000);
+  await wait(secs * 1000); await snap("mp2");
+}
 console.log("DONE ui_s=" + Math.round((Date.now() - t0) / 1000) + " q=" + (process.env.Q || "ipad"));
 await browser.close();
