@@ -1,3 +1,25 @@
+# Po 7. 12. 19:54– — LONG RUN (Opus block 1, until 8. 12. 12:00): UV H64/H65, readbacks H74, C2b/F3/V3, H71
+Výsledek: 🟡 (in progress) H64+H65 = upstream (closed); **H74 sync canvas GPU readback** → Viewport Render, compositor passes (C2b), Freestyle (F3), VSE scene strip (V3) = desktop; H71 bake refused with hint. Lean verified (Chrome + sim iPad); PC build + full regress pending. iPad not verified.
+
+*Co je nového*
+1. **H65 Smart UV ≠ desktop = UPSTREAM #7** (not ours): official 5.3.0 Windows 86.16 vs **Linux 98.42** vs web 97.1 on exact cylinder; jittered input = identical on all 3. Cause: libc `qsort` tie order in `smart_project_exec`. Linux desktop now available: `~/ref/blender-linux/run.sh x.py`.
+2. **H64 SLIM zero UVs = UPSTREAM #8**: seam on one edge → chart boundary 2 verts → ARAP LDLT NaN → zero UVs; desktop Win+Linux fail the same for 8/32-vert/trifan (12-vert passes by round-off). `v2_uv2` now uses well-conditioned input (Win = Linux = web) → PASS PC + lean sim, in regress_all.
+3. **H74 (fork ebd04ed3ec8)**: `read_color_sync` reads any colour texture synchronously: temp texture → shader writes raw float32 bits as RGB bytes into an rgba8unorm WebGPU OffscreenCanvas → 2D canvas `getImageData` (same task, lossless, strips ≤1024 rows, alpha check → fallback to old async film path). Default ON, kill switch `?env=WGPU_CANVAS_READ_OFF=1`.
+   - View ▸ Viewport Render Image works (old web guard removed): `vpr_cmp_win.sh` 320×180 solid/random+cavity + 1920×1080 = desktop (grid ±0.03, mean ±0.01).
+   - F12 film + passes now synchronous → desktop render pipeline: compositor passes **C2b** (`v2_pass` 8/8), **F3 Freestyle** (journey `lines` 0.83/0.45/0.48 vs desk 0.82/0.44/0.48), **V3 VSE scene strip** (journey `vse2` = desk), GP F12 (`v2_gp`). Web hacks in pipeline/engine/gpencil only when a film capture is pending.
+4. **H71 (fork 8490f9eabc9)**: Bake Light Probe Volume → error "not supported in the web build, bake in desktop Blender…" (`h71_refuse_win.sh`). Canvas-readback bake attempt: bounds/surfels run, but `eevee_surfel_cluster_build` needs image atomics (Tint ICE) and the device is lost → not contained (`out/h71_canvas_bake_try.patch`).
+
+*Důkaz*: lean Chrome pick (render_write, v2_gp, v2_eevee2, v2_pass, vpr_cmp, v2_compo, v2_wb2, render_features) PASS `out/pick_default.log`; lean sim iPad same pick PASS `out/pick_sim.log`; journey compo/comppass/lines/vse2 OK (Chrome + sim); tour lean sim iPad 75/75 (vpr build).
+
+*Pushnuto*: master up to 29ce3ef; fork `ipad-5.3` 8490f9eabc9 = `BLENDER_REF`.
+
+*Co otestovat na iPadu* (after publish)
+1. F12 render (default cube) → image appears (not black). Then Compositor with Normal pass (or any node) → result like desktop. If F12 suddenly black/empty → tell me (Safari canvas readback; kill switch `?env=WGPU_CANVAS_READ_OFF=1`).
+2. View ▸ Viewport Render Image → image of the viewport (not black, no error).
+3. Object ▸ Light Probe ▸ Volume, Bake → red error message "bake in desktop Blender" (expected).
+
+*Co dál*: PC build + full regress_all/regress_sim; H57 (translucent thickness gbuffer), H59, H58.
+
 # Ne 6. 12. 05:41– — WEEKEND run: R2 close, H70 close, irradiance atlas lever, H71 found, H72 eyedropper + H73 screenshot fixed
 Výsledek: 🟡 RAM lever −16 MB GPU in MP (all platforms, viewport only); H72 eyedropper black + H73 screenshot black → fixed; R2 + H70 closed (harness artefacts); new web bug H71 (volume probe bake = no effect, root cause found, not fixed); iPad not verified
 
