@@ -23,6 +23,7 @@ run v2_shotarea scripts/v2_shotarea_win.sh
 run v2_uv2 scripts/v2_uv2_win.sh
 run vpr_cmp scripts/vpr_cmp_win.sh
 run v2_pass scripts/v2_pass_win.sh
+run h71_refuse scripts/h71_refuse_win.sh
 run h70_timer scripts/h70_timer_win.sh
 run blend_open scripts/blend_open_win.sh
 run files scripts/files_win.sh
