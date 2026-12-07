@@ -6,17 +6,25 @@ C = bpy.context
 def uvsig(o):
     uv = o.data.uv_layers.active.data; s = sum(d.uv.x + 2 * d.uv.y for d in uv)
     return (len(uv), round(s, 2) + 0.0)
+# 7. 12. (H64/H65): inputs must be well-conditioned, else official desktops disagree among themselves (UPSTREAM #7, #8):
+# cylinder vertices jittered (no equal-area faces → Smart UV qsort tie order irrelevant), seam = side edge + top cap loop
+# (a single side-edge seam gives a 2-vertex boundary → SLIM degenerate, zero UVs or not depending on FP luck).
 def fresh(kind='cyl'):
     if C.object and C.object.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-    if kind == 'cyl': bpy.ops.mesh.primitive_cylinder_add(vertices=12)
+    if kind == 'cyl':
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12)
+        for i, v in enumerate(C.object.data.vertices):
+            v.co.z += 0.01 * ((i * 7919) % 13 - 6) / 6.0; v.co.x += 0.01 * ((i * 104729) % 11 - 5) / 5.0
     else: bpy.ops.mesh.primitive_grid_add(x_subdivisions=6, y_subdivisions=6)
     o = C.object; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); return o
 def fin(o): bpy.ops.object.mode_set(mode='OBJECT'); return uvsig(o)
 def unwrap(m):
     def f():
         o = fresh(); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
-        for e in o.data.edges: e.select = abs(o.data.vertices[e.vertices[0]].co.x - o.data.vertices[e.vertices[1]].co.x) < 1e-4 and o.data.vertices[e.vertices[0]].co.x > 0.9
+        for e in o.data.edges:
+            a, b = o.data.vertices[e.vertices[0]].co, o.data.vertices[e.vertices[1]].co
+            e.select = (abs(a.y - b.y) < 1e-4 and a.x > 0.9 and b.x > 0.9) or (a.z > 0.9 and b.z > 0.9)
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.mark_seam(clear=False); bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.unwrap(method=m, margin=0.01); return fin(o)
     return f

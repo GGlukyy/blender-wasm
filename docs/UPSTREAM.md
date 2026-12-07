@@ -1,5 +1,6 @@
 # UPSTREAM — candidate bugs of Blender itself (CLAUDE.md 3b). Desktop 5.3.0 (02f0899d78e3, Windows, `-b --factory-startup`).
 Only REPRODUCED get a ready report. Scripts in `scripts/upstream/`.
+Linux desktop 5.3.0 (official tarball, same hash) for cross-OS checks: `~/ref/blender-linux/run.sh script.py` (libSM/libICE extracted locally, no sudo).
 
 | # | candidate | verdict | notes |
 |---|---|---|---|
@@ -9,6 +10,8 @@ Only REPRODUCED get a ready report. Scripts in `scripts/upstream/`.
 | 4 | Info editor line missing property name | not run (needs GUI) | |
 | 5 | Bump + Noise without Texture Coordinate flat | NOT REPRODUCED | 5. 12. `bump_noise_implicit.py` (EEVEE F12, emission = Bump Normal, red = normal.x std): none 0.0017, implicit **0.2847**, explicit 0.2847 → desktop tilts with implicit coords. If web is flat → web bug (BACKLOG kolo 66 note), not upstream. |
 | 6 | python paint `stroke=[...]` ignores radius | not run | LESSONS 4. 12.: seen on desktop too, but python stroke harness is a known weak API → low value |
+| 7 | Smart UV Project result depends on OS (equal-area faces) | **REPRODUCED** (7. 12.) | `smart_uv_ties.py`: exact 12-vert cylinder `smart_project(angle_limit=0.6)` UV sum **Windows 86.16, Linux 98.42** (official 5.3.0 builds, same hash), web 97.1; 16-vert 116.31 / 116.36 / 116.29. Jittered cylinders (no equal areas) = identical on all 3. Cause (odhad, strong): `smart_project_exec` sorts faces by area with libc `qsort` (unstable; MSVC/glibc/musl order ties differently) → different projection normals/islands. Fix idea: `std::stable_sort` (or index tie-break in `smart_uv_project_thickface_area_cmp_fn`). Low user impact (all results valid). Explains H65. |
+| 8 | Unwrap ▸ Minimum Stretch (SLIM) silently gives all-zero UVs | **REPRODUCED** (7. 12.) | `slim_two_vert_boundary.py`: cylinder + seam on ONE side edge (chart boundary = 2 vertices) → Windows AND Linux 5.3.0: 8-vert, 32-vert and tri-fan caps **UV sum 0.0**; 12-vert ngon 86.07 (FP luck; web 0.0). Web debug (H64): `solve_weighted_arap` LDLT returns NaN (solver info Success) → `SlimFailedException` → chart dropped, UVs left zero, no warning. Same seam with ANGLE_BASED/CONFORMAL works. Explains H64. |
 
 
 ## Report #1 (ready to paste, projects.blender.org)
@@ -28,3 +31,30 @@ Only REPRODUCED get a ready report. Scripts in `scripts/upstream/`.
 
 Scripts: `scripts/upstream/editmesh_undo_count.py`, `scripts/upstream/objmode_undo_count.py`.
 - iPad impact (6. 12.): 98k-face mesh, all-vert moves: ~4–5 MB/step, plateau +78 MB at the 16-step cap (`editmesh_undo_stepsize.py`).
+
+## Report #7 (ready to paste)
+**Title:** Smart UV Project gives different results on Windows and Linux (unstable qsort on equal face areas)
+
+**System:** Blender 5.3.0 (02f0899d78e3), Windows 11 and Linux x64 official builds, background mode.
+
+**Description:** On meshes with equal-area faces (any primitive cylinder) Smart UV Project produces a different island layout on Windows vs Linux. `smart_project_exec` (`uvedit_unwrap_ops.cc`) orders faces with libc `qsort` + `smart_uv_project_thickface_area_cmp_fn`; `qsort` is not stable and C libraries order ties differently, so the greedy projection-normal search sees faces in a different order. Meshes without area ties give identical results on both OSes.
+
+**Steps:** `blender -b --factory-startup --python smart_uv_ties.py` → compare `c12_exact` / `c16_exact` lines between Windows and Linux.
+**Expected:** same UVs on every OS (deterministic operator).
+**Actual:** 12-vert cylinder, angle 0.6: UV checksum 86.16 (Windows) vs 98.42 (Linux); jittered variants identical.
+**Suggested fix:** `std::stable_sort` with a face-index tie-break.
+
+Script: `scripts/upstream/smart_uv_ties.py`.
+
+## Report #8 (ready to paste)
+**Title:** UV Unwrap "Minimum Stretch" collapses UVs to (0,0) without warning when a chart's boundary has only 2 vertices
+
+**System:** Blender 5.3.0 (02f0899d78e3), Windows 11 and Linux x64 official builds, background mode.
+
+**Description:** Closed mesh opened by a seam on a single edge (e.g. capped cylinder, seam on one side edge) gives a chart whose boundary loop has 2 vertices. Angle Based / Conformal unwrap it fine. Minimum Stretch (SLIM) fails: the ARAP solve (`slim.cpp` `solve_weighted_arap`, SimplicialLDLT) yields non-finite values, `SlimFailedException` marks the chart failed, and the operator finishes with all UVs at 0 and no report. Whether it fails depends on vertex count (8, 32 fail; 12 succeeds), i.e. on round-off.
+
+**Steps:** `blender -b --factory-startup --python slim_two_vert_boundary.py` → lines `ngon8_seam`, `ngon32_seam`, `fan_seam` print UV sum 0.0.
+**Expected:** a valid unwrap (or at least fall back to the Angle Based result / report "SLIM failed").
+**Actual:** all UVs (0,0), operator reports FINISHED.
+
+Script: `scripts/upstream/slim_two_vert_boundary.py`.
