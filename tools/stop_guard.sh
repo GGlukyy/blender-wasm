@@ -2,7 +2,7 @@
 # Stop hook: during the weekend loop, refuse to stop early while time remains.
 cat > /dev/null
 [[ -z "${WEEKEND_DEADLINE:-}" ]] && exit 0
-left=$(( (WEEKEND_DEADLINE - $(date +%s)) / 60 ))
+left=$(( (${RUN_DEADLINE:-$WEEKEND_DEADLINE} - $(date +%s)) / 60 ))
 (( left < 20 )) && exit 0
 f="${CLAUDE_PROJECT_DIR:-.}/out/.stop_blocks"; mkdir -p "$(dirname "$f")"
 n=$(( $(cat "$f" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$f"

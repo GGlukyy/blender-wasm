@@ -5,6 +5,19 @@ session: read `CLAUDE.md`, `docs/STATUS.md`, `docs/PLAN.md` and `docs/BACKLOG.md
 Lukáš cannot test on the iPad until he is back — verify everything yourself in Windows
 Chrome on the real GPU (`scripts/p2_win.sh`, `scripts/parity_win.sh`).
 
+## LONG RUN (Lukáš 7. 12. 20:00 → 8. 12. 22:00). Model schedule: Opus until 8. 12. 12:00, Sonnet 12:00–17:40, Opus 17:40–22:00. Your prompt says which model you are and when THIS run must end — finish + cleanup + STATUS + push before it.
+Goal of this run: make iPad modeling of small assets reliable. RAM PC-side levers are exhausted (see STATUS 6. 12.); don't invent new RAM work without iPad/Mac data. If Lukáš adds iPad results to STATUS/BACKLOG during the run, they go FIRST.
+**Opus blocks (hard C++/GPU):**
+1. **H65 Smart UV Project ≠ desktop** (core asset workflow). Root cause + fix, `v2_uv2` part PASS.
+2. **H64 Minimum Stretch (SLIM) zero UVs** on ngon-cap cylinder. Fix, `v2_uv2` PASS → regress_all.
+3. **Black readbacks** left: viewport render (View ▸ Viewport Render Image), .blend file thumbnails, camera/asset previews (`ED_view3d_draw_offscreen_imbuf`) — reuse H72/H73 canvas trick or async readback; test vs desktop.
+4. **C2b** EEVEE non-Combined passes zero (compositor Normal/Depth/AO) — fix idea H60 capture slots.
+5. H71 (volume bake): architect decides approach (async bake vs skip); implement only if architect says it's contained (<1 night); else document UI message "bake on desktop".
+6. H57/H58/H59 F12 differences, in that order.
+**Sonnet block (8. 12. 12:00–17:40, routine, no big C++ refactors):** full `regress_sim` lean + PC `regress_pick` on the morning state, fix test flakes (H58/H69), keep `docs/INVENTURA.md` + STATUS tidy, small JS-only fixes from BACKLOG, coverage hunt ONLY for modeling workflows (edit-mode ops, modifiers stack, UV, materials, export glTF/OBJ/FBX round-trip vs desktop). Anything that needs deep C++ → write BACKLOG note for the Opus block.
+**End of loop (before 22:00):** `package_pages.sh` + `pages_win` PASS, STATUS summary of the WHOLE long run at top (what fixed, proof, iPad test list).
+Rules as before: quality cuts iPad-only; never weaken tests; stuck 2× → architect; T6 gestures/X1 still NOT without Lukáš.
+
 ## NOW (Lukáš 6. 12. 00:20, run until 04:00): (1) H68 armature Edit Mode joints hollow (quick, all platforms, test vs desktop, add to regress). (2) RAM: GPU process +180 MB Solid→MP — count/size pipelines + shader modules + bind group layouts in MP (iPad profile), find duplicates/variants never reused, free/dedupe; measure GPU proc priv before/after. (3) fb_dummy_attachment 64 MB (iPad only when shadows ON). (4) depth ×5 owners via labels. Same rules: quality cuts iPad-only, measure every lever, tour 75/75 lean sim ipad, end: regress pick + package_pages + pages_win.
 ## FIRST (Lukáš 5. 12. 02:40, quick): H67 — Lattice Edit Mode vertices 1 px (all point-drawing overlays sweep, general fix in point expansion). Then back to RAM (H66 residual growth, fb_dummy_attachment 64 MB).
 ## RULE (Lukáš 4. 12. 15:00): anything that lowers quality/features (smaller atlases, lower res, fewer probes, disabled effects) = **iPad/lean profile only, PC unchanged**. Pure waste/leak fixes with identical output (e.g. lever A snapshot free) may apply everywhere. Sphere atlas 2048→1024 → iPad only.
