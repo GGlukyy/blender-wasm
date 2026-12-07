@@ -48,15 +48,14 @@ def tick():
                 bpy.ops.render.opengl(write_still=True, view_context=False)
         except Exception as e:
             msg = str(e)
-        # Web: Viewport Render není podporován (BACKLOG) — musí hlásit chybu, ne ticho ukládat prázdný obrázek
-        out('OPS render_write opengl_reports_unsupported', 'PASS' if ('not supported' in msg and not os.path.exists(sc.render.filepath)) else 'FAIL %r' % msg[:100])
-        state['step'] = 8; return 0.1
+        # 7. 12.: Viewport Render works on web (canvas readback in ED_view3d_draw_offscreen_imbuf) → must write real pixels
+        out('OPS render_write opengl_ran', 'PASS' if not msg else 'FAIL %r' % msg[:100])
+        state['step'] = 7; state['waited'] = 0; return 0.5
     if s == 7:
         p = '/tmp/rw_gl.png'
         if not os.path.exists(p) and state['waited'] < 12:
             state['waited'] += 1; return 1.0
-        if os.path.exists(p):   # ZNÁMÁ MEZERA (BACKLOG): 8bit offscreen read vrací nuly; hlásí se jako GAP, při opravě se změní na PASS
-            ok = check(p, 'opengl_write_still', quiet=True); out('OPS render_write opengl_write_still', 'PASS' if ok else 'GAP (prázdný soubor, viz BACKLOG)')
+        if os.path.exists(p): check(p, 'opengl_write_still')
         else: out('OPS render_write opengl FAIL no file')
         state['step'] = 8; return 0.5
     out('OPS_DONE')

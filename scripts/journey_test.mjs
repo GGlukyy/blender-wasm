@@ -623,7 +623,7 @@ const J = {
     for (let i = 0; i < 300; i++) { await wait(1500); r = await cmd("eval:_LN"); if (r && r.done) break; }
     const want = { wb_base: [0.46, 0.46, 0.47], wb_outline: [0.48, 0.46, 0.46], wb_cavity: [0.46, 0.46, 0.47], wb_spec: [0.45, 0.45, 0.45], wb_shadow: [0.34, 0.35, 0.35], wb_xray: [0.37, 0.37, 0.37], wb_flat: [0.77, 0.77, 0.77], wb_matcap: [0.42, 0.42, 0.42], freestyle_off: [0.68, 0.74, 0.79] };
     for (const [k, w] of Object.entries(want)) { const a = r && r[k]; const ok = Array.isArray(a) && a.every((x, i) => Math.abs(x - w[i]) < 0.03); await check(`Render ${k}: web ${JSON.stringify(a)}, desktop ${JSON.stringify(w)}`, () => ok); }
-    await check(`ZNÁMÉ OMEZENÍ (BACKLOG F3): Freestyle na webu se nevykreslí (varování „not supported in the web build“): web ${JSON.stringify(r && r.freestyle)} = bez Freestyle, desktop 5.3.0 [0.82,0.44,0.48]`, () => r && Array.isArray(r.freestyle) && Math.abs(r.freestyle[0] - 0.68) < 0.03 && Math.abs(r.freestyle[2] - 0.79) < 0.03);
+    await check(`Freestyle F12 = desktop 5.3.0 [0.82,0.44,0.48] (F3 fixed 7. 12.: sync canvas film readback): web ${JSON.stringify(r && r.freestyle)}`, () => r && Array.isArray(r.freestyle) && [0.82, 0.44, 0.48].every((v, i) => Math.abs(r.freestyle[i] - v) < 0.03));
     await check(`Line Art objekt: modifikátory ${JSON.stringify(r && r.lineart_mods)}`, () => r && JSON.stringify(r.lineart_mods) === JSON.stringify(["LINEART"]));
   },
   /* Video Sequence Editor bez filmů proti desktopu 5.3.0 (`vse_api.py`): Color/Cross/Text/Wipe pásy + render snímku (střední RGB). */
@@ -646,7 +646,7 @@ const J = {
     const near = (k, a, b) => /_render$/.test(k) ? Array.isArray(a) && a.every((x, i) => Math.abs(x - b[i]) < 0.02) : JSON.stringify(a) === JSON.stringify(b);
     const bad = Object.entries(want).filter(([k, w]) => !r || !near(k, r[k], w)).map(([k, w]) => `${k}: web ${JSON.stringify(r && r[k])} vs ${JSON.stringify(w)}`);
     await check(`${Object.keys(want).length} hodnot VSE2 = desktop 5.3.0; odchylky: ${bad.join("; ") || "žádné"}`, () => bad.length === 0);
-    await check(`ZNÁMÉ OMEZENÍ (BACKLOG V3): scene strip + další pás — web ${JSON.stringify(r && r.scene_effect_render)} = jen scéna (film z GPU přepíše sekvencer), desktop 5.3.0 [0.13,0.14,0.1]`, () => r && Array.isArray(r.scene_effect_render) && Math.abs(r.scene_effect_render[0] - 0.12) < 0.02 && Math.abs(r.scene_effect_render[1] - 0.16) < 0.02);
+    await check(`scene strip + další pás = desktop 5.3.0 [0.13,0.14,0.1] (V3 fixed 7. 12.: sync canvas film readback; old web 0.12/0.16/0.12): web ${JSON.stringify(r && r.scene_effect_render)}`, () => r && Array.isArray(r.scene_effect_render) && [0.13, 0.14, 0.10].every((v, i) => Math.abs(r.scene_effect_render[i] - v) < 0.015));
   },
   /* Mesh/Object data API proti desktopu 5.3.0 (`data_api.py`). */
   dataapi: async ({ check, cmd, wait }) => {
