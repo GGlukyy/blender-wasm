@@ -1,25 +1,30 @@
-# Út 8. 12. 01:21– — LONG RUN Opus block 2 (until 12:00): post-H74 fallout, thumbnails, H59
-Výsledek: 🟡 (in progress) H59 Sky Texture fixed (= desktop); .blend thumbnails back on; GP occluded by meshes in F12 = desktop; 3 regress FAILs from H74/H71 fixed (tests + JS banner). iPad not verified.
+# Út 8. 12. 01:21– — LONG RUN Opus block 2 (until 12:00): H59, H58, thumbnails, post-H74 fallout
+Výsledek: 🟡 H59 Sky Texture + H58 area soft shadows + H69 fixed (= desktop); .blend thumbnails back on (iPad: Solid, autosave none); 3 regress FAILs from H74/H71 fixed. PC regress_all 0 FAIL, lean sim pick 0 FAIL. iPad not verified.
 
 *Co je nového*
-1. **Regress fallout of H74/H71 fixed (JS + tests, no C++)**: F12 write is now synchronous like desktop → a failed write (AVIF, not in web build) raises `RuntimeError` in Python and the old `WGPU_FILM deferred write … ok=0` log is gone. `main.js` banner #write-bad now also matches `Render error (…) cannot save: '…'` (works for UI F12 too). `v2g`, `v2_variants` catch RuntimeError (desktop does the same); `bake_probe` accepts the H71 refuse. PASS PC + lean sim.
-2. **.blend thumbnails ON (fork c9db4708d60)**: forced `USER_FILE_PREVIEW_NONE` removed; saved prefs with NONE → AUTO (they came from our old forcing). Camera thumbnail = desktop (`blend_thumb_win.sh`; note: Blender skips thumbnails for .blend inside the temp dir, test saves to ~). Object asset preview (Mark as Asset) not empty (`asset_prev_win.sh`). Material icon previews stay off on web by design (freeze fix, `?iconprev=1`). Screenshot thumbnails (scene without camera) still skipped.
-3. **H59 FIXED (fork 051f6e592c2)**: HeyPuter's web `safe_color()` clamps to 6.5e4 (RGBA16F film); the world shader used it for probe capture too (RGBA32F cube-map) → Sky Texture sun disc stored as 65000 instead of ~2e6 (measured by canvas-reading the cube faces) → sun extraction lost ~97 %. World shader now NaN-filters with the upstream 1e20 limit (camera path is clamped to 65504 by upstream code). `v2_world` 7/7 = desktop PC + lean sim; v2_eevee2, v2_probe, v2_mat3, eevee_sweep, render_features PASS PC.
-4. **GP occlusion in F12 = desktop** (H60 limitation gone since H74): new `v2_gpocc` (GP behind/in front of sphere, EEVEE + Workbench) PASS PC + lean sim.
-5. iPad Safari telemetry has `texture-formats-tier1` → H57 fix (translucent/glass) applies on iPad. No `texture-formats-tier2` → read_write rgba16f/32f storage stays invalid there (H55 rest).
-6. H58 (area soft shadow weaker): hypothesis = non-atomic depth min in `eevee_surf_shadow` (WGSL has no texture atomics); fix is a big refactor → BACKLOG only.
+1. **Regress fallout of H74/H71 fixed (JS + tests)**: F12 write is now synchronous like desktop → failed write (AVIF, not in web build) raises `RuntimeError` in Python; old `WGPU_FILM deferred write … ok=0` log gone. `main.js` #write-bad banner also matches `Render error (…) cannot save: '…'` (UI F12 too). `v2g`, `v2_variants` catch RuntimeError (= desktop); `bake_probe` accepts the H71 refuse.
+2. **.blend thumbnails ON (fork c9db4708d60)**: forced `USER_FILE_PREVIEW_NONE` removed; saved prefs NONE → AUTO. Camera thumbnail = desktop (`blend_thumb_win.sh`; Blender skips thumbs for .blend in temp dir → test saves to ~). Object asset preview OK (`asset_prev_win.sh`). Material icon previews still off by design (`?iconprev=1`). Screenshot thumbnails (no camera) skipped.
+   - **Found + fixed side effect**: our Python autosave (`main.js`, also fires right after switching to Material Preview) rendered a thumbnail too → +100 MB GPU in iPad MP (`shadow_toggle` FAIL). Autosave now saves without thumbnail (`_as_save`). iPad manual save in MP rendered the thumbnail with a 2nd EEVEE (+80 MB kept) → iPad-only `BLENDER_WEB_THUMB_SOLID` (fork 86fbf994224, `?thumbsolid=0/1`): thumbnail in Solid. `thumb_mp_win.sh`: lean sim save-in-MP +80 → −0.5 MB; PC (desktop behaviour) +9.5.
+3. **H59 FIXED (fork 051f6e592c2)**: HeyPuter's web `safe_color()` clamps to 6.5e4 (RGBA16F film); world shader used it for probe capture (RGBA32F cube-map) → Sky Texture sun disc stored as 65000 instead of ~2e6 (measured by canvas-reading cube faces) → sun extraction lost ~97 %. World shader: NaN filter + upstream 1e20 limit (camera path clamped to 65504 by upstream code). `v2_world` 7/7 = desktop.
+4. **H58 FIXED (fork e8b1e13a255, architect plan)**: shadow depth min is a non-atomic load/compare/store on WebGPU (no texture atomics) → races → area soft shadows lighter + different each F12. F12/light bake now rasterize casters twice (2nd render pass only writes closer depths). Lean sim area_sq floor 0.360 (1 pass, `?env=WGPU_SHADOW_PASSES=1`) → 0.329 = desktop, deterministic 3/3. Also fixes **H69** (v2_probe sphere floor flaky: now 0.186 vs desk 0.185, 3/3). Viewport unchanged (1 pass). F12 cost: shadow raster ×2 (odhad: small).
+5. **GP occluded by meshes in F12 = desktop** (H60 limitation gone since H74): `v2_gpocc`.
+6. Remaining known: **H75** Wireframe shader node = no lines (WebGPU has no barycentrics/geometry shaders; BLOCKED design). `v2_irrvol` FAIL = expected (H71 refuse). iPad telemetry: `texture-formats-tier1` yes (H57 fix applies), tier2 no.
+7. New in regress_all: blend_thumb, asset_prev, thumb_mp, v2_world, v2_lights, v2_mat3, v2_gpocc.
 
-*Důkaz*: tour lean sim iPad 75/75 (thumb build); PC + lean sim PASS: v2g, v2_variants, blend_thumb, asset_prev, v2_world, v2_gpocc; PC: bake_probe, v2_eevee2, v2_probe, v2_mat3, eevee_sweep, render_features. WGSL seed regenerated (283 entries, 8.0 MB, +1.9 MB stale old world variants kept), verify 0 translations PC + iPad. Full PC `regress_all` running (`out/regress_all_0208.out`).
+*Důkaz*: PC `regress_all` (H59 builds, before H58/thumbsolid) **0 FAIL** (`out/regress_all_0208.out`, journey TABULKA all OK; blend_thumb didn't run there — exec bit, fixed + PASS separately). Final builds: tours PC 75/75 + lean sim iPad 75/75 (`out/tour_final_*.log`); lean sim iPad pick 26 tests 0 FAIL (`out/pick_sim_0208.log`: parity, interactive, undo, touch, editors, saveload_all, restore_auto, v2_world, v2_lights, v2_probe, v2_mat3, v2_gpocc, v2g, v2_variants, blend_thumb, asset_prev, eyedrop, v2_shot, vpr_cmp, v2_pass, render_write, h71_refuse, v2_eevee2, v2_gp, sculpt, seed verify 0); parity lean sim 0 ❌; PC: v2_lights, v2_probe, v2_eevee2, render_features, thumb_mp PASS. WGSL seed regenerated (283 entries, 8.0 MB, +1.9 MB stale world variants kept), verify 0 translations PC + iPad. `out/pages` repackaged ~08:00, `pages_win` PASS online+offline Chrome + SIM=1. **Publish = Lukáš.**
 
-*Pushnuto*: master up to ab8c330; fork `ipad-5.3` 051f6e592c2 = `BLENDER_REF`. demo/public = H59 lean + PC builds (backup `out/bak_pre_thumb/`). build-5.3 = LEAN tree.
+*Pushnuto*: master (up to this STATUS); fork `ipad-5.3` 86fbf994224 = `BLENDER_REF` (c9db4708d60 thumbs, 051f6e592c2 H59, e8b1e13a255 H58, 86fbf994224 thumbsolid). demo/public = final lean + PC builds (backups `out/bak_pre_thumb/`, `out/publean_h59_bak/`). build-5.3 = LEAN tree.
 
 *Co otestovat na iPadu* (after publish)
-1. Sky world: World ▸ Color ▸ Sky Texture, F12 or Material Preview with scene world → lit like desktop (before: noticeably darker floor).
-2. Save a .blend (File ▸ Save) with a camera in the scene → in File ▸ Open the file shows a picture thumbnail.
-3. F12 with File Format AVIF → red bar "Obrázek se nepodařilo uložit … AVIF web neumí zapsat" (expected).
-4. Everything from block 1 (F12, Viewport Render, compositor) still works.
+1. World ▸ Color ▸ Sky Texture, F12 (or MP with scene world) → lit like desktop (before: darker floor).
+2. Area light over a cube on a plane, F12 twice → both renders identical, soft shadow as dark as on desktop.
+3. With a camera in the scene: File ▸ Save in Material Preview → saving works, RAM label not jumping; File ▸ Open shows a thumbnail for the file.
+4. F12 with File Format AVIF → red bar "Obrázek se nepodařilo uložit … AVIF" (expected).
+5. Block 1 items (F12, Viewport Render, compositor, eyedropper) still OK.
 
-*Co dál*: full regress results; H58 needs a shadow-atlas atomic design (architect) or stays.
+*Co dál*: Sonnet block: full `regress_sim` lean + PC `regress_pick`, flakes. H75 only with a barycentric design. Seed could be pruned of stale entries (fresh seed, needs care).
+
+*Úklid*: see end of run.
 
 # Po 7. 12. 19:54– — LONG RUN (Opus block 1, until 8. 12. 12:00): UV H64/H65, readbacks H74, C2b/F3/V3, H71
 Výsledek: 🟡 (in progress) H64+H65 = upstream (closed); **H74 sync canvas GPU readback** → Viewport Render, compositor passes (C2b), Freestyle (F3), VSE scene strip (V3) = desktop; H71 bake refused with hint. Lean verified (Chrome + sim iPad); PC build + full regress pending. iPad not verified.
