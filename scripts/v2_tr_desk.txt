@@ -1,0 +1,13 @@
+OPS v2tr '' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS v2tr '' ShaderNodeBsdfDiffuse [0.84, 0.84, 0.84, 1.54, 0.37]
+OPS v2tr '' ShaderNodeSubsurfaceScattering [0.84, 0.84, 0.84, 1.54, 0.37]
+OPS v2tr 'back' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS v2tr 'back' ShaderNodeBsdfDiffuse [0.04, 0.04, 0.04, 1.0, 0.04]
+OPS v2tr 'back' ShaderNodeSubsurfaceScattering [0.04, 0.04, 0.04, 1.0, 0.04]
+OPS v2tr 'nolight' ShaderNodeBsdfTranslucent [0.03, 0.03, 0.03, 1.0, 0.03]
+OPS v2tr 'nolight' ShaderNodeBsdfDiffuse [0.04, 0.04, 0.04, 1.0, 0.04]
+OPS v2tr 'nolight' ShaderNodeSubsurfaceScattering [0.04, 0.04, 0.04, 1.0, 0.04]
+OPS v2tr 'noshadow' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS v2tr 'noshadow' ShaderNodeBsdfDiffuse [0.84, 0.84, 0.84, 1.54, 0.37]
+OPS v2tr 'noshadow' ShaderNodeSubsurfaceScattering [0.84, 0.84, 0.84, 1.54, 0.37]
+OPS_DONE
