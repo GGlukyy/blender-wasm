@@ -134,6 +134,7 @@ run v2_im scripts/v2_im_win.sh # 8. 12.: image scale/colorspace/alpha/save-load 
 run v2_an scripts/v2_an_win.sh # 8. 12.: fcurve interpolation/easing/handles/extrapolation/modifiers + quaternion/euler keys = desktop + NLA strips
 run v2_rc scripts/v2_rc_win.sh # 8. 12.: ray_cast, w2c camera view, bmesh volume/area, loop tris, normals, BVH from object, parent matrices = desktop (q_bbox/q_closest split out: H76)
 run v2_shn scripts/v2_shn_win.sh # 8. 12.: ~50 shader nodes (default+perturbed) → Emission, EEVEE F12 8x8 = desktop
+run v2_t4 scripts/v2_t4_win.sh # 8. 12.: H75 Translucent BSDF ortho-along-normal (persp/tilt/sun/area) = desktop
 run v2_edit3 scripts/v2_edit3_win.sh # edit-mode operátory mimo journey
 run v2_ops4 scripts/v2_ops4_win.sh # armature/pose/curve/fcurve/meta/text
 run v2_wb2 scripts/v2_wb2_win.sh # F12 Workbench volby = desktop

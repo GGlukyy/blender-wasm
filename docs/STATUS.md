@@ -1,3 +1,22 @@
+# LONG RUN SUMMARY (Po 7. 12. 19:54 → Út 8. 12. 22:00) — end of loop
+Výsledek: 🟡 many web≠desktop bugs fixed on PC (Chrome + lean sim iPad); **iPad not verified** for anything in this run. Publish = Lukáš.
+*Opraveno (fork `ipad-5.3`, BLENDER_REF now 70d267fa465)*:
+- H74 sync canvas GPU readback → Viewport Render Image, compositor non-Combined passes (C2b), Freestyle (F3), VSE scene strip (V3) = desktop.
+- H59 Sky Texture sun (probe capture clamp 6.5e4), H58 area soft shadows (2-pass shadow depth), H69 = desktop.
+- .blend thumbnails ON (iPad: Solid thumb, autosave without thumb), object asset previews OK.
+- H71 volume probe bake → refused with "bake on desktop" hint.
+- **H75 Translucent BSDF unlit** (found by Sonnet coverage hunt): root cause = ortho view exactly along surface normal → `from_incident_vector` cos=-1 → NaN on WebGPU. Fix fork 70d267fa465 (`abs(cos)` → from_up_axis). Proof: `scripts/v2_t4_win.sh` lean Chrome 0.03 → 0.28 = desktop (`v2_t4_desk.txt`), v2_t2/v2_t3 PASS (18:13 run).
+- Closed as upstream/not ours: H64+H65 UV, Q1 QuadriFlow (OS-dependent), compositor dilate typo (UPSTREAM #9), H76 subsurf dimensions (web more accurate, won't fix).
+- ~40 new desktop-parity tests (modeling ops, curves, objects, IO round-trip, bmesh, GN 212 nodes, modifiers, constraints, compositor, shader nodes, images, anim) in regress_all.
+*Důkaz*: morning PC regress_all 1 flake (fixed), lean regress_sim full 0 real FAIL (`out/regress_sim_lean_1208.log`), PC pick 20 0 FAIL (`out/pick_pc_1208.log`). After H75: only v2_t2/t3/t4 targeted (lean); **no full regress after H75**.
+*Co nefunguje / pozor*:
+- H75 fix deployed both builds (PC `blender-pc` deployed 21:48 from `out/pubcyc` 18:21). `v2_t4` PASS PC Chrome + lean sim iPad (21:48), now in regress_all. v2_sh2/tr/t2/t3 still not in regress_all (re-run them PC first).
+- Wireframe shader node = no lines (WebGPU, blocked design).
+- `out/pages` repackaged 21:50 (both builds with H75), `pages_win` PASS online+offline Chrome + SIM=1 (`out/pages_win_0812b.log`).
+*Co otestovat na iPadu* (published build): (1) Material Preview: View ▸ Viewport Render Image → not black. (2) Save .blend → thumbnail in File ▸ Open. (3) World Sky Texture in MP/F12 → sun visible. (4) Area light F12 → soft shadow. (5) Translucent BSDF plane + light, top ortho view (Numpad 7) → lit, not dark. (6) 10 min modeling in MP → no crash (RAM label).
+*Co dál*: full regress_all + regress_sim on H75 builds (not run after H75); v2_sh2/tr/t2/t3 into regress_all.
+*Pushnuto*: master (cee4d98 H75 BLENDER_REF + this STATUS); fork `ipad-5.3` → 70d267fa465.
+
 # Út 8. 12. 17:30–17:40 — short Sonnet run (block end)
 Výsledek: ✅ no change; tree clean, nothing running.
 *Co jsem udělal*: read WEEKEND/STATUS; 10 min left before Opus block 17:40 → no new work started (H75 Translucent BSDF is in BACKLOG for Opus).
