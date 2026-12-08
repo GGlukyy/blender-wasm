@@ -1,3 +1,26 @@
+# Út 8. 12. 01:21– — LONG RUN Opus block 2 (until 12:00): post-H74 fallout, thumbnails, H59
+Výsledek: 🟡 (in progress) H59 Sky Texture fixed (= desktop); .blend thumbnails back on; GP occluded by meshes in F12 = desktop; 3 regress FAILs from H74/H71 fixed (tests + JS banner). iPad not verified.
+
+*Co je nového*
+1. **Regress fallout of H74/H71 fixed (JS + tests, no C++)**: F12 write is now synchronous like desktop → a failed write (AVIF, not in web build) raises `RuntimeError` in Python and the old `WGPU_FILM deferred write … ok=0` log is gone. `main.js` banner #write-bad now also matches `Render error (…) cannot save: '…'` (works for UI F12 too). `v2g`, `v2_variants` catch RuntimeError (desktop does the same); `bake_probe` accepts the H71 refuse. PASS PC + lean sim.
+2. **.blend thumbnails ON (fork c9db4708d60)**: forced `USER_FILE_PREVIEW_NONE` removed; saved prefs with NONE → AUTO (they came from our old forcing). Camera thumbnail = desktop (`blend_thumb_win.sh`; note: Blender skips thumbnails for .blend inside the temp dir, test saves to ~). Object asset preview (Mark as Asset) not empty (`asset_prev_win.sh`). Material icon previews stay off on web by design (freeze fix, `?iconprev=1`). Screenshot thumbnails (scene without camera) still skipped.
+3. **H59 FIXED (fork 051f6e592c2)**: HeyPuter's web `safe_color()` clamps to 6.5e4 (RGBA16F film); the world shader used it for probe capture too (RGBA32F cube-map) → Sky Texture sun disc stored as 65000 instead of ~2e6 (measured by canvas-reading the cube faces) → sun extraction lost ~97 %. World shader now NaN-filters with the upstream 1e20 limit (camera path is clamped to 65504 by upstream code). `v2_world` 7/7 = desktop PC + lean sim; v2_eevee2, v2_probe, v2_mat3, eevee_sweep, render_features PASS PC.
+4. **GP occlusion in F12 = desktop** (H60 limitation gone since H74): new `v2_gpocc` (GP behind/in front of sphere, EEVEE + Workbench) PASS PC + lean sim.
+5. iPad Safari telemetry has `texture-formats-tier1` → H57 fix (translucent/glass) applies on iPad. No `texture-formats-tier2` → read_write rgba16f/32f storage stays invalid there (H55 rest).
+6. H58 (area soft shadow weaker): hypothesis = non-atomic depth min in `eevee_surf_shadow` (WGSL has no texture atomics); fix is a big refactor → BACKLOG only.
+
+*Důkaz*: tour lean sim iPad 75/75 (thumb build); PC + lean sim PASS: v2g, v2_variants, blend_thumb, asset_prev, v2_world, v2_gpocc; PC: bake_probe, v2_eevee2, v2_probe, v2_mat3, eevee_sweep, render_features. WGSL seed regenerated (283 entries, 8.0 MB, +1.9 MB stale old world variants kept), verify 0 translations PC + iPad. Full PC `regress_all` running (`out/regress_all_0208.out`).
+
+*Pushnuto*: master up to ab8c330; fork `ipad-5.3` 051f6e592c2 = `BLENDER_REF`. demo/public = H59 lean + PC builds (backup `out/bak_pre_thumb/`). build-5.3 = LEAN tree.
+
+*Co otestovat na iPadu* (after publish)
+1. Sky world: World ▸ Color ▸ Sky Texture, F12 or Material Preview with scene world → lit like desktop (before: noticeably darker floor).
+2. Save a .blend (File ▸ Save) with a camera in the scene → in File ▸ Open the file shows a picture thumbnail.
+3. F12 with File Format AVIF → red bar "Obrázek se nepodařilo uložit … AVIF web neumí zapsat" (expected).
+4. Everything from block 1 (F12, Viewport Render, compositor) still works.
+
+*Co dál*: full regress results; H58 needs a shadow-atlas atomic design (architect) or stays.
+
 # Po 7. 12. 19:54– — LONG RUN (Opus block 1, until 8. 12. 12:00): UV H64/H65, readbacks H74, C2b/F3/V3, H71
 Výsledek: 🟡 (in progress) H64+H65 = upstream (closed); **H74 sync canvas GPU readback** → Viewport Render, compositor passes (C2b), Freestyle (F3), VSE scene strip (V3) = desktop; H71 bake refused with hint. Lean verified (Chrome + sim iPad); PC build + full regress pending. iPad not verified.
 
