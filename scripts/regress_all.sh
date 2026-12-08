@@ -122,6 +122,7 @@ run v2_probe scripts/v2_probe_win.sh # H56: F12 light probes (planar, sphere) = 
 run v2_world scripts/v2_world_win.sh # H59: Sky Texture sun lighting = desktop (world safe_color_hdr)
 run v2_lights scripts/v2_lights_win.sh # H58: area soft shadows = desktop (2 shadow raster passes in F12)
 run v2_mat3 scripts/v2_mat3_win.sh # H57: refraction/thickness = desktop (tier1 RG16Float gbuffer normal)
+run v2_nodes2 scripts/v2_nodes2_win.sh # 23 shader nodes F12 = desktop (H57 translucent fixed; Wireframe = known H75)
 run v2_cycles2 scripts/v2_cycles2_win.sh # F12 Cycles CPU = desktop (jen PC)
 run v2_cam scripts/v2_cam_win.sh # F12 EEVEE typy kamer (ortho, shift, panorama) = desktop
 run v2_inst scripts/v2_inst_win.sh # F12 EEVEE instancing (GN, kolekce, vertex, částice) = desktop
