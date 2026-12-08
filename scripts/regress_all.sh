@@ -26,6 +26,7 @@ run v2_pass scripts/v2_pass_win.sh
 run h71_refuse scripts/h71_refuse_win.sh
 run blend_thumb scripts/blend_thumb_win.sh # H74c: .blend thumbnail (camera) = desktop
 run asset_prev scripts/asset_prev_win.sh # H74c: object asset preview not empty
+run thumb_mp scripts/thumb_mp_win.sh # H74c: save in iPad MP adds no GPU memory (thumbnail Solid, autosave without thumbnail)
 run h70_timer scripts/h70_timer_win.sh
 run blend_open scripts/blend_open_win.sh
 run files scripts/files_win.sh
@@ -116,6 +117,7 @@ run v2_ops4 scripts/v2_ops4_win.sh # armature/pose/curve/fcurve/meta/text
 run v2_wb2 scripts/v2_wb2_win.sh # F12 Workbench volby = desktop
 run v2_probe scripts/v2_probe_win.sh # H56: F12 light probes (planar, sphere) = desktop
 run v2_world scripts/v2_world_win.sh # H59: Sky Texture sun lighting = desktop (world safe_color_hdr)
+run v2_lights scripts/v2_lights_win.sh # H58: area soft shadows = desktop (2 shadow raster passes in F12)
 run v2_mat3 scripts/v2_mat3_win.sh # H57: refraction/thickness = desktop (tier1 RG16Float gbuffer normal)
 run v2_cycles2 scripts/v2_cycles2_win.sh # F12 Cycles CPU = desktop (jen PC)
 run v2_cam scripts/v2_cam_win.sh # F12 EEVEE typy kamer (ortho, shift, panorama) = desktop
