@@ -120,6 +120,7 @@ run v2_con scripts/v2_con_win.sh # 8. 12.: object/bone constraints (19) = deskto
 run v2_ops5 scripts/v2_ops5_win.sh # 8. 12.: subdivide_edgering, vert_connect_nonplanar, rotate_normal, freestyle mark, drivers = desktop
 run v2_ops6 scripts/v2_ops6_win.sh # 8. 12.: normals tools, dissolve, extrude indiv/manifold, planar, relax, symmetry_snap, UV weld/pin/align = desktop
 run v2_ops7 scripts/v2_ops7_win.sh # 8. 12.: curve edit ops (subdivide/extrude/split/separate/smooth/tilt/decimate/dissolve/make_segment/convert) = desktop
+run v2_ops8 scripts/v2_ops8_win.sh # 8. 12.: object ops join/separate/origin/apply/parent/dup/links/modifiers/vgroups/shapekeys/slots/datatransfer = desktop
 run v2_edit3 scripts/v2_edit3_win.sh # edit-mode operátory mimo journey
 run v2_ops4 scripts/v2_ops4_win.sh # armature/pose/curve/fcurve/meta/text
 run v2_wb2 scripts/v2_wb2_win.sh # F12 Workbench volby = desktop
