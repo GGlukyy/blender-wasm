@@ -1,0 +1,10 @@
+OPS v2t4 'point0' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS v2t4 'point0_thk0.5' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS v2t4 'point0_cube' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS v2t4 'point0_sh' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS v2t4 'sun_cube_sh' ShaderNodeBsdfTranslucent [0.23, 0.23, 0.23, 1.0, 0.23]
+OPS v2t4 'area' ShaderNodeBsdfTranslucent [0.82, 0.82, 0.82, 1.45, 0.37]
+OPS v2t4 'point0_persp' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS v2t4 'point0_tilt' ShaderNodeBsdfTranslucent [0.32, 0.32, 0.32, 1.0, 0.21]
+OPS v2t4 'point0_back_sh' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS_DONE
