@@ -74,6 +74,21 @@ for k in ('OVERHANG', 'THICKNESS', 'DISTORT', 'SHARP'):
 S('retopology', R(lambda: (base_edit('NONE')(), setattr(ov(), 'show_retopology', True))))
 S('normals', R(lambda: (base_edit('ALL')(), setattr(ov(), 'show_face_normals', True), setattr(ov(), 'show_vertex_normals', True), setattr(ov(), 'normals_length', 0.2))))
 S('xray_edit', R(lambda: (base_edit('HALF')(), setattr(sh(), 'show_xray', True))))
+def mods(kind):
+    def f():
+        clear(); bpy.ops.mesh.primitive_cube_add(); o = bpy.context.object
+        if kind == 'subsurf_cage':
+            m = o.modifiers.new('S', 'SUBSURF'); m.levels = 2; m.show_on_cage = True; m.show_in_editmode = True
+        elif kind == 'mirror':
+            o.location.x = 1.5; bpy.ops.object.transform_apply(location=True); m = o.modifiers.new('M', 'MIRROR'); m.use_clip = True
+        elif kind == 'bevel_harden':
+            m = o.modifiers.new('B', 'BEVEL'); m.width = 0.2; m.segments = 3; m.harden_normals = True
+            o.modifiers.new('W', 'WEIGHTED_NORMAL'); bpy.ops.object.shade_smooth()
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); frame()
+    return f
+S('mod_subsurf_cage', R(mods('subsurf_cage')))
+S('mod_mirror', R(mods('mirror')))
+S('mod_bevel_harden', R(mods('bevel_harden')))
 def obj(fn=None):
     def f():
         clear(); bpy.ops.mesh.primitive_monkey_add(); bpy.ops.object.shade_smooth()

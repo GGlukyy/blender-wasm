@@ -21,7 +21,7 @@ fi
 cp "$W"/out/ovld/*.png "$ROOT/out/win/ovld/" 2>/dev/null
 FAIL=0
 grep -a -q "OPS_DONE" "$R" || { echo "FAIL ovl web run did not finish"; FAIL=1; }
-for m in edit_vert_half edit_face_half edit_edge_all edit_marks face_orient_edit statvis_overhang statvis_thickness statvis_distort statvis_sharp retopology normals xray_edit obj_outline obj_cavity obj_shadow obj_matcap obj_flat obj_random obj_xray obj_wireframe_ovl obj_face_orient obj_backface wireframe_shading; do
+for m in mod_subsurf_cage mod_mirror mod_bevel_harden edit_vert_half edit_face_half edit_edge_all edit_marks face_orient_edit statvis_overhang statvis_thickness statvis_distort statvis_sharp retopology normals xray_edit obj_outline obj_cavity obj_shadow obj_matcap obj_flat obj_random obj_xray obj_wireframe_ovl obj_face_orient obj_backface wireframe_shading; do
   [ -f "$W/out/ovld/$m.png" ] && [ -f "$W/out/ovl/$m.png" ] || { echo "FAIL ovl $m missing screenshot"; FAIL=1; continue; }
   D=$(cd "$W" && cmd.exe /c "$CH&& node imgdiff.mjs out/ovl/$m.png out/ovld/$m.png 50 60 1145 765" 2>&1 | tr -d '\r' | grep -a "^IMGDIFF")
   N=$(echo "$D" | sed -n 's/.*n40=\([0-9]*\).*/\1/p')
