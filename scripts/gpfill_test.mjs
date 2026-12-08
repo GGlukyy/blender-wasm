@@ -17,6 +17,7 @@ def setup():
             w = bpy.context.window_manager.windows[0]
             with bpy.context.temp_override(window=w, area=a, region=[x for x in a.regions if x.type == 'WINDOW'][0]):
                 bpy.ops.object.mode_set(mode='PAINT_GREASE_PENCIL')
+                bpy.ops.wm.tool_set_by_id(name='builtin_brush.Fill')  # 8. 12.: was a toolbar click at fixed pixels (flaky)
     print('GPF_READY strokes=%d tool=%s' % (len(d.strokes), bpy.context.workspace.tools.from_space_view3d_mode('PAINT_GREASE_PENCIL').idname), flush=True)
 def count():
     d = bpy.context.object.data.layers[0].frames[0].drawing
@@ -43,7 +44,7 @@ await page.getByRole("button", { name: /Launch Blender/ }).click();
 for (let i = 0; i < 300; i++) { if ((await page.evaluate(() => window.__BGUI__ || {})).window) break; await wait(1000); }
 await wait(3000); await page.keyboard.press("Escape"); await page.mouse.click(700, 830);
 for (let i = 0; i < 60 && !ready; i++) await wait(1000);
-await page.mouse.click(28, 246); await wait(1500); /* toolbar: Fill (bucket) */
+await wait(1500); /* Fill tool set in setup() via tool_set_by_id */
 await wait(1500);
 /* viewport centre ~ (575, 410) in 1400x850 layout; square spans +-1 of 6 BU view -> click the centre */
 await page.mouse.move(575, 410); await wait(500); await page.mouse.click(575, 410); await wait(4000);
