@@ -14,6 +14,7 @@ Výsledek: 🟡 17 new desktop-parity tests (all PASS PC + lean sim, in regress_
 *Coverage hunt 15*: `v2_mdp` 30 mesh modifiers (default + perturbed floats/ints, vgroup + empty object) on smooth monkey: eval counts/pos sums = desktop, PASS PC + lean sim, in regress_all. Skipped (need setup/sim): physics, particles, nodes, multires, armature/lattice/curve/hook/deform targets, UV project, warp, data transfer, normal edit.
 *Coverage hunt 16*: `v2_shn` ~50 shader nodes (previously unreferenced + math/mix/tex/ramp; default + perturbed) → Emission on plane, EEVEE F12 8x8 EXR stats = desktop, PASS PC + lean sim (~45 s), in regress_all.
 *Coverage hunt 17 — REAL WEB BUG*: `v2_sh2` (EEVEE BSDF nodes default+perturbed, F12 8x8) → **H75: Translucent BSDF gets no light on web** (desktop 0.28, web 0.03 = world only; Win=Linux desktop). Not in regress_all (would FAIL); details + suspects in BACKLOG H75 for the Opus block. Also SSS perturbed −5 %. iPad not checked (same shader path, odhad).
+*Coverage hunt 18*: `v2_im` image ops (scale up/down, colorspace, alpha mode, save_render+reload PNG8/16, BMP, TGA, TGA raw, JPG, EXR32/16, HDR, TIFF16, WEBP; pack/unpack, generated grids, copy, reload) = desktop, PASS PC + lean sim, in regress_all.
 *Pushnuto*: master. *Úklid*: no test processes left.
 
 # Út 8. 12. 12:17–15:50 — Sonnet block: full regress_sim lean + PC pick on morning state
