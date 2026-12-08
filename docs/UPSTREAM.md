@@ -59,3 +59,16 @@ Script: `scripts/upstream/smart_uv_ties.py`.
 **Actual:** all UVs (0,0), operator reports FINISHED.
 
 Script: `scripts/upstream/slim_two_vert_boundary.py`.
+
+## Report #9 (ready to paste)
+**Title:** Compositor GPU: morphological distance dilate/erode loop uses `end.y` instead of `end.x` (Keying "Postprocess Dilate Size" differs from CPU at image edge)
+
+**System:** Blender 5.3.0 (02f0899d78e3), Windows 11 and Linux x64 official builds, background mode.
+
+**Description:** `compositor_morphological_distance.glsl` computes the window bounds `start`/`end` per axis, but the inner x loop reads `for (int x = start.x; x < end.y; x++)`. For pixels where `end.x != end.y` (image borders) the GPU result misses neighbours; the CPU implementation gives a different (correct) result.
+
+**Steps:** `blender -b --factory-startup --python compositor_dilate_gpu_end_y.py` (Keying, Postprocess Dilate Size 1, 16x16 gradient, `compositor_device` CPU vs GPU).
+**Expected:** identical output on CPU and GPU.
+**Actual:** pixel (4, 15) alpha CPU 1.0, GPU 0.0 (printed list `DILATE differing pixels`).
+
+Script: `scripts/upstream/compositor_dilate_gpu_end_y.py`. Reproduced on Windows and Linux. (Web build matches CPU result: v2_cm2 baseline uses `DESKCPU=1`.)
