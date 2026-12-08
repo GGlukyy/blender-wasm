@@ -15,6 +15,7 @@ run sculpt scripts/sculpt_win.sh
 run touch scripts/touch_win.sh
 run occl scripts/p2_occl_check.sh
 TAILN=20 run h67_points scripts/h67_points_win.sh
+run ovl_desk scripts/ovl_desk_win.sh # 8. 12.: 23 modeling overlays + Solid options (edit select, statvis, retopology, normals, xray, cavity, shadow, matcap…) = desktop
 run tardisk2tab scripts/tardisk2tab_win.sh
 run gpfill scripts/gpfill_win.sh
 run eyedrop scripts/eyedrop_win.sh
