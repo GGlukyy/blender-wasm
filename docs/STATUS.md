@@ -3,6 +3,7 @@ Výsledek: ✅ no new bug. `v2_ops6` (28 modeling ops: normals tools set/average
 *Upstream note*: `uv.stitch` in `-b` crashes desktop 5.3.0 too (no UV editor context; Linux official) → not ours, left out. `mesh.rip`/`loopcut_slide` need 3D-view context in bg → not covered.
 *Coverage hunt 5*: `v2_ops7` 19 curve edit ops (subdivide, extrude, split, separate, smooth/radius/tilt, switch dir, cyclic, handle type, decimate, dissolve, delete, make_segment, select_*, shade, normals, NURBS weight, convert, bevel eval) = desktop, PASS PC + lean sim, in regress_all. (`curve.spin` poll fails in bg on both.)
 *Coverage hunt 6*: `v2_ops8` 27 object ops (join, separate selected/material/loose, origin_set, transform_apply, parent set/clear/no-inverse, duplicate/make_single_user, make_links_data, modifier move/copy/remove/convert, vgroup copy/invert, material slots, shape keys, data_transfer, text convert, collection instance, align, clears, shade, subdivision_set, voxel_remesh) = desktop, PASS PC + lean sim, in regress_all.
+*Coverage hunt 7*: `v2_io2` rich asset (image texture, vertex colors, vgroup+armature, shape key, 2 mats) OBJ/FBX/glTF(+opts)/PLY export→reimport = desktop, PASS PC + lean sim, in regress_all. Platform noise (not port): glTF re-import vertex count differs desktop Linux 252 / Windows 249 / web 261 and OBJ byte size ±3 → test buckets glb vertex count to 240–270 and drops OBJ size; all else exact.
 *Pushnuto*: master. *Úklid*: no test processes left.
 
 # Út 8. 12. 12:17–15:50 — Sonnet block: full regress_sim lean + PC pick on morning state
