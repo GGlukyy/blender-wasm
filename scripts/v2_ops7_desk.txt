@@ -1,0 +1,23 @@
+OPS v2ops7 c_sub [['BEZIER', 4, False, 0.333, 4.0, 0.0]]
+OPS v2ops7 c_ext [['NURBS', 6, False, 12.0, 6.0, 0.0]]
+OPS v2ops7 c_spin ERR RuntimeError Operator bpy.ops.curve.spin.poll() failed, context is incorr
+OPS v2ops7 c_split [['BEZIER', 4, False, 0.333, 4.0, 0.0], ['BEZIER', 1, False, -0.037, 1.0, 0.0]]
+OPS v2ops7 c_sep [2, ['BEZIER', 3, False, 1.333, 3.0, 0.0]]
+OPS v2ops7 c_smooth [['BEZIER', 5, False, 5.445, 5.0, 0.0]]
+OPS v2ops7 c_rad [['BEZIER', 2, False, 0.0, 5.0, 0.0]]
+OPS v2ops7 c_tilt [['BEZIER', 2, False, 0.0, 2.0, 1.0], ['BEZIER', 2, False, 0.0, 2.0, 0.0]]
+OPS v2ops7 c_switch [['BEZIER', 2, False, 0.0, 2.0, 0.0]]
+OPS v2ops7 c_cyc [['BEZIER', 2, True, 0.0, 2.0, 0.0]]
+OPS v2ops7 c_handle [['VECTOR', 'VECTOR'], ['VECTOR', 'VECTOR'], ['BEZIER', 2, False, 0.0, 2.0, 0.0]]
+OPS v2ops7 c_dec [['BEZIER', 5, False, 0.508, 5.0, 0.0]]
+OPS v2ops7 c_dis [['BEZIER', 4, False, 0.281, 4.0, 0.0]]
+OPS v2ops7 c_del [['BEZIER', 4, False, 0.664, 4.0, 0.0]]
+OPS v2ops7 c_seg [['BEZIER', 4, False, 12.0, 4.0, 0.0]]
+Error: Curve(s) have no active point
+OPS v2ops7 c_sel ERR RuntimeError Error: Curve(s) have no active point
+OPS v2ops7 c_shade [True, False]
+OPS v2ops7 c_normals [['NURBS', 4, False, 4.0, 4.0, 0.0]]
+OPS v2ops7 c_nurbsw [1.0, 1.0, 1.0, 1.0]
+OPS v2ops7 c_conv [13, 12]
+OPS v2ops7 c_geo [98, 84]
+OPS_DONE
