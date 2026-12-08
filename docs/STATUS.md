@@ -4,6 +4,7 @@ Výsledek: ✅ 0 real FAIL (lean sim), PC pick 20 tests 0 FAIL. No Blender/JS ch
 *Důkaz*: PC Chrome pick (`out/pick_pc_1208.log`): parity, interactive, undo, touch, editors, saveload_all, v2_world, v2_lights, v2_probe, v2_io, v2_modops, v2_edit3, v2_uv2, mp_desk, ovl_desk, paint_desk, eyedrop, v2_shot, blend_thumb, gpfill PASS. No flakes seen (gpfill PASS, H58/H69 tests PASS).
 *Coverage hunt*: new `v2_vw` (Vertex Weight Edit/Mix(7 modes)/Proximity(object+geometry)+Mask) = desktop 5.3.0, PASS PC + lean sim ipad, in regress_all. No new bug.
 *Coverage hunt 2*: `v2_con` 19 constraints (Copy*, Limit*, Transform, tracks, Stretch, Maintain, Clamp To, Follow Path, Floor, Pivot, Shrinkwrap, Child Of, Spline IK) world matrices = desktop, PASS PC + lean sim. (Action constraint skipped: 5.x layered action has no `fcurves`.)
+*Coverage hunt 3*: `v2_ops5` (bridge+select_more, subdivide_edgering, vert_connect_nonplanar, rotate_normal, mark_freestyle_edge, drivers scripted/avg/sum/transform var) = desktop, PASS PC + lean sim. No new bug in coverage hunt (v2_vw, v2_con, v2_ops5 all = desktop).
 *Co nefunguje*: nothing new. T7 (fixed-pixel menu clicks audit) not needed now: all 20 tests pass PC + lean sim; stays in BACKLOG as low prio.
 *Co otestovat na iPadu*: nothing new (see 8. 12. 01:21 block).
 *Co dál*: Opus block 17:40.
