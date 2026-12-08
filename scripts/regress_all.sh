@@ -115,6 +115,8 @@ run v2_edit3 scripts/v2_edit3_win.sh # edit-mode operátory mimo journey
 run v2_ops4 scripts/v2_ops4_win.sh # armature/pose/curve/fcurve/meta/text
 run v2_wb2 scripts/v2_wb2_win.sh # F12 Workbench volby = desktop
 run v2_probe scripts/v2_probe_win.sh # H56: F12 light probes (planar, sphere) = desktop
+run v2_world scripts/v2_world_win.sh # H59: Sky Texture sun lighting = desktop (world safe_color_hdr)
+run v2_mat3 scripts/v2_mat3_win.sh # H57: refraction/thickness = desktop (tier1 RG16Float gbuffer normal)
 run v2_cycles2 scripts/v2_cycles2_win.sh # F12 Cycles CPU = desktop (jen PC)
 run v2_cam scripts/v2_cam_win.sh # F12 EEVEE typy kamer (ortho, shift, panorama) = desktop
 run v2_inst scripts/v2_inst_win.sh # F12 EEVEE instancing (GN, kolekce, vertex, částice) = desktop
@@ -127,6 +129,7 @@ run v2_save scripts/v2_save_win.sh # F10: .blend uložit ve variantách → otev
 run v2_link scripts/v2_link_win.sh # F11: Append/Link/Override/Reload/Make Local = desktop
 RUN_TIMEOUT=1200 run k1 scripts/k1_win.sh # K1: inventory + 276 GN nodes smoke = desktop 5.3.0 (docs/INVENTURA.md)
 run v2_gp scripts/v2_gp_win.sh # H60: F12 Grease Pencil = desktop
+run v2_gpocc scripts/v2_gpocc_win.sh # H60 follow-up: meshes occlude GP in F12 = desktop (since H74)
 run v2_compo scripts/v2_compo_win.sh # K1: F12 compositor uzly vč. Device=CPU = desktop
 run v2_bake2 scripts/v2_bake2_win.sh # Cycles bake Selected to Active normal/emit, AO, roughness = desktop (jen PC)
 run v2_bind scripts/v2_bind_win.sh # Surface/Mesh/Laplacian Deform bind, Data Transfer, Shrinkwrap, Corrective Smooth = desktop
