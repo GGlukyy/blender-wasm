@@ -2131,11 +2131,18 @@ def _file_menu_restore(self, ctx):
 try: bpy.types.TOPBAR_MT_file.append(_file_menu_restore)
 except Exception as e: print('RESTORE menu ERR', e)
 bpy.app.timers.register(_offer_restore, first_interval=5.0, persistent=True)
+def _as_save():
+    # H74c: .blend thumbnails are on again, but autosave must not render one (desktop autosave has none; ours also runs
+    # right after switching to Material Preview, the most fragile moment on iPad) -> save without preview.
+    pf = bpy.context.preferences.filepaths; old = pf.file_preview_type
+    pf.file_preview_type = 'NONE'
+    try: bpy.ops.wm.save_as_mainfile(filepath=_AS, copy=True, compress=True)
+    finally: pf.file_preview_type = old
 def _autosave():
     try:
         if bpy.data.is_dirty and bpy.context.window_manager.windows:
             t = time.time()
-            bpy.ops.wm.save_as_mainfile(filepath=_AS, copy=True, compress=True)
+            _as_save()
             dt = time.time() - t
             _as['wait'] = max(_AS_EVERY, dt * 20); _as['last'] = time.time()
             print('AUTOSAVE', os.path.getsize(_AS), round(dt, 2))
@@ -2149,7 +2156,7 @@ def _autosave_now(reason):
     try:
         if bpy.data.is_dirty and time.time() - _as['last'] > 3.0:
             t = time.time()
-            bpy.ops.wm.save_as_mainfile(filepath=_AS, copy=True, compress=True)
+            _as_save()
             _as['last'] = time.time()
             print('AUTOSAVE', reason, os.path.getsize(_AS), round(_as['last'] - t, 2), flush=True)
     except Exception as e: print('AUTOSAVE ERR', reason, e)
@@ -2196,7 +2203,7 @@ def _upd_tick():
         os.remove('/tmp/upd_req.txt')
         st = 'clean'
         if bpy.data.is_dirty:
-            bpy.ops.wm.save_as_mainfile(filepath=_AS, copy=True, compress=True); _as['last'] = time.time(); st = 'saved'
+            _as_save(); _as['last'] = time.time(); st = 'saved'
             print('AUTOSAVE update', os.path.getsize(_AS), flush=True)
         with open('/tmp/upd_state.txt', 'w') as f: f.write(st)
         print('O1D state', st, flush=True)
@@ -2382,7 +2389,9 @@ window.Module = {
         if (_q.get("bgpurge") === "0") ENV.WGPU_BG_PURGE = "0"; /* B3: A/B, bind groupy zničených textur zůstanou v cache */
         const _bp = _q.get("bp"); if (_bp === "1" || (_bp !== "0" && (_q.get("ipad") === "1" || _isIpadUA))) ENV.WGPU_BP = "1";
         /* R1 (RAM 4. 12.): EEVEE sphere probe atlas 1024² instead of 2048² on iPad (Probes + lookdev world copy −64 MB in MP); ?probe1k=0/1 */
-        const _p1 = _q.get("probe1k"); if (_p1 === "1" || (_p1 !== "0" && (_q.get("ipad") === "1" || _isIpadUA))) ENV.BLENDER_WEB_PROBE_1K = "1"; }
+        const _p1 = _q.get("probe1k"); if (_p1 === "1" || (_p1 !== "0" && (_q.get("ipad") === "1" || _isIpadUA))) ENV.BLENDER_WEB_PROBE_1K = "1";
+        /* H74c (8. 12.): .blend thumbnail on save in Solid on iPad (in Material Preview it would start a 2nd EEVEE, ~+100 MB GPU while saving); ?thumbsolid=0/1 */
+        const _ts = _q.get("thumbsolid"); if (_ts === "1" || (_ts !== "0" && (_q.get("ipad") === "1" || _isIpadUA))) ENV.BLENDER_WEB_THUMB_SOLID = "1"; }
       telEvent("flags", { bp: ENV.WGPU_BP || "0", mp_lite: MP_LITE, pool: POOL_N, ipad_ua: _isIpadUA }); /* D1: co se na zařízení opravdu zapnulo */
       if (new URLSearchParams(location.search).get("perf") === "1" && new URLSearchParams(location.search).get("reglog") === "1") ENV.WGPU_REGIONLOG = "1";
       if (new URLSearchParams(location.search).get("passlog") === "1") ENV.WGPU_PASSLOG = "1";
