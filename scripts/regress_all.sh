@@ -124,6 +124,7 @@ run v2_ops8 scripts/v2_ops8_win.sh # 8. 12.: object ops join/separate/origin/app
 run v2_io2 scripts/v2_io2_win.sh # 8. 12.: rich asset (image tex, vcol, armature, shape key) OBJ/FBX/glTF/PLY round trip = desktop
 run v2_bmo scripts/v2_bmo_win.sh # 8. 12.: 37 bmesh.ops kernels (bevel/inset/solidify/poke/tri/bisect/hull/spin/mirror/wireframe/...) = desktop
 run v2_gns scripts/v2_gns_win.sh # 8. 12.: 212 Geometry Nodes node types default-wired on a grid (evaluated geometry) = desktop
+run v2_gn2 scripts/v2_gn2_win.sh # 8. 12.: same GN sweep with perturbed inputs = desktop
 run v2_edit3 scripts/v2_edit3_win.sh # edit-mode operátory mimo journey
 run v2_ops4 scripts/v2_ops4_win.sh # armature/pose/curve/fcurve/meta/text
 run v2_wb2 scripts/v2_wb2_win.sh # F12 Workbench volby = desktop
