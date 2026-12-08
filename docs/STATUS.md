@@ -1,3 +1,9 @@
+# Út 8. 12. 17:30–17:40 — short Sonnet run (block end)
+Výsledek: ✅ no change; tree clean, nothing running.
+*Co jsem udělal*: read WEEKEND/STATUS; 10 min left before Opus block 17:40 → no new work started (H75 Translucent BSDF is in BACKLOG for Opus).
+*Úklid*: no regress/test processes (pgrep empty).
+*Pushnuto*: STATUS note only.
+
 # Út 8. 12. 16:24–17:20 — Sonnet block, coverage hunts 4–17 (modeling ops, curves, objects, io, bmesh, GN, mathutils, GP/mesh modifiers, compositor, shader nodes)
 Výsledek: 🟡 17 new desktop-parity tests (all PASS PC + lean sim, in regress_all except sh2/tr/t2/t3). 1 REAL web bug: **H75 Translucent BSDF (sphere thickness) unlit** (BACKLOG, Opus block). 1 upstream bug: UPSTREAM #9 (compositor GPU dilate end.y). Not run this block: full regress_all/regress_sim after adding tests (each new test passed alone). First test: `v2_ops6` (28 modeling ops: normals tools set/average/smooth/point/split/merge/sharp-by-angle, shade smooth/flat, dissolve verts/faces/mode, delete_loose, extrude indiv/region/manifold, flatten, circularize, face_make_planar, space/relax loops, select_by_pole_count, interior faces, symmetry_snap, select_mirror, reorder, split, UV remove_doubles/pin+align/weld/select_split) = desktop 5.3.0, PASS PC Chrome + lean sim ipad, in regress_all.
 *Upstream note*: `uv.stitch` in `-b` crashes desktop 5.3.0 too (no UV editor context; Linux official) → not ours, left out. `mesh.rip`/`loopcut_slide` need 3D-view context in bg → not covered.
