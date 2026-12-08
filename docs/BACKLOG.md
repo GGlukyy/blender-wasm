@@ -1,5 +1,5 @@
 ## T7 — fixed-pixel menu clicks in tests (8. 12. 11:50, Sonnet block)
-- [x] 8. 12. Sonnet coverage hunt: v2_ops6/7/8 (mesh normals/dissolve/extrude/UV, curve edit, object ops) = desktop, no new bug. Not coverable in -b: mesh.rip, loopcut_slide, uv.stitch (crashes desktop too), curve.spin (poll). Next idea: sculpt/paint ops, GN node sweep (INVENTURA (4)).
+- [x] 8. 12. Sonnet coverage hunt: v2_ops6/7/8 (mesh normals/dissolve/extrude/UV, curve edit, object ops) = desktop, no new bug. Not coverable in -b: mesh.rip, loopcut_slide, uv.stitch (crashes desktop too), curve.spin (poll). v2_bmo (bmesh.ops), v2_io2, v2_gns (GN default-wire sweep) added too. Next idea: GN nodes with non-default inputs, sculpt/paint ops, grid/zone GN families.
 - [ ] 20 `scripts/*_test.mjs` use `page.mouse.click(x, y)`. Menu rows differ lean vs PC (lean: no USD/Alembic/Cycles rows) → `export_ui` hit FBX instead of glTF. Audit only those that click menu items (not viewport/canvas): replace with accelerator key or `bpy.ops`/`tool_set_by_id` via eval; run each PC + lean sim. Never weaken asserts.
 
 ## H74 — synchronous GPU readback through a canvas (7. 12. 20:15–21:00, fork ebd04ed3ec8)
