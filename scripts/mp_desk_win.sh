@@ -2,6 +2,7 @@
 # Modeling overlays + Solid shading options = desktop 5.3.0 (8. 12., pravidlo 3b). Web (Q, default PC build) and desktop run
 # scripts/mp_desk_test.py, screenshot per step, imgdiff of the 3D view: n40 (pixels differing > 40) <= MP_LIM (100) per step.
 # Output: out/win/mp_desk_result.txt, out/win/mp/*.png (web), out/win/mpd/*.png (desktop; MP_DESK=1 regenerates).
+case "$Q $SIM_Q" in *ipad=1*) echo "SKIP mp_desk: iPad MP lite differs from desktop on purpose (PC only)"; exit 0;; esac
 export Q WSLENV="Q${WSLENV:+:$WSLENV}"  # "&" v Q by cmd.exe rozdělilo
 U=${WINUSER:-$(ls /mnt/c/Users | grep -v -i -E 'public|default|all users|desktop.ini' | head -1)}
 W=/mnt/c/Users/$U/p2win; ROOT=$(cd "$(dirname "$0")/.." && pwd)

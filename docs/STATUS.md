@@ -1,3 +1,13 @@
+# Út 8. 12. 12:17–15:50 — Sonnet block: full regress_sim lean + PC pick on morning state
+Výsledek: ✅ 0 real FAIL (lean sim), PC pick 20 tests 0 FAIL. No Blender/JS change; one test fix.
+*Co jsem udělal*: full `regress_sim.sh "cycles=0&webkit_sim=1&ipad=1" lean_1208` (159 tests + journey, `out/regress_sim_lean_1208.log`): only FAIL = `mp_desk` (compares MP with desktop; iPad MP lite differs on purpose, test is PC only, was newly added to regress_all). `mp_desk_win.sh` now prints SKIP when Q/SIM_Q has `ipad=1` (verified). Journey TABULKA all OK (cyclesf12 OK/skip), fuzz/ui_fuzz/fuzz_obj PASS, seed_verify 0 translations.
+*Důkaz*: PC Chrome pick (`out/pick_pc_1208.log`): parity, interactive, undo, touch, editors, saveload_all, v2_world, v2_lights, v2_probe, v2_io, v2_modops, v2_edit3, v2_uv2, mp_desk, ovl_desk, paint_desk, eyedrop, v2_shot, blend_thumb, gpfill PASS. No flakes seen (gpfill PASS, H58/H69 tests PASS).
+*Co nefunguje*: nothing new. T7 (fixed-pixel menu clicks audit) not needed now: all 20 tests pass PC + lean sim; stays in BACKLOG as low prio.
+*Co otestovat na iPadu*: nothing new (see 8. 12. 01:21 block).
+*Co dál*: Opus block 17:40.
+*Pushnuto*: master. Fork/BLENDER_REF unchanged (86fbf994224).
+*Úklid*: no regress/test processes left (checked); vite left running.
+
 # Út 8. 12. 11:42–12:00 — short Opus run (end of Opus block 2)
 Výsledek: ✅ test fix only (no Blender/JS change)
 *Co jsem udělal*: `export_ui` (File ▸ Export ▸ glTF via real UI, not in regress) FAILed lean sim: fixed-pixel submenu click hit FBX (lean has no USD/Alembic rows → glTF row lower). Test now hovers submenu + presses menu accelerator `l` (gLTF). Added to `regress_all.sh` (runs in regress_sim too).
