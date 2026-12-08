@@ -4,7 +4,7 @@ Výsledek: ✅ test fix only (no Blender/JS change)
 *Důkaz*: `export_ui_win.sh` PASS PC Chrome + `Q=cycles=0&webkit_sim=1&ipad=1` (GLB 1936 B, 0 errors).
 *Pushnuto*: master (this commit). Fork/BLENDER_REF unchanged (86fbf994224).
 *Co otestovat na iPadu*: nothing new (see block below).
-*Co dál*: Sonnet block per WEEKEND.md (regress_sim lean + PC regress_pick, flakes, modeling coverage). Other fixed-pixel menu clicks in tests may break the same way PC vs lean → prefer accelerators/`tool_set_by_id`.
+*Co dál*: Sonnet block per WEEKEND.md (regress_sim lean + PC regress_pick, flakes, modeling coverage). BACKLOG T7: audit 20 tests with fixed-pixel clicks (menu rows differ PC vs lean) → accelerators/`tool_set_by_id`.
 *Úklid*: no test/regress/build processes left (checked).
 
 # Út 8. 12. 01:21– — LONG RUN Opus block 2 (until 12:00): H59, H58, thumbnails, post-H74 fallout
