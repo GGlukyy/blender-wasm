@@ -7,6 +7,7 @@ Výsledek: ✅ no new bug. `v2_ops6` (28 modeling ops: normals tools set/average
 *Coverage hunt 8*: `v2_bmo` 37 bmesh.ops kernels (bevel, inset, solidify, poke, triangulate, beautify, bisect, convex_hull, dissolve_limit, subdivide, spin, smooth, mirror, symmetrize, wireframe, grid_fill, bridge, planar, ...) = desktop, PASS PC + lean sim, in regress_all.
 *Coverage hunt 9*: `v2_gns` 212 Geometry Nodes node types (all except zones/grids/import/gizmo/bake families) default-wired after a grid: evaluated geometry signature = desktop, PASS PC + lean sim, in regress_all (INVENTURA (4) part: default-wire smoke only; functional per-node values still partial).
 *Coverage hunt 10*: `v2_gn2` same 212 GN nodes with perturbed inputs (float .7, int 3, vec, bool flipped) = desktop, PASS PC + lean sim, in regress_all. Still no bug.
+*Coverage hunt 11*: `v2_mu` mathutils kernels (noise x10, kdtree, bvh ray/nearest/overlap, geometry.*, Matrix/Quaternion/Euler/Vector/Color, interpolate, math fns) = desktop, PASS PC + lean sim, in regress_all. Desktop-itself nondeterministic (dropped): `noise.noise_vector` (varies per run), BVH face index on ties.
 *Pushnuto*: master. *Úklid*: no test processes left.
 
 # Út 8. 12. 12:17–15:50 — Sonnet block: full regress_sim lean + PC pick on morning state
