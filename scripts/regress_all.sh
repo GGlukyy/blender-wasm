@@ -17,6 +17,7 @@ run occl scripts/p2_occl_check.sh
 TAILN=20 run h67_points scripts/h67_points_win.sh
 run ovl_desk scripts/ovl_desk_win.sh # 8. 12.: 23 modeling overlays + Solid options (edit select, statvis, retopology, normals, xray, cavity, shadow, matcap…) = desktop
 run mp_desk scripts/mp_desk_win.sh # 8. 12.: Material Preview (default, red, metal, glass, emission, noise, scene world) + Rendered viewport = desktop (PC only)
+run paint_desk scripts/paint_desk_win.sh # 8. 12.: weight/vertex paint, sculpt mask, texture paint, UV editor + stretch display = desktop
 run tardisk2tab scripts/tardisk2tab_win.sh
 run gpfill scripts/gpfill_win.sh
 run eyedrop scripts/eyedrop_win.sh
