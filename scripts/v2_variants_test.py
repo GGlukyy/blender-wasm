@@ -47,7 +47,10 @@ else:
         if st['go']:
             try: setup(vid, fmt, opts)
             except Exception as e: out('OPS v2v', vid, 'ERR', str(e)[:60]); st['i'] += 1; return 0.2
-            out('OPS v2v start', vid); bpy.ops.render.render(write_still=True); st['go'] = False; st['w'] = 0; return 1.0
+            out('OPS v2v start', vid)
+            try: bpy.ops.render.render(write_still=True)
+            except RuntimeError as e: out('OPS v2v', vid, 'RENDERERR', str(e)[:80])  # H74: sync write fails like desktop (AVIF not in web build)
+            st['go'] = False; st['w'] = 0; return 1.0
         if not [p for p in glob.glob('%s/%s*' % (D, vid)) if os.path.getsize(p) > 50] and st['w'] < 20:
             st['w'] += 1; return 1.0
         report(i, vid); st['i'] += 1; st['go'] = True; return 0.2

@@ -953,8 +953,9 @@ const scan = (t) => {
       console.log("WEB_OPEN_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
-  /* V2g: odložený zápis F12/animace selhal (např. AVIF: web nemá libheif) — Blender to na webu nikde neukáže. */
-  { const m = /WGPU_FILM deferred write (\S+) ok=0/.exec(t);
+  /* V2g: zápis F12/animace selhal (např. AVIF: web nemá libheif). Odložený zápis (async film) to v UI neukáže;
+     synchronní (H74) hlásí Blender jako desktop, ale jen "No such file or directory" → lišta s důvodem v obou případech. */
+  { const m = /WGPU_FILM deferred write (\S+) ok=0/.exec(t) || /Render error \(.*\) cannot save: '([^']+)'/.exec(t);
     if (m && !document.getElementById("write-bad")) {
       const n = document.createElement("div"); n.id = "write-bad";
       n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";

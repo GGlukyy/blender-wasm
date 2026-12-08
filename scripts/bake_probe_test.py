@@ -9,6 +9,10 @@ def fresh():
 def case(name, fn):
     try:
         r = fn(); out('OPS bake_probe %s PASS %s' % (name, r if r is not None else ''))
+    except RuntimeError as e:
+        if name.startswith('lightprobe_cache_bake') and 'not supported in the web build' in str(e):
+            out('OPS bake_probe %s PASS REFUSED (H71 by design, h71_refuse_win.sh)' % name); return
+        out('OPS bake_probe %s FAIL %s' % (name, (type(e).__name__ + ': ' + str(e))[:200]))
     except Exception as e:
         out('OPS bake_probe %s FAIL %s' % (name, (type(e).__name__ + ': ' + str(e))[:200]))
 def lightprobe_bake():
