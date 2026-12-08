@@ -37,4 +37,4 @@ CMake: `out/k1_cmake_diff.txt` (blender_release.cmake vs `build-5.3/CMakeCache.t
 ## (4) Smoke coverage (existence ≠ function)
 Already = desktop: shader nodes (`node_sweep`, `v2_nodes2`, `v2_nodesc`), modifiers (`journey`, `v2_mod3`, `heavymods`), constraints/rig (`v2_rig2`),
 image formats (`v2_fmt*`), 3D formats export→import (9), Ocean/FFT, Fluid (PC), GN simulation bake.
-TODO: every Geometry Node in a minimal tree → vertex/attribute count = desktop (`k1_gn` test); compositor nodes F12 smoke incl. Device=CPU.
+Done: every Geometry Node in a minimal tree = desktop (`k1_gn.py`, 276 nodes, `k1_win.sh` in regress_all). Compositor: `v2_compo` 11 variants incl. Device=CPU. 8. 12.: viewport display vs desktop added: `ovl_desk` (23 overlays/Solid options), `mp_desk` (MP + Rendered), `paint_desk` (paint/sculpt/UV).
