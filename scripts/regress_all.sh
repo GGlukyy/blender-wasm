@@ -131,7 +131,7 @@ run v2_cmp scripts/v2_cmp_win.sh # 8. 12.: ~50 compositor nodes (default+perturb
 run v2_cm2 scripts/v2_cm2_win.sh # 8. 12.: Defocus/Bokeh/Glare/Convolve/Kuwahara/Keying/Levels/Inpaint compositor nodes = desktop (CPU compositor baseline, see UPSTREAM #9)
 run v2_mdp scripts/v2_mdp_win.sh # 8. 12.: ~30 mesh modifiers default+perturbed on monkey = desktop
 run v2_im scripts/v2_im_win.sh # 8. 12.: image scale/colorspace/alpha/save-load PNG8/16 BMP TGA JPG EXR HDR TIFF WEBP, pack, generated = desktop
-run v2_an scripts/v2_an_win.sh # 8. 12.: fcurve interpolation/easing/handles/extrapolation/modifiers + quaternion/euler keys = desktop (NLA case errors identically: slot API)
+run v2_an scripts/v2_an_win.sh # 8. 12.: fcurve interpolation/easing/handles/extrapolation/modifiers + quaternion/euler keys = desktop + NLA strips
 run v2_shn scripts/v2_shn_win.sh # 8. 12.: ~50 shader nodes (default+perturbed) → Emission, EEVEE F12 8x8 = desktop
 run v2_edit3 scripts/v2_edit3_win.sh # edit-mode operátory mimo journey
 run v2_ops4 scripts/v2_ops4_win.sh # armature/pose/curve/fcurve/meta/text

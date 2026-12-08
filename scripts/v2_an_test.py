@@ -65,8 +65,8 @@ def a_mods():
         except Exception as e: r.append([t, 'ERR', str(e)[:40]])
     return r
 def a_nla():
-    o, f = mkf('LINEAR'); act = o.animation_data.action; slot = act.slots[0]; o.animation_data.action = None; o.animation_data.action_slot = None if False else o.animation_data.action_slot; tr = o.animation_data.nla_tracks.new(); s1 = tr.strips.new('s1', 1, act); s1.action_slot = slot; s1.blend_type = 'ADD'; s1.influence = 0.6; s1.use_animated_influence = False
-    tr2 = o.animation_data.nla_tracks.new(); s2 = tr2.strips.new('s2', 5, act); s2.action_slot = slot; s2.scale = 2.0; s2.repeat = 2.0; s2.blend_type = 'COMBINE'
+    o, f = mkf('LINEAR'); act = o.animation_data.action; slot = act.slots[0]; o.animation_data.action = None; tr = o.animation_data.nla_tracks.new(); s1 = tr.strips.new('s1', 1, act); s1.blend_type = 'ADD'; s1.influence = 0.6; s1.use_animated_influence = False
+    tr2 = o.animation_data.nla_tracks.new(); s2 = tr2.strips.new('s2', 5, act); s2.scale = 2.0; s2.repeat = 2.0; s2.blend_type = 'COMBINE'
     r = []
     for fr in (1, 3, 5, 8, 12, 20):
         sc.frame_set(fr); bpy.context.view_layer.update(); r.append(round(o.location.x, 4) + 0.0)
