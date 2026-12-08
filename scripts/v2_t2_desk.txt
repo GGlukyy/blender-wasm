@@ -1,0 +1,4 @@
+OPS v2t2 'slab' ShaderNodeBsdfTranslucent [0.03, 0.03, 0.03, 1.0, 0.03]
+OPS v2t2 'sphere' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS v2t2 'shadowthick' ShaderNodeBsdfTranslucent [0.28, 0.28, 0.28, 1.0, 0.17]
+OPS_DONE
