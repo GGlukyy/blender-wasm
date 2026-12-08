@@ -51,6 +51,7 @@ def scene(m=None, shading='MATERIAL', world=False):
 def noise_mat():
     m = mat('N'); nt = m.node_tree; n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 4
     nt.links.new(n.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color']); return m
+S('warmup', scene())  # first MP compiles shaders; screenshot not compared
 S('mp_default', scene())
 S('mp_red', scene(lambda: mat('R', **{'Base Color': (0.8, 0.1, 0.05, 1), 'Roughness': 0.4})))
 S('mp_metal', scene(lambda: mat('M', **{'Metallic': 1.0, 'Roughness': 0.2})))
@@ -79,5 +80,5 @@ def tick():
         fn(); out('OPS step', name); state['shot'] = name
     except Exception as e:
         out('OPS step ERR', name, type(e).__name__, str(e)[:120])
-    return 6.0
+    return 10.0  # MP shader compile + TAA convergence (sim: glass once caught mid-compile at 6 s)
 bpy.app.timers.register(tick, first_interval=1.5)
