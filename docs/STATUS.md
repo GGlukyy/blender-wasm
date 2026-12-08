@@ -1,3 +1,8 @@
+# Út 8. 12. 16:24–17:00 — Sonnet block, coverage hunt 4
+Výsledek: ✅ no new bug. `v2_ops6` (28 modeling ops: normals tools set/average/smooth/point/split/merge/sharp-by-angle, shade smooth/flat, dissolve verts/faces/mode, delete_loose, extrude indiv/region/manifold, flatten, circularize, face_make_planar, space/relax loops, select_by_pole_count, interior faces, symmetry_snap, select_mirror, reorder, split, UV remove_doubles/pin+align/weld/select_split) = desktop 5.3.0, PASS PC Chrome + lean sim ipad, in regress_all.
+*Upstream note*: `uv.stitch` in `-b` crashes desktop 5.3.0 too (no UV editor context; Linux official) → not ours, left out. `mesh.rip`/`loopcut_slide` need 3D-view context in bg → not covered.
+*Pushnuto*: master. *Úklid*: no test processes left.
+
 # Út 8. 12. 12:17–15:50 — Sonnet block: full regress_sim lean + PC pick on morning state
 Výsledek: ✅ 0 real FAIL (lean sim), PC pick 20 tests 0 FAIL. No Blender/JS change; one test fix.
 *Co jsem udělal*: full `regress_sim.sh "cycles=0&webkit_sim=1&ipad=1" lean_1208` (159 tests + journey, `out/regress_sim_lean_1208.log`): only FAIL = `mp_desk` (compares MP with desktop; iPad MP lite differs on purpose, test is PC only, was newly added to regress_all). `mp_desk_win.sh` now prints SKIP when Q/SIM_Q has `ipad=1` (verified). Journey TABULKA all OK (cyclesf12 OK/skip), fuzz/ui_fuzz/fuzz_obj PASS, seed_verify 0 translations.

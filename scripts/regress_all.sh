@@ -118,6 +118,7 @@ run v2_mod3 scripts/v2_mod3_win.sh # modifikátory mimo journey
 run v2_vw scripts/v2_vw_win.sh # 8. 12.: Vertex Weight Edit/Mix/Proximity modifiers = desktop
 run v2_con scripts/v2_con_win.sh # 8. 12.: object/bone constraints (19) = desktop
 run v2_ops5 scripts/v2_ops5_win.sh # 8. 12.: subdivide_edgering, vert_connect_nonplanar, rotate_normal, freestyle mark, drivers = desktop
+run v2_ops6 scripts/v2_ops6_win.sh # 8. 12.: normals tools, dissolve, extrude indiv/manifold, planar, relax, symmetry_snap, UV weld/pin/align = desktop
 run v2_edit3 scripts/v2_edit3_win.sh # edit-mode operátory mimo journey
 run v2_ops4 scripts/v2_ops4_win.sh # armature/pose/curve/fcurve/meta/text
 run v2_wb2 scripts/v2_wb2_win.sh # F12 Workbench volby = desktop
