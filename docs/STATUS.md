@@ -8,6 +8,7 @@ Výsledek: ✅ no new bug. `v2_ops6` (28 modeling ops: normals tools set/average
 *Coverage hunt 9*: `v2_gns` 212 Geometry Nodes node types (all except zones/grids/import/gizmo/bake families) default-wired after a grid: evaluated geometry signature = desktop, PASS PC + lean sim, in regress_all (INVENTURA (4) part: default-wire smoke only; functional per-node values still partial).
 *Coverage hunt 10*: `v2_gn2` same 212 GN nodes with perturbed inputs (float .7, int 3, vec, bool flipped) = desktop, PASS PC + lean sim, in regress_all. Still no bug.
 *Coverage hunt 11*: `v2_mu` mathutils kernels (noise x10, kdtree, bvh ray/nearest/overlap, geometry.*, Matrix/Quaternion/Euler/Vector/Color, interpolate, math fns) = desktop, PASS PC + lean sim, in regress_all. Desktop-itself nondeterministic (dropped): `noise.noise_vector` (varies per run), BVH face index on ties.
+*Coverage hunt 12*: `v2_gpm` 25 GREASE_PENCIL_* modifiers (default + perturbed) on monkey GP: evaluated strokes/points/pos/radius/opacity sums = desktop, PASS PC + lean sim, in regress_all (modifiers list was the only unreferenced modifier family; GP F12 render gap stays BACKLOG v2_gp).
 *Pushnuto*: master. *Úklid*: no test processes left.
 
 # Út 8. 12. 12:17–15:50 — Sonnet block: full regress_sim lean + PC pick on morning state
