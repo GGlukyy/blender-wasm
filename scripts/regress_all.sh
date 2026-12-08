@@ -136,6 +136,7 @@ run v2_link scripts/v2_link_win.sh # F11: Append/Link/Override/Reload/Make Local
 RUN_TIMEOUT=1200 run k1 scripts/k1_win.sh # K1: inventory + 276 GN nodes smoke = desktop 5.3.0 (docs/INVENTURA.md)
 run v2_gp scripts/v2_gp_win.sh # H60: F12 Grease Pencil = desktop
 run v2_gpocc scripts/v2_gpocc_win.sh # H60 follow-up: meshes occlude GP in F12 = desktop (since H74)
+run export_ui scripts/export_ui_win.sh # File ▸ Export ▸ glTF via real UI clicks (menu accelerator; PC + lean)
 run v2_compo scripts/v2_compo_win.sh # K1: F12 compositor uzly vč. Device=CPU = desktop
 run v2_bake2 scripts/v2_bake2_win.sh # Cycles bake Selected to Active normal/emit, AO, roughness = desktop (jen PC)
 run v2_bind scripts/v2_bind_win.sh # Surface/Mesh/Laplacian Deform bind, Data Transfer, Shrinkwrap, Corrective Smooth = desktop

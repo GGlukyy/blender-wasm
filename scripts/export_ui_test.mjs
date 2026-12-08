@@ -27,7 +27,8 @@ await page.mouse.click(73, 344); await wait(900);      // Export
 await page.locator("#canvas").screenshot({ path: "out/exportui_1_menu.png" });
 await page.mouse.move(250, 344); await wait(500);
 await page.locator("#canvas").screenshot({ path: "out/exportui_2_sub.png" });
-await page.mouse.move(330, 490, { steps: 4 }); await wait(500); await page.mouse.click(330, 490); await wait(15000);
+// glTF row position differs PC vs lean (no USD/Alembic) → menu accelerator "l" (gLTF) instead of a pixel
+await page.mouse.move(330, 370, { steps: 4 }); await wait(500); await page.keyboard.press("l"); await wait(15000);
 await page.locator("#canvas").screenshot({ path: "out/exportui_3_dialog.png" });
 await page.mouse.click(1327, 808); await wait(8000);
 await page.locator("#canvas").screenshot({ path: "out/exportui_4_after.png" });

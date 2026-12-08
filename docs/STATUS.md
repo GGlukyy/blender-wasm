@@ -1,3 +1,12 @@
+# Út 8. 12. 11:42–12:00 — short Opus run (end of Opus block 2)
+Výsledek: ✅ test fix only (no Blender/JS change)
+*Co jsem udělal*: `export_ui` (File ▸ Export ▸ glTF via real UI, not in regress) FAILed lean sim: fixed-pixel submenu click hit FBX (lean has no USD/Alembic rows → glTF row lower). Test now hovers submenu + presses menu accelerator `l` (gLTF). Added to `regress_all.sh` (runs in regress_sim too).
+*Důkaz*: `export_ui_win.sh` PASS PC Chrome + `Q=cycles=0&webkit_sim=1&ipad=1` (GLB 1936 B, 0 errors).
+*Pushnuto*: master (this commit). Fork/BLENDER_REF unchanged (86fbf994224).
+*Co otestovat na iPadu*: nothing new (see block below).
+*Co dál*: Sonnet block per WEEKEND.md (regress_sim lean + PC regress_pick, flakes, modeling coverage). Other fixed-pixel menu clicks in tests may break the same way PC vs lean → prefer accelerators/`tool_set_by_id`.
+*Úklid*: no test/regress/build processes left (checked).
+
 # Út 8. 12. 01:21– — LONG RUN Opus block 2 (until 12:00): H59, H58, thumbnails, post-H74 fallout
 Výsledek: 🟡 H59 Sky Texture + H58 area soft shadows + H69 fixed (= desktop); .blend thumbnails back on (iPad: Solid, autosave none); 3 regress FAILs from H74/H71 fixed; 3 new viewport-parity tests. Final PC regress_all: only gpfill flake (2/2 PASS alone); lean sim pick 0 FAIL. iPad not verified.
 
