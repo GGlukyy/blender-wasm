@@ -5,6 +5,7 @@ session: read `CLAUDE.md`, `docs/STATUS.md`, `docs/PLAN.md` and `docs/BACKLOG.md
 Lukáš cannot test on the iPad until he is back — verify everything yourself in Windows
 Chrome on the real GPU (`scripts/p2_win.sh`, `scripts/parity_win.sh`).
 
+## NEXT RUN (Lukáš 10. 12.): M3, H77 first (JS, quick), then **T8** (study -=S=- navigation smoothness, measure ours, cheapest wins). iPad RAM work paused.
 ## NEXT RUN FIRST (Lukáš 9. 12.): M3 multi-instance warning (JS), H77 stale state after update (wipe all persistent caches on version change). Then iPad results from Lukáš.
 ## LONG RUN (Lukáš 7. 12. 20:00 → 8. 12. 22:00). Model schedule: Opus until 8. 12. 12:00, Sonnet 12:00–17:40, Opus 17:40–22:00. Your prompt says which model you are and when THIS run must end — finish + cleanup + STATUS + push before it.
 Goal of this run: make iPad modeling of small assets reliable. RAM PC-side levers are exhausted (see STATUS 6. 12.); don't invent new RAM work without iPad/Mac data. If Lukáš adds iPad results to STATUS/BACKLOG during the run, they go FIRST.
