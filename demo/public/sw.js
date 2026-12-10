@@ -47,7 +47,10 @@ self.addEventListener("fetch", (e) => {
     if (req.mode === "navigate") e.waitUntil(checkVersion());
     if (hit) return withIso(hit);
     try {
-      const net = await fetch(req);
+      /* H77: revalidate with the server (ETag → 304). A plain fetch may take the HTTP cache (GitHub Pages max-age=600) → right
+       * after an update the SW cache was refilled with files of the OLD build (wgsl-cache.json, blender.js, index.html). */
+      const net = await fetch(req.mode === "navigate" ? new Request(req.url, { cache: "no-cache", credentials: "same-origin" }) : new Request(req, { cache: "no-cache" }));
+      if (req.mode === "navigate" && net.redirected) return Response.redirect(net.url, 302);
       if (net.ok && net.status === 200) e.waitUntil(cache.put(key(req), net.clone()));
       return withIso(net);
     } catch (err) {
@@ -64,7 +67,7 @@ self.addEventListener("message", (e) => {
       const cache = await caches.open(CACHE);
       for (const u of m.urls || []) {
         try { const url = new URL(u, self.location.href); if (url.origin !== self.location.origin || SKIP.test(url.pathname)) continue;
-          if (!(await cache.match(key(new Request(url))))) { const r = await fetch(url); if (r.ok && r.status === 200) await cache.put(key(new Request(url)), r); } } catch { /* ignore */ }
+          if (!(await cache.match(key(new Request(url))))) { const r = await fetch(url, { cache: "no-cache" }); if (r.ok && r.status === 200) await cache.put(key(new Request(url)), r); } } catch { /* ignore */ }
       }
       await checkVersion();
     })());

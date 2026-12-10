@@ -90,11 +90,23 @@ if (_swWanted && "serviceWorker" in navigator && window.self === window.top) {
 }
 
 installTelemetry();
-/* O1c: build date on the splash (version.json of the running build; the SW serves the cached copy, so it matches what runs). */
-fetch("version.json").then((r) => r.json()).then((j) => {
+/* O1c: build date on the splash (version.json of the running build; the SW serves the cached copy, so it matches what runs).
+ * H77 (Lukáš iPad 9. 12.: after an update Edit Mode in MP drew garbage until site data was cleared): a new build drops
+ * everything persistent that belongs to the OLD build — compressed wasm/assets in the bin cache, the dead IndexedDB of old
+ * builds (WGSL rows), the manifest copy. User files (OPFS home, local folder mounts) stay. Awaited before any download. */
+window.__buildCheck = fetch("version.json", { cache: "no-cache" }).then((r) => r.json()).then(async (j) => {
   const el = document.getElementById("build-version");
-  if (j && j.v) window.__BUILD_V__ = j.v; /* M3: lock name + telemetry, to match a Jetsam log with a build */
-  if (el && j && j.v) el.textContent = "build " + new Date(j.v).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+  if (!j || !j.v) return;
+  window.__BUILD_V__ = j.v; /* M3: lock name + telemetry, to match a Jetsam log with a build */
+  if (el) el.textContent = "build " + new Date(j.v).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+  let prev = null; try { prev = localStorage.getItem("build_v"); } catch { return; }
+  if (prev === String(j.v)) return;
+  const done = [];
+  try { if (await caches.delete(BIN_CACHE)) done.push("bin"); } catch {}
+  try { localStorage.removeItem("manifest.json"); } catch {}
+  await new Promise((res) => { try { const rq = indexedDB.deleteDatabase("blender-fs"); rq.onsuccess = () => { done.push("idb"); res(); }; rq.onerror = rq.onblocked = res; } catch { res(); } setTimeout(res, 2000); });
+  try { localStorage.setItem("build_v", String(j.v)); } catch {}
+  console.log("H77 new build " + prev + " -> " + j.v + ", wiped: " + (done.join(",") || "-"));
 }).catch(() => {});
 
 /* ---- Splash UI: progress bar + startup console (ported from gecko-wasm's
@@ -271,6 +283,7 @@ zstdWorker.onmessage = (e) => { const { id, out, err } = e.data, p = zstdWait.ge
 zstdWorker.onerror = (e) => { for (const p of zstdWait.values()) p.rej(new Error("zstd worker: " + (e.message || "error"))); zstdWait.clear(); };
 const zstdDecode = (z, size) => new Promise((res, rej) => { const id = ++zstdSeq; zstdWait.set(id, { res, rej }); zstdWorker.postMessage({ id, buf: z.buffer, size }, [z.buffer]); });
 /* R2a: manifest.json is tiny but offline/killed-tab start needs it too → keep the last good copy in localStorage. */
+await window.__buildCheck; /* H77: stale bin cache gone before anything is read from it */
 const manifest = await (async () => {
   try { const t = await (await fetch("manifest.json")).text(); const m = JSON.parse(t); try { localStorage.setItem("manifest.json", t); } catch {} return m; }
   catch (e) { const t = localStorage.getItem("manifest.json"); if (t) return JSON.parse(t); throw e; }
@@ -649,18 +662,6 @@ if (new URLSearchParams(location.search).has("memstage")) {
   btn("C: zahodit bajty", async () => { wasmBytes = new Uint8Array(0); await new Promise((r) => setTimeout(r, 3000)); out.textContent += `\nKROK C: bajty zahozeny (modul ${mod ? "drží" : "nemá"}). Zapiš paměť. Pak obnov stránku bez ?memstage a spusť Blender normálně (Launch).`; });
   box.appendChild(out); document.body.appendChild(box);
 }
-
-/* ---- WGSL translation cache (IndexedDB + shipped seed) ---- */
-const idbOpen = () => new Promise((res, rej) => {
-  const rq = indexedDB.open("blender-fs", 2);
-  rq.onupgradeneeded = () => {
-    const db = rq.result;
-    if (!db.objectStoreNames.contains("files")) db.createObjectStore("files", { keyPath: "path" });
-    if (!db.objectStoreNames.contains("wgsl")) db.createObjectStore("wgsl", { keyPath: "key" });
-  };
-  rq.onsuccess = () => res(rq.result);
-  rq.onerror = () => rej(rq.error);
-});
 
 /* ---- boot ---- */
 /* ---- ?perf=1: performance overlay (FPS, ms/frame, draw stats, wasm heap). Samples come from the
