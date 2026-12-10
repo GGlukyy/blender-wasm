@@ -15,6 +15,7 @@ import { mcpConfig, mcpPyArgs, startMcp } from "./mcp.js";
 import { installTouch } from "./touch.js";
 import { autoArgs, autoScan, autoStart } from "./autotest.js";
 import { installTelemetry, telEnabled, telLog, telEvent, telAdapterLimits } from "./telemetry.js";
+import { instanceGate, instanceRunning } from "./instance.js";
 /* O1b: registered at the very top — later top-level awaits (wasm download) would delay it for minutes on the first visit. */
 /* O1a: offline PWA. Not in the itch release (iframe on another origin), not in the vite dev server (?sw=1 forces, ?sw=0 disables). */
 const _swWanted = new URLSearchParams(location.search).get("sw") ? new URLSearchParams(location.search).get("sw") === "1" : (import.meta.env.PROD && (!__RELEASE__ || __PAGES__));
@@ -92,6 +93,7 @@ installTelemetry();
 /* O1c: build date on the splash (version.json of the running build; the SW serves the cached copy, so it matches what runs). */
 fetch("version.json").then((r) => r.json()).then((j) => {
   const el = document.getElementById("build-version");
+  if (j && j.v) window.__BUILD_V__ = j.v; /* M3: lock name + telemetry, to match a Jetsam log with a build */
   if (el && j && j.v) el.textContent = "build " + new Date(j.v).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 }).catch(() => {});
 
@@ -1761,9 +1763,26 @@ function startWatchdog() {
   }, ms);
 }
 
+/* M3: another page asked us to close → save the scene into the autosave like O1d (no idle wait: we are in the background). */
+async function saveForQuit() {
+  const FS = window.Module && window.Module.FS;
+  if (!FS || !window.__rtInit) return "clean"; /* still booting: nothing to lose */
+  try { FS.writeFile("/tmp/upd_state.txt", ""); FS.writeFile("/tmp/upd_req.txt", "1"); } catch (_) { return "err"; }
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    let st = ""; try { st = new TextDecoder().decode(FS.readFile("/tmp/upd_state.txt")).trim(); } catch (_) { /* nic */ }
+    if (st === "saved" || st === "clean") return st;
+  }
+  return "timeout";
+}
+
 async function start() {
+  if (start.busy) return; start.busy = true;
   await window.__swCheck;
+  startBtn.disabled = true;
+  await instanceGate({ blocking: IPAD_DEVICE, tel: telEvent });
   window.__blenderStarted = true;
+  instanceRunning({ version: window.__BUILD_V__, save: saveForQuit, tel: telEvent });
   /* O1d: po automatické aktualizaci jen informace (bez klikání), 4 s */
   { const un = sessionStorage.getItem("upd_note"); if (un) { sessionStorage.removeItem("upd_note");
     const n = document.createElement("div"); n.id = "upd-note";

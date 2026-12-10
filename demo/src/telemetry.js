@@ -104,7 +104,8 @@ export function installTelemetry() {
     o.main_heap_mb = Math.round(buf.byteLength / 1048576);
   };
   const sample = () => {
-    const o = { kind: "sample", vis: document.visibilityState, logs: logs.all(), inputs: inputs.all() };
+    /* M3: build version in every sample (t = page uptime ms) → a Jetsam log can be matched to a build */
+    const o = { kind: "sample", vis: document.visibilityState, ver: window.__BUILD_V__, logs: logs.all(), inputs: inputs.all() };
     if (perf) {
       o.fps = Math.round(1000 / perf.dt_avg_ms); o.ms = +perf.dt_avg_ms.toFixed(1); o.msmax = Math.round(perf.dt_max_ms);
       o.submits = perf.submits; o.passes = perf.passes; o.tex = perf.tex; o.tex_mb = perf.tex_mb;
