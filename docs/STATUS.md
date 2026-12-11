@@ -15,7 +15,7 @@ Výsledek: 🟡 all 5 items done on PC (Chrome + lean sim iPad), regress green; 
 - `package_pages.sh` 07:49 (seed 344, both T8 builds), `pages_win` PASS online+offline Chrome + SIM=1. **Publish = Lukáš.**
 - `m3_instance` added to regress_all (PASS via regress_pick PC + lean sim).
 *Co nefunguje / pozor*
-- 2-finger gesture during a hardware-keyboard modal (G with keyboard) now sends trackpad events instead of Shift+MMB (untested edge case, odhad harmless).
+- 2-finger gesture during a hardware-keyboard modal (G): tested 11. 12. (`t8_modal_win.sh`, lean sim + PC, in regress_all): gesture is ignored by transform (view + object unchanged), G continues, Esc restores, no stuck Shift.
 - Shift tapped per frame in 3D View → Blender may see Shift DOUBLE_CLICK events (no keymap uses it; odhad harmless).
 - Camera view (Numpad 0): fixed later (e2d7b13, fork e67d3c0be0c): pinch scales camera frame by exact ratio (cam_pinch 1.492).
 *Co otestovat na iPadu* (after publish; first open: NO site-data clearing → also tests H77)

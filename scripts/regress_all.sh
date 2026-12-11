@@ -14,6 +14,7 @@ TAILN=14 run interactive scripts/interactive_win.sh
 run sculpt scripts/sculpt_win.sh
 run touch scripts/touch_win.sh
 run t8_twofinger scripts/t8_twofinger_win.sh
+run t8_modal scripts/t8_modal_win.sh # 11. 12.: 2-finger gesture during keyboard G: modal survives, Esc cancels, no stuck Shift
 run occl scripts/p2_occl_check.sh
 TAILN=20 run h67_points scripts/h67_points_win.sh
 run ovl_desk scripts/ovl_desk_win.sh # 8. 12.: 23 modeling overlays + Solid options (edit select, statvis, retopology, normals, xray, cavity, shadow, matcap…) = desktop
