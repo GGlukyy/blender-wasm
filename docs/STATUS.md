@@ -2,7 +2,7 @@
 Výsledek: 🟡 (draft) T8 checked in 12 more editors + 5 paint/edit modes; 1 small web fix (Movie Clip pinch). iPad not verified.
 *Co jsem udělal*
 - `t8_editors_win.sh` (new, regress_all): 2-finger pan + pinch in text, outliner, graph, dopesheet, VSE, spreadsheet, properties, NLA, console, info, clip, GN editor. All worked except Movie Clip pinch (ratio 1.221) → fork 61efefadc76 (exact finger ratio like image editor) → 1.616. Text editor = upstream 1 line per 4 px (not 1:1, upstream design).
-- `t8_modes_win.sh` (new, regress_all): 2-finger pinch+pan ON the mesh in Edit / Sculpt / Vertex / Weight / Texture Paint → view zooms (0.670, want 0.667) + pans, data unchanged (no stray stroke/selection); Pencil stroke afterwards still paints (control); fingers lifted one by one → remaining finger neither orbits nor paints (lift_one). No code change needed.
+- `t8_modes_win.sh` (new, regress_all): 2-finger pinch+pan ON the mesh in Edit / Sculpt / Vertex / Weight / Texture Paint / Grease Pencil Draw → view zooms (0.670, want 0.667) + pans, data unchanged (no stray stroke/selection); Pencil stroke afterwards still paints (control); fingers lifted one by one → remaining finger neither orbits nor paints (lift_one). No code change needed.
 - `v2_ops10` (new, regress_all): 16 remaining edit-mode ops no test covered = desktop Win + Linux 5.3.0.
 - Night odhad "tapped Shift → Shift DOUBLE_CLICK harmless": code-checked, no keymap binds LEFT_SHIFT double-click.
 *Důkaz*: t8_editors PASS PC Chrome + lean sim iPad; t8_twofinger PASS lean; t8_modes PASS PC + lean; v2_ops10 PASS PC + lean; tour 75/75 lean sim iPad (clip build).

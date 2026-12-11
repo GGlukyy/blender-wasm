@@ -1,4 +1,4 @@
-// T8 (11. 12.): 2-finger pan + pinch in Edit / Sculpt / Vertex / Weight / Texture Paint mode: view moves + zooms by the finger ratio
+// T8 (11. 12.): 2-finger pan + pinch in Edit / Sculpt / Vertex / Weight / Texture Paint / Grease Pencil Draw mode: view moves + zooms by the finger ratio
 // and the mode's data stays unchanged (no stray stroke / selection); a Pencil stroke afterwards must change it (control).
 // Output "T8 <mode> ... ok|BAD" + "T8 PASS|FAIL". Q = page query (default lean sim iPad).
 const { chromium } = await import(process.env.PW || "playwright");
@@ -6,7 +6,7 @@ const Q = process.env.Q || "cycles=0&webkit_sim=1&ipad=1";
 const expr = `import bpy, sys
 from bpy_extras import view3d_utils
 st = {'i': 0}
-STAGES = [('EDIT', 20), ('SCULPT', 20), ('VERTEX_PAINT', 20), ('WEIGHT_PAINT', 20), ('TEXTURE_PAINT', 20)]
+STAGES = [('EDIT', 20), ('SCULPT', 20), ('VERTEX_PAINT', 20), ('WEIGHT_PAINT', 20), ('TEXTURE_PAINT', 20), ('PAINT_GREASE_PENCIL', 20)]
 def v3d():
     w = bpy.context.window_manager.windows[0]
     a = max(w.screen.areas, key=lambda a: a.width * a.height)
@@ -20,6 +20,7 @@ def sig():
         ca = me.color_attributes.active_color; return 'col=%.3f' % (sum(c.color[0] + c.color[1] for c in ca.data) if ca else -1)
     if o.mode == 'WEIGHT_PAINT':
         g = o.vertex_groups.active.index; return 'w=%.3f' % sum(x.weight for v in me.vertices for x in v.groups if x.group == g)
+    if o.mode == 'PAINT_GREASE_PENCIL': return 'gp=%d' % sum(len(st.points) for l in me.layers for f in l.frames for st in f.drawing.strokes)
     if o.mode == 'TEXTURE_PAINT':
         im = bpy.data.images['T8img']; p = im.pixels[:]; return 'px=%.3f' % sum(p[i] for i in range(0, len(p), 4))
     return 'none'
@@ -35,6 +36,8 @@ def stage():
     w, a, r = v3d()
     with bpy.context.temp_override(window=w, screen=w.screen, area=a, region=r):
         if o.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')
+        if m == 'PAINT_GREASE_PENCIL':
+            g = bpy.data.objects['T8gp']; bpy.context.view_layer.objects.active = g; g.select_set(True)
         bpy.ops.object.mode_set(mode=m)
         if m == 'EDIT': bpy.ops.mesh.select_all(action='DESELECT')
     ts = bpy.context.tool_settings
@@ -50,6 +53,8 @@ def setup():
     o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); o.data.color_attributes.active_color = o.data.color_attributes['Col']
     im = bpy.data.images.new('T8img', 64, 64); im.generated_color = (0.5, 0.5, 0.5, 1); mat = bpy.data.materials.new('T8m'); mat.use_nodes = True
     n = mat.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; mat.node_tree.nodes.active = n; o.data.materials.append(mat)
+    bpy.ops.object.grease_pencil_add(type='EMPTY'); bpy.context.object.name = 'T8gp'
+    bpy.context.view_layer.objects.active = o; o.select_set(True)
     bpy.app.timers.register(probe, first_interval=0.5)
     bpy.app.timers.register(stage, first_interval=1.0)
     return None
@@ -100,14 +105,14 @@ const check = (name, ok, info) => { if (!ok) bad++; console.log(`T8 ${name} ${in
 await wait(3000); await page.keyboard.press("Escape"); await wait(800);   /* close splash (else it eats the gestures) */
 async function drag1() {   /* control: Pencil (pointerType pen) stroke across the sphere must change the mode's data (proves the probe sees strokes) */
   const { cx, cy } = P();
-  const pen = (type, x, y, buttons) => cdp.send("Input.dispatchMouseEvent", { type, x: box.x + x, y: box.y + y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, pointerType: "pen", force: 0.8, clickCount: type === "mouseMoved" ? 0 : 1 });
+  const pen = (type, x, y, buttons) => cdp.send("Input.dispatchMouseEvent", { type, x: box.x + x, y: box.y + y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, pointerType: process.env.T8MOUSE ? "mouse" : "pen", force: 0.8, clickCount: type === "mouseMoved" ? 0 : 1 });
   await pen("mouseMoved", cx - 260, cy - 60, 0); await pen("mousePressed", cx - 260, cy - 60, 1);
-  for (let i = 1; i <= 40; i++) { await pen("mouseMoved", cx - 260 + i * 6, cy - 60 + i * 3, 1); await wait(16); }
+  for (let i = 1; i <= 40; i++) { await pen("mouseMoved", cx - 260 + i * 6, cy - 60 + i * 3 + Math.sin(i / 3) * 20, 1); await wait(16); }
   await pen("mouseReleased", cx - 20, cy + 60, 0); await wait(1500);
 }
-for (const st of ["EDIT", "SCULPT", "VERTEX_PAINT", "WEIGHT_PAINT", "TEXTURE_PAINT"]) {
+for (const st of ["EDIT", "SCULPT", "VERTEX_PAINT", "WEIGHT_PAINT", "TEXTURE_PAINT", "PAINT_GREASE_PENCIL"]) {
   await waitStage(st); await wait(1500); let a = P();
-  for (let i = 0; i < 20 && !a.mode.startsWith(st.split("_")[0].replace("VERTEX", "PAINT").replace("WEIGHT", "PAINT").replace("TEXTURE", "PAINT")); i++) { await wait(500); a = P(); }
+  for (let i = 0; i < 20 && !a.mode.startsWith(st.split("_")[0].replace("VERTEX", "PAINT").replace("WEIGHT", "PAINT").replace("TEXTURE", "PAINT").replace("PAINT_GREASE", "PAINT")); i++) { await wait(500); a = P(); }
   await gesture(80, 120, -150, 60); await wait(600); const b = P();   /* 2 fingers on the mesh: pinch out x1.5 + pan */
   await drag1(); const c = P();
   const locd = Math.hypot(...b.loc.map((v, i) => v - a.loc[i])), ratio = b.dist / a.dist;
