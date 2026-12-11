@@ -8,5 +8,5 @@ cmake -DWITH_CODEC_FFMPEG=ON -DFFMPEG=$ROOT/wasm-sysroot "-DFFMPEG_FIND_COMPONEN
   -DWITH_CYCLES_DEVICE_CUDA=OFF -DWITH_CYCLES_DEVICE_OPTIX=OFF -DWITH_CYCLES_DEVICE_HIP=OFF -DWITH_CYCLES_DEVICE_HIPRT=OFF -DWITH_CYCLES_DEVICE_ONEAPI=OFF \
   -DWITH_CYCLES_CUDA_BINARIES=OFF -DWITH_CYCLES_HIP_BINARIES=OFF -DWITH_CYCLES_ONEAPI_BINARIES=OFF -DWITH_CYCLES_NATIVE_ONLY=OFF \
   -DWITH_CYCLES_STANDALONE=OFF -DWITH_CYCLES_HYDRA_RENDER_DELEGATE=OFF build-5.3
-ninja -C build-5.3 -j12 blender || true   # cmake link selže na wasmfs/bz2 symbolech (normální), link dělá .link53.sh
+ninja -C build-5.3 -j${NJ:-12} blender || true   # cmake link selže na wasmfs/bz2 symbolech (normální), link dělá .link53.sh
 mkdir -p out/pubcyc; OUT=$ROOT/out/pubcyc bash scripts/.link53.sh
