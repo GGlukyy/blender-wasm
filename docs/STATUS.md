@@ -1,3 +1,29 @@
+# NIGHT RUN Pá 11. 12. 00:10 → 13:00 (Opus) — M3, H77, T8
+Výsledek: 🟡 all 5 items done on PC (Chrome + lean sim iPad); iPad not verified. Regress results: see *Důkaz* (REGRESS_PENDING).
+*Co jsem udělal*
+- **M3** (commit 6dd6092): Web Lock + warning when Blender runs twice (iPad full-screen, PC bar), "close the other" saves autosave first. `m3_instance_win.sh` PASS.
+- **H77** (96202dd): stale files after update fixed: SW revalidates (`cache:"no-cache"`), new build version wipes bin cache + old IDB. `update_stale_win.sh` PASS (seed 283→284).
+- **T8(0) 2-finger pan + pinch together** (fork c94763f601f = BLENDER_REF, master 6ab1d91): touch.js → `blender_web_touch_nav()` → GHOST trackpad Scroll/Magnify per frame (macOS-trackpad path, works in every editor; 3D View pan = tapped Shift + pan). Web-only: pinch scales 3D view / View2D / image editor by EXACTLY the finger ratio. Old path kept as fallback.
+- **T8(b)(c)** (d7b63dc): `nav_perf_win.sh`: 1-finger orbit, mouse orbit, 2-finger nav all ~56 fps (display) Solid + MP on PC/lean sim. Old "Solid 28 fps" = test artefact (awaited CDP touches). Finger drag moves coalesced to 1/frame (`?movecoalesce=0` off).
+- **T8(a)** (d1f9eff): `docs/T8_SHARIT.md` + 5 proposals (puck, confirm bar, 2/3-finger tap undo/redo, double-tap frame, momentum) — NOT implemented, Lukáš decides.
+- New `scripts/deploy_lean.sh` (out/publean → demo/public, manifest key). Both builds deployed (lean + PC with T8).
+*Důkaz*
+- `t8_twofinger_win.sh` (in regress_all) before: pinch+pan = pan only (dist ratio 1.000), pinch ×2 → 0.595. After (lean sim iPad AND PC Chrome): 3d_pinch 0.503 (want 0.5), 3d_pan cube moved 150.0,-60.0 px (= fingers), 3d_pinchpan dist 1.492 (want 1.5) + location moved, uv/node pan ok, uv/node pinch+pan ratio 1.616 (want 1.625).
+- touch, touch_modal, shiftsel, boxsel, loopcut, sculpt, drag_touch, gizmo_rs/move/touch, autokbd, kbdtext PASS lean sim; touch PASS PC. Tour 75/75 lean sim iPad + PC.
+- REGRESS_PENDING
+*Co nefunguje / pozor*
+- 2-finger gesture during a hardware-keyboard modal (G with keyboard) now sends trackpad events instead of Shift+MMB (untested edge case, odhad harmless).
+- Shift tapped per frame in 3D View → Blender may see Shift DOUBLE_CLICK events (no keymap uses it; odhad harmless).
+- Camera view (Numpad 0): pinch keeps Blender's camera-zoom curve (not exact ratio).
+*Co otestovat na iPadu* (after publish; first open: NO site-data clearing → also tests H77)
+1. **2 prsty (hlavní):** výchozí kostka, dva prsty: roztáhni a zároveň posouvej → pohled se musí zároveň přibližovat I posouvat (dřív jen jedno). Kostka má zůstat „pod prsty" (roztažení 2× = kostka 2× větší). Totéž v UV editoru (UV Editing) a v Shading node editoru.
+2. **Plynulost:** otevři s `?perf=1` (vpravo nahoře FPS). Orbit 1 prstem 10 s v Solid, pak v Material Preview; pak 2 prsty pan+zoom. Napiš FPS (a jestli je to plynulejší než minule). Srovnej pocit s -=S=-.
+3. **H77:** po aktualizaci (bez mazání dat) Edit Mode v Material Preview: vybrané vrcholy vidět, žádné „zdvojené" plochy.
+4. **M3:** otevři Blender v Safari i z plochy → musí se ukázat varování „Blender je otevřený i jinde".
+5. Pencil + 1 prst jako dřív (G/R/S z lišty, box select, sculpt) — nic se nesmí rozbít.
+*Co dál*: iPad numbers from (2) decide T8 next step (low-res while navigating / momentum / nothing). Proposals in T8_SHARIT.md need Lukáš.
+*Pushnuto*: master up to this STATUS; fork `ipad-5.3` c94763f601f.
+
 # LONG RUN SUMMARY (Po 7. 12. 19:54 → Út 8. 12. 22:00) — end of loop
 Výsledek: 🟡 many web≠desktop bugs fixed on PC (Chrome + lean sim iPad); **iPad not verified** for anything in this run. Publish = Lukáš.
 *Opraveno (fork `ipad-5.3`, BLENDER_REF now 70d267fa465)*:
