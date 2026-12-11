@@ -20,6 +20,11 @@ TAILN=9 run t8_modes scripts/t8_modes_win.sh # 11. 12.: 2-finger pan/pinch in Ed
 run cgrab scripts/cgrab_win.sh # 11. 12. (Q1): continuous grab = real Pointer Lock also in headless Chrome (drag past the edge, released after)
 run t8_imgpaint scripts/t8_imgpaint_win.sh # 11. 12.: 2-finger nav in Image Editor Paint mode, no stray paint, Pencil paints
 run t8_menu scripts/t8_menu_win.sh # 11. 12.: long popup menu over the 3D View: 2-finger scroll + 1-finger LMB drag (fork 0d4470b4efa)
+run h78_ws scripts/h78_ws_win.sh # 12. 12.: fresh profile lean sim iPad, Texture Paint -> Shading right after start: 0 live WGSL translations, Blender stall < 2 s (was 9.6 s)
+H78SEQ=Sculpting run h78_sculpt scripts/h78_ws_win.sh # 12. 12.: first Sculpting switch < 2 s (brush preview jobless wait, fork acb24b2c8b1; was 5.7 s)
+run t9a_wake scripts/t9a_wake_win.sh # 12. 12.: first touch after 30 s idle / page freeze not slower than a hot drag (+150 ms) + wake probe
+run t9b_hwkbd scripts/t9b_hwkbd_win.sh # 12. 12.: hardware keyboard collapses the key bar to the pill, soft keyboard does not, remembered
+run t9c_taps scripts/t9c_taps_win.sh # 12. 12.: 2-finger tap = Undo, 3-finger tap = Redo; not after pinch, hold, modal G
 run occl scripts/p2_occl_check.sh
 TAILN=20 run h67_points scripts/h67_points_win.sh
 run ovl_desk scripts/ovl_desk_win.sh # 8. 12.: 23 modeling overlays + Solid options (edit select, statvis, retopology, normals, xray, cavity, shadow, matcap…) = desktop

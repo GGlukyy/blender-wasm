@@ -211,6 +211,32 @@ export function installTouch(canvas) {
   let longTimer = 0;
   let longFired = false;
   let two = null; /* {d0, cx0, cy0, kind: null|"nav"|"zoom"|"pan", ax, ay, dragY}; "zoom"/"pan" = old builds without _blender_web_touch_nav */
+  /* T9c: one finger-gesture from the first touch down to the last lift: {t0, n (max fingers), moved, nav}.
+   * 2-finger tap = Undo, 3-finger tap = Redo (Procreate/Nomad convention, Lukáš 11. 12.). */
+  let tapG = null;
+  const toast = (text) => {
+    let t = document.getElementById("touch-toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "touch-toast";
+      t.style.cssText = "position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:99990;pointer-events:none;" +
+        "background:rgba(20,20,20,.85);color:#fff;font:600 15px system-ui,sans-serif;padding:6px 14px;border-radius:8px;transition:opacity .2s";
+      document.body.appendChild(t);
+    }
+    t.textContent = text; t.style.opacity = "1"; t.style.display = "block";
+    clearTimeout(t.__h); t.__h = setTimeout(() => { t.style.opacity = "0"; }, 500);
+  };
+  const multiTap = (n) => {
+    const a = document.activeElement;
+    if (modalArmed || (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"))) return;
+    const k = (type, code, key) => window.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
+    const mods = n === 2 ? [["ControlLeft", "Control"]] : [["ControlLeft", "Control"], ["ShiftLeft", "Shift"]];
+    mods.forEach(([c, kk]) => k("keydown", c, kk));
+    k("keydown", "KeyZ", "z");
+    setTimeout(() => { k("keyup", "KeyZ", "z"); mods.forEach(([c, kk]) => k("keyup", c, kk)); }, 60);
+    toast(n === 2 ? "↶ Undo" : "↷ Redo");
+    window.__multiTaps = (window.__multiTaps || 0) + 1;
+  };
 
   const centroid = () => {
     const p = [...pointers.values()];
@@ -251,6 +277,8 @@ export function installTouch(canvas) {
     }
     /* touch */
     const touches = [...pointers.values()].filter((p) => p.type === "touch");
+    if (touches.length === 1 || !tapG) tapG = { t0: performance.now(), n: 0, moved: false };
+    tapG.n = Math.max(tapG.n, touches.length);
     if (touches.length === 1 && mode === "idle" && modalArmed && inViewport(e.clientX, e.clientY)) {
       mode = "pad"; padNoMods = true;
       padBase = { bx: curX, by: curY, px: e.clientX, py: e.clientY, down: false };
@@ -307,6 +335,7 @@ export function installTouch(canvas) {
     }
     if (!p) return;
     p.x = e.clientX; p.y = e.clientY;
+    if (tapG && Math.hypot(p.x - p.x0, p.y - p.y0) >= TAP_MAX_PX) tapG.moved = true;
 
     if (mode === "pad") {
       padMove(padBase.bx + (p.x - padBase.px), padBase.by + (p.y - padBase.py), padBase.down ? 1 : 0);
@@ -424,13 +453,18 @@ export function installTouch(canvas) {
       mode = "idle";
     }
     else if (mode === "two") {
+      if (two && two.kind && tapG) tapG.moved = true;   /* a real pan/pinch started */
       endTwo();
       mode = pointers.size ? "ignore" : "idle";
     }
     else if (pointers.size === 0) {
       mode = "idle";
     }
-    if (pointers.size === 0) mode = "idle";
+    if (pointers.size === 0) {
+      mode = "idle";
+      if (tapG && e.type === "pointerup" && (tapG.n === 2 || tapG.n === 3) && !tapG.moved && performance.now() - tapG.t0 < TAP_MAX_MS) multiTap(tapG.n);
+      tapG = null;
+    }
   };
   canvas.addEventListener("pointerup", up, { passive: false });
   canvas.addEventListener("pointercancel", up, { passive: false });
