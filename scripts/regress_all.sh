@@ -18,6 +18,7 @@ run t8_modal scripts/t8_modal_win.sh # 11. 12.: 2-finger gesture during keyboard
 TAILN=16 run t8_editors scripts/t8_editors_win.sh # 11. 12.: 2-finger pan/pinch in 12 other editors (lists 1:1, timelines/node/clip pan + exact pinch)
 TAILN=9 run t8_modes scripts/t8_modes_win.sh # 11. 12.: 2-finger pan/pinch in Edit/Sculpt/Vertex/Weight/Texture Paint/GP Draw: view moves, no stray stroke, Pencil stroke still works
 run cgrab scripts/cgrab_win.sh # 11. 12. (Q1): continuous grab = real Pointer Lock also in headless Chrome (drag past the edge, released after)
+run t8_imgpaint scripts/t8_imgpaint_win.sh # 11. 12.: 2-finger nav in Image Editor Paint mode, no stray paint, Pencil paints
 run t8_menu scripts/t8_menu_win.sh # 11. 12.: long popup menu over the 3D View: 2-finger scroll + 1-finger LMB drag (fork 0d4470b4efa)
 run occl scripts/p2_occl_check.sh
 TAILN=20 run h67_points scripts/h67_points_win.sh
