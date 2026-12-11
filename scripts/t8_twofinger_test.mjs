@@ -7,7 +7,7 @@ const Q = process.env.Q || "cycles=0&webkit_sim=1&ipad=1";
 const expr = `import bpy, sys
 from bpy_extras import view3d_utils
 st = {'i': 0, 't': 0.0}
-STAGES = [('VIEW_3D', None, 30), ('IMAGE_EDITOR', 'UV', 14), ('NODE_EDITOR', 'ShaderNodeTree', 14)]
+STAGES = [('VIEW_3D', None, 30), ('VIEW_3D', 'CAMERA', 8), ('IMAGE_EDITOR', 'UV', 14), ('NODE_EDITOR', 'ShaderNodeTree', 14)]
 def big():
     s = bpy.context.window_manager.windows[0].screen
     return max(s.areas, key=lambda a: a.width * a.height)
@@ -18,7 +18,7 @@ def probe():
     if a.type == 'VIEW_3D':
         rv = a.spaces[0].region_3d; l = rv.view_location
         p = view3d_utils.location_3d_to_region_2d(r, rv, (0, 0, 0))
-        out = 'v3d dist=%.4f loc=%.4f,%.4f,%.4f cube=%.1f,%.1f' % (rv.view_distance, l.x, l.y, l.z, p.x, p.y)
+        out = 'v3d dist=%.4f loc=%.4f,%.4f,%.4f cube=%.1f,%.1f camzoom=%.4f' % (rv.view_distance, l.x, l.y, l.z, p.x, p.y, rv.view_camera_zoom)
     else:
         v0 = r.view2d.region_to_view(r.width / 2, r.height / 2); v1 = r.view2d.region_to_view(r.width / 2 + 100, r.height / 2)
         out = 'v2d scale=%.4f ctr=%.4f,%.4f' % (100 / max(1e-6, v1[0] - v0[0]), v0[0], v0[1])
@@ -29,10 +29,11 @@ def stage():
         print('T8STAGE done'); sys.stdout.flush(); return None
     t, ui, dur = STAGES[st['i']]
     a = big(); a.type = t
-    if ui: a.ui_type = ui
+    if ui == 'CAMERA': a.spaces[0].region_3d.view_perspective = 'CAMERA'
+    elif ui: a.ui_type = ui
     if t == 'IMAGE_EDITOR':
         bpy.ops.object.mode_set(mode='EDIT') if bpy.context.object and bpy.context.object.mode != 'EDIT' else None
-    print('T8STAGE %s' % t); sys.stdout.flush()
+    print('T8STAGE %s' % ('CAMERA' if ui == 'CAMERA' else t)); sys.stdout.flush()
     if ${process.env.T8DBG ? 1 : 0} and t == 'IMAGE_EDITOR': bpy.app.debug_handlers = True; bpy.app.debug_events = True
     st['i'] += 1
     return float(dur)
@@ -66,7 +67,7 @@ if (process.env.T8DBG) await page.evaluate(() => { window.__t8pm = 0; document.g
 const touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x: box.x + x, y: box.y + y, id, radiusX: 4, radiusY: 4, force: 1 })) });
 const P = () => {
   const m = last.match(/ c=([-\d.]+),([-\d.]+)/), o = { cx: +m[1] / DPR, cy: +m[2] / DPR };
-  let k; if ((k = last.match(/dist=([-\d.]+) loc=([-\d.,]+) cube=([-\d.]+),([-\d.]+)/))) Object.assign(o, { dist: +k[1], loc: k[2].split(",").map(Number), cube: [+k[3], +k[4]] });
+  let k; if ((k = last.match(/dist=([-\d.]+) loc=([-\d.,]+) cube=([-\d.]+),([-\d.]+) camzoom=([-\d.]+)/))) Object.assign(o, { dist: +k[1], loc: k[2].split(",").map(Number), cube: [+k[3], +k[4]], camzoom: +k[5] });
   if ((k = last.match(/scale=([-\d.]+) ctr=([-\d.]+),([-\d.]+)/))) Object.assign(o, { scale: +k[1], ctr: [+k[2], +k[3]] });
   return o;
 };
@@ -99,6 +100,12 @@ a = b; await gesture(150, 100, -200, 0); b = P();              /* pinch in ×1.5
 const locd = Math.hypot(...b.loc.map((v, i) => v - a.loc[i]));
 check("3d_pinchpan", Math.abs(b.dist / a.dist - 1.5) < 0.075 && locd > 0.05 && b.cube[0] < a.cube[0] - 50,
   `dist ratio=${(b.dist / a.dist).toFixed(3)} want 1.500 locΔ=${locd.toFixed(3)} cube x ${a.cube[0].toFixed(0)}→${b.cube[0].toFixed(0)}`);
+
+/* camera view: frame scale factor (BKE_screen_view3d_zoom_to_fac) follows the fingers too */
+const camfac = (z) => ((Math.SQRT2 + z / 50) ** 2) / 4;
+await waitStage("CAMERA"); a = P();
+await gesture(80, 120, 0, 0); b = P();
+check("cam_pinch", Math.abs(camfac(b.camzoom) / camfac(a.camzoom) - 1.5) < 0.06, `camzoom ${a.camzoom.toFixed(2)}→${b.camzoom.toFixed(2)} frame ratio=${(camfac(b.camzoom) / camfac(a.camzoom)).toFixed(3)} want 1.500`);
 
 for (const [st, nm] of [["IMAGE_EDITOR", "uv"], ["NODE_EDITOR", "node"]]) {
   await waitStage(st); a = P();
