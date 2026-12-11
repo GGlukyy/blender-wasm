@@ -16,6 +16,9 @@ def _wait():
     # font existuje → Blender ho přenačte až v dalším ticku main.js timeru (~1 s): čekat na změnu šířky (max 20 s)
     if os.path.exists(FONT) and st['t'] > 3 and (w() != st['w0'] or st['t'] > 40) or st['t'] > 60:
         out('OPS cjk after exists', os.path.exists(FONT), 'w', w())
+        try:
+            import hashlib; b = open(FONT, 'rb').read(); out('WEB_CJKDBG size', os.path.getsize(FONT), 'read', len(b), 'md5', hashlib.md5(b).hexdigest(), 'head', b[:4])
+        except Exception as e: out('WEB_CJKDBG read ERR', e)
         for a in bpy.context.screen.areas: a.tag_redraw()
         bpy.app.timers.register(lambda: (out('OPS_DONE'), None)[1], first_interval=4.0)
         return None
