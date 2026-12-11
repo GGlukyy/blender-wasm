@@ -13,6 +13,7 @@ run undo scripts/undo_win.sh
 TAILN=14 run interactive scripts/interactive_win.sh
 run sculpt scripts/sculpt_win.sh
 run touch scripts/touch_win.sh
+run t8_twofinger scripts/t8_twofinger_win.sh
 run occl scripts/p2_occl_check.sh
 TAILN=20 run h67_points scripts/h67_points_win.sh
 run ovl_desk scripts/ovl_desk_win.sh # 8. 12.: 23 modeling overlays + Solid options (edit select, statvis, retopology, normals, xray, cavity, shadow, matcap…) = desktop

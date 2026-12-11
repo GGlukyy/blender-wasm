@@ -8,8 +8,7 @@
  *   1 finger drag                = orbit   (middle mouse drag; with sticky Shift = pan)
  *   1 finger tap                 = left click (select)
  *   1 finger long press (0.5 s)  = right click (context menu)
- *   2 fingers pinch              = zoom    (Ctrl + middle mouse drag, smooth)
- *   2 fingers drag               = pan     (Shift + middle mouse drag)
+ *   2 fingers drag + pinch       = pan + zoom together (trackpad events via blender_web_touch_nav)
  *   real mouse / trackpad        = untouched (native mouse events)
  *
  * Plus a floating key bar (Esc/Enter/Tab/A/G/R/S/X/Y/Z/Del/Undo/Redo + sticky Shift/Ctrl/Alt) for
@@ -138,12 +137,13 @@ export function installTouch(canvas) {
    * Over a viewport finger gestures navigate; over UI regions (properties, outliner, timeline,
    * headers...) one finger is the LEFT mouse button (drag sliders, resize, box select) and two
    * fingers scroll/zoom the editor (middle mouse drag). Unknown (old build) = viewport. */
-  const inViewport = (x, y) => {
+  /* strict: only a real 3D viewport counts (no 3D View on screen = false instead of true). */
+  const inViewport = (x, y, strict = false) => {
     const M = window.Module;
     if (!M || !M._blender_web_viewport_rects || !M.HEAPU8) return true;
     const a = new Int32Array(M.HEAPU8.buffer, M._blender_web_viewport_rects(), 33);
     const n = a[0];
-    if (n === 0) return true;
+    if (n === 0) return !strict;
     if (M._blender_web_viewport_holes) { /* T3: Adjust Last Operation panel over the viewport = UI (drag its values) */
       const h = new Int32Array(M.HEAPU8.buffer, M._blender_web_viewport_holes(), 33);
       for (let i = 0; i < h[0]; i++) if (x >= h[1 + 4 * i] && y >= h[2 + 4 * i] && x <= h[3 + 4 * i] && y <= h[4 + 4 * i]) return false;
@@ -159,7 +159,7 @@ export function installTouch(canvas) {
   let mode = "idle"; /* idle | pending | orbit | uidrag | pen | two | pad | ignore */
   let longTimer = 0;
   let longFired = false;
-  let two = null; /* {d0, cx0, cy0, kind: null|"zoom"|"pan", ax, ay, dragY} */
+  let two = null; /* {d0, cx0, cy0, kind: null|"nav"|"zoom"|"pan", ax, ay, dragY}; "zoom"/"pan" = old builds without _blender_web_touch_nav */
 
   const centroid = () => {
     const p = [...pointers.values()];
@@ -170,7 +170,7 @@ export function installTouch(canvas) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
   const endTwo = () => {
-    if (two && two.kind) {
+    if (two && (two.kind === "zoom" || two.kind === "pan")) {
       const extra = two.kind === "zoom" ? { ctrl: true } : { shift: area === "view" };
       mouse("mouseup", two.ax, two.ay, 1, 0, extra);
       /* GHOST takes shift/ctrl/alt from the LAST mouse event: clear the gesture's temporary
@@ -283,6 +283,19 @@ export function installTouch(canvas) {
     else if (mode === "two" && two && pointers.size === 2) {
       const c = centroid();
       const d = dist();
+      const nav = window.Module && window.Module._blender_web_touch_nav;
+      if (nav && two.kind !== "zoom" && two.kind !== "pan") {
+        /* T8: pan AND pinch in one gesture. GHOST turns the deltas into trackpad Scroll/Magnify
+         * events (summed until Blender's next frame), magnify = 125 * ln(distance ratio). */
+        if (!two.kind) {
+          if (Math.abs(d - two.d0) <= GESTURE_START_PX && Math.hypot(c.x - two.cx0, c.y - two.cy0) <= GESTURE_START_PX) return;
+          two.kind = "nav";   /* keep the touch-down baseline: the first event carries the movement so far */
+          two.v3d = inViewport(two.cx0, two.cy0, true);   /* 3D View: pan = Shift + trackpad pan (plain = orbit) */
+        }
+        nav(c.x, c.y, c.x - two.cx0, c.y - two.cy0, 125 * Math.log(d / two.d0), two.v3d ? 1 : 0);
+        two.d0 = d; two.cx0 = c.x; two.cy0 = c.y;
+        return;
+      }
       if (!two.kind) {
         const dd = Math.abs(d - two.d0);
         const dc = Math.hypot(c.x - two.cx0, c.y - two.cy0);
