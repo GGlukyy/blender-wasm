@@ -1,4 +1,4 @@
-## DO FIRST NOW (Lukáš 11. 12. 16:25): tests must not steal his mouse/focus (he types/plays games while the loop runs). Item Q1 in BACKLOG. Do it before anything else, then continue the run.
+## (done 11. 12. 17:10, headless default — see BACKLOG Q1) DO FIRST NOW (Lukáš 11. 12. 16:25): tests must not steal his mouse/focus (he types/plays games while the loop runs). Item Q1 in BACKLOG. Do it before anything else, then continue the run.
 # WEEKEND — samostatná práce (Lukáš je pryč, iPad netestuje)
 
 You are running unattended in a loop (`scripts/weekend_loop.sh`). Each run is a fresh

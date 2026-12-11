@@ -1,12 +1,14 @@
-# DAY RUN Pá 11. 12. 14:12 → 22:00 (Opus) — T8 follow-ups (night list was done)
-Výsledek: 🟡 (draft) T8 checked in 12 more editors + 5 paint/edit modes; 1 small web fix (Movie Clip pinch). iPad not verified.
+# DAY RUN Pá 11. 12. 14:12 → 22:00 (Opus) — T8 follow-ups + Q1 quiet tests
+Výsledek: 🟡 (draft) Q1 done (tests headless, no focus steal); 2 web touch fixes (popup menus/popovers over 3D View, Movie Clip pinch); T8 checked in 12 editors + 6 modes. iPad not verified.
 *Co jsem udělal*
-- `t8_editors_win.sh` (new, regress_all): 2-finger pan + pinch in text, outliner, graph, dopesheet, VSE, spreadsheet, properties, NLA, console, info, clip, GN editor. All worked except Movie Clip pinch (ratio 1.221) → fork 61efefadc76 (exact finger ratio like image editor) → 1.616. Text editor = upstream 1 line per 4 px (not 1:1, upstream design).
-- `t8_modes_win.sh` (new, regress_all): 2-finger pinch+pan ON the mesh in Edit / Sculpt / Vertex / Weight / Texture Paint / Grease Pencil Draw → view zooms (0.670, want 0.667) + pans, data unchanged (no stray stroke/selection); Pencil stroke afterwards still paints (control); fingers lifted one by one → remaining finger neither orbits nor paints (lift_one). No code change needed.
-- `v2_ops10` (new, regress_all): 16 remaining edit-mode ops no test covered = desktop Win + Linux 5.3.0.
-- Night odhad "tapped Shift → Shift DOUBLE_CLICK harmless": code-checked, no keymap binds LEFT_SHIFT double-click.
-*Důkaz*: t8_editors PASS PC Chrome + lean sim iPad; t8_twofinger PASS lean; t8_modes PASS PC + lean; v2_ops10 PASS PC + lean; tour 75/75 lean sim iPad (clip build).
-*Pushnuto*: fork `ipad-5.3` 61efefadc76 (= BLENDER_REF), master a3bdac6, 6e10769, 48eac67.
+- **Q1 (Lukáš 16:25, TOP)**: all PC tests now run HEADLESS Chrome (central switch in `scripts/pw_preload.mjs`, loaded for every test by `p2win/node.cmd`; no test edits). Same NVIDIA adapter as headed. Switch back: `echo offscreen` / `echo off` > `p2win/pw_quiet.txt`, or SHOW=1. Full PC regress started 14:58 was headed → stopped at 16:30 (test 92/186, 0 real FAIL so far: only expected XFAIL/fontbad), rest re-run headless.
+- **T8 menu/popover bug (web-only)** fork 0d4470b4efa: popup menu or popover over the 3D View: 2 fingers did not scroll a long menu (tapped Shift for 3D pan → menus ignore modified pan), 1 finger orbited instead of dragging in it, popover number field could not be dragged by finger. Popups now = holes in published touch viewports. `t8_menu_win.sh` before: scroll 17→17, drag 17→17, field 1017→1017; after: 17→25, 17→20, 1020→1125.
+- Movie Clip editor pinch = exact finger ratio (fork 61efefadc76, 1.221 → 1.616).
+- New tests in regress_all: `t8_editors` (12 editors), `t8_modes` (Edit/Sculpt/Vertex/Weight/Texture Paint/GP Draw: 2-finger nav, no stray stroke, Pencil still paints, lift one finger = no jump), `t8_menu`, `v2_ops10` (16 edit-mode ops = desktop Win+Linux).
+- Night odhad "tapped Shift → Shift DOUBLE_CLICK harmless": code-checked, no keymap binds it.
+*Důkaz*: t8_editors/t8_modes/t8_menu/t8_twofinger PASS PC + lean sim; touch, touch_modal, t8_modal, 14 touch journeys OK lean sim; tour 75/75 lean sim (after each fork change) and headless PC + lean sim; Q1: parity headless = headed (34 screenshots byte-identical), PC pick 22 tests headless 0 FAIL, `q1_focus_win.sh` 299 samples: foreground = Lukáš's game/YouTube, test Chrome never foreground, 0 test windows.
+*Pozor*: first version of q1_focus_win.sh started+activated Notepad once (~16:45) while Lukáš was in Fortnite — may have alt-tabbed him out once. Fixed (passive only), LESSONS line.
+*Pushnuto*: fork `ipad-5.3` 0d4470b4efa (= BLENDER_REF); master up to this STATUS.
 
 # NIGHT RUN Pá 11. 12. 00:10 → 13:00 (Opus) — M3, H77, T8
 Výsledek: 🟡 all 5 items done on PC (Chrome + lean sim iPad), regress green; iPad not verified.
