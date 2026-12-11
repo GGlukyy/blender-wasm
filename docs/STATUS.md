@@ -1,5 +1,5 @@
 # NIGHT RUN Pá 11. 12. 00:10 → 13:00 (Opus) — M3, H77, T8
-Výsledek: 🟡 all 5 items done on PC (Chrome + lean sim iPad); iPad not verified. Regress results: see *Důkaz* (REGRESS_PENDING).
+Výsledek: 🟡 all 5 items done on PC (Chrome + lean sim iPad), regress green; iPad not verified.
 *Co jsem udělal*
 - **M3** (commit 6dd6092): Web Lock + warning when Blender runs twice (iPad full-screen, PC bar), "close the other" saves autosave first. `m3_instance_win.sh` PASS.
 - **H77** (96202dd): stale files after update fixed: SW revalidates (`cache:"no-cache"`), new build version wipes bin cache + old IDB. `update_stale_win.sh` PASS (seed 283→284).
@@ -10,11 +10,14 @@ Výsledek: 🟡 all 5 items done on PC (Chrome + lean sim iPad); iPad not verifi
 *Důkaz*
 - `t8_twofinger_win.sh` (in regress_all) before: pinch+pan = pan only (dist ratio 1.000), pinch ×2 → 0.595. After (lean sim iPad AND PC Chrome): 3d_pinch 0.503 (want 0.5), 3d_pan cube moved 150.0,-60.0 px (= fingers), 3d_pinchpan dist 1.492 (want 1.5) + location moved, uv/node pan ok, uv/node pinch+pan ratio 1.616 (want 1.625).
 - touch, touch_modal, shiftsel, boxsel, loopcut, sculpt, drag_touch, gizmo_rs/move/touch, autokbd, kbdtext PASS lean sim; touch PASS PC. Tour 75/75 lean sim iPad + PC.
-- REGRESS_PENDING
+- Full `regress_sim` lean (`out/regress_sim_lean_1211.log`): only `journey ui` CHYBA (lean sim only, deterministic). Root cause: H75 GLSL change (8. 12.) changed WGSL keys; 05:29 reseed covered PC only, iPad probe1k EEVEE variants missing → 20 live translations in Shading → ~7 s stall → next tab click lost. Fix: iPad-mode reseed (+18, seed 344), verify 0 translations PC AND iPad, `journey ui` OK lean sim. LESSONS line added.
+- PC pick 20 tests (parity 12 ✅, interactive, undo, sculpt, touch, t8_twofinger, touch_modal, editors, saveload_all, bincache, cachecorrupt, restore_auto, h67_points, blend_open, files, addons, bar, autokbd, gpfill, eyedrop) 0 FAIL (`out/pick_pc_1211.log`). Tour 75/75 lean sim iPad with seed 344 (`out/tour_seed344_leansim.log`).
+- `package_pages.sh` 07:49 (seed 344, both T8 builds), `pages_win` PASS online+offline Chrome + SIM=1. **Publish = Lukáš.**
+- `m3_instance` added to regress_all (PASS via regress_pick PC + lean sim).
 *Co nefunguje / pozor*
 - 2-finger gesture during a hardware-keyboard modal (G with keyboard) now sends trackpad events instead of Shift+MMB (untested edge case, odhad harmless).
 - Shift tapped per frame in 3D View → Blender may see Shift DOUBLE_CLICK events (no keymap uses it; odhad harmless).
-- Camera view (Numpad 0): pinch keeps Blender's camera-zoom curve (not exact ratio).
+- Camera view (Numpad 0): fixed later (e2d7b13, fork e67d3c0be0c): pinch scales camera frame by exact ratio (cam_pinch 1.492).
 *Co otestovat na iPadu* (after publish; first open: NO site-data clearing → also tests H77)
 1. **2 prsty (hlavní):** výchozí kostka, dva prsty: roztáhni a zároveň posouvej → pohled se musí zároveň přibližovat I posouvat (dřív jen jedno). Kostka má zůstat „pod prsty" (roztažení 2× = kostka 2× větší). Totéž v UV editoru (UV Editing) a v Shading node editoru.
 2. **Plynulost:** otevři s `?perf=1` (vpravo nahoře FPS). Orbit 1 prstem 10 s v Solid, pak v Material Preview; pak 2 prsty pan+zoom. Napiš FPS (a jestli je to plynulejší než minule). Srovnej pocit s -=S=-.
@@ -22,7 +25,8 @@ Výsledek: 🟡 all 5 items done on PC (Chrome + lean sim iPad); iPad not verifi
 4. **M3:** otevři Blender v Safari i z plochy → musí se ukázat varování „Blender je otevřený i jinde".
 5. Pencil + 1 prst jako dřív (G/R/S z lišty, box select, sculpt) — nic se nesmí rozbít.
 *Co dál*: iPad numbers from (2) decide T8 next step (low-res while navigating / momentum / nothing). Proposals in T8_SHARIT.md need Lukáš.
-*Pushnuto*: master up to this STATUS; fork `ipad-5.3` c94763f601f.
+*Pushnuto*: master up to this STATUS; fork `ipad-5.3` e67d3c0be0c (= BLENDER_REF).
+*Úklid*: no test processes left (checked ps + Windows node `_test`); dev server :5173 I started 07:0x stopped again (curl 000).
 
 # LONG RUN SUMMARY (Po 7. 12. 19:54 → Út 8. 12. 22:00) — end of loop
 Výsledek: 🟡 many web≠desktop bugs fixed on PC (Chrome + lean sim iPad); **iPad not verified** for anything in this run. Publish = Lukáš.

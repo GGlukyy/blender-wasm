@@ -186,6 +186,7 @@ run v2_math2 scripts/v2_math2_win.sh # mathutils BVH/KD/geometry/matrix/noise = 
 run v2_handlers scripts/v2_handlers_win.sh # app handlers, PropertyGroup, register operátoru = desktop
 run dropbad scripts/dropbad_win.sh # neúspěšný import přetaženého souboru (.abc/.usd) ukáže lištu
 run recent scripts/recent_win.sh # Open Recent po reloadu: OPFS soubor zůstane, žádné mrtvé položky (Safari /tmp/websave)
+run m3_instance scripts/m3_instance_win.sh # M3: 2nd tab warns, "close the other" saves autosave + restores
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000
 run fuzz scripts/fuzz_win.sh
 run ui_fuzz scripts/ui_fuzz_win.sh
