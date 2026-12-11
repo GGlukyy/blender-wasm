@@ -100,7 +100,26 @@ export function installTouch(canvas) {
     const q = held; held = null;
     if (q) mouse("mousemove", q.x, q.y, 0, q.buttons, {}, false, true);
   };
-  const mouse = (type, x, y, button, buttons, extra = {}, fromPad = false, fromHeld = false) => {
+  /* T8(b): finger drags (orbit, UI drag) send at most one move per animation frame, like Chrome does
+   * for a real mouse. Uncoalesced 120 Hz touch moves halved Blender's frame rate (Solid orbit 28 fps vs
+   * 56 fps with a mouse, scripts/nav_perf_win.sh). `?movecoalesce=0` turns it off. */
+  const RAF_MOVES = qs.get("movecoalesce") !== "0";
+  let rafMove = null, rafId = 0;
+  const flushRaf = () => {
+    rafId = 0;
+    const q = rafMove; rafMove = null;
+    if (q) mouse("mousemove", q.x, q.y, 0, q.buttons, q.extra, false, false, true);
+  };
+  const dragMove = (x, y, buttons, extra = {}) => {
+    if (!RAF_MOVES) { mouse("mousemove", x, y, 0, buttons, extra); return; }
+    rafMove = { x, y, buttons, extra };
+    if (!rafId) rafId = requestAnimationFrame(flushRaf);
+  };
+  const mouse = (type, x, y, button, buttons, extra = {}, fromPad = false, fromHeld = false, fromRaf = false) => {
+    if (rafMove && !fromRaf) {   /* a press/release (or other move) must see the latest drag position first */
+      cancelAnimationFrame(rafId); rafId = 0;
+      if (type === "mousemove") rafMove = null; else flushRaf();
+    }
     if (padPending && !fromPad) {   /* anything else (press/release/other move) must see the latest pad position first */
       clearTimeout(padTimer); padTimer = 0;
       if (type === "mousemove") padPending = null; else flushPad();
@@ -275,10 +294,10 @@ export function installTouch(canvas) {
       }
     }
     else if (mode === "orbit") {
-      mouse("mousemove", p.x, p.y, 0, 4);
+      dragMove(p.x, p.y, 4);
     }
     else if (mode === "uidrag") {
-      mouse("mousemove", p.x, p.y, 0, 1);
+      dragMove(p.x, p.y, 1);
     }
     else if (mode === "two" && two && pointers.size === 2) {
       const c = centroid();
