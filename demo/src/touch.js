@@ -16,6 +16,8 @@
  * hidden with ?touch=0.
  */
 
+import { telEvent } from "./telemetry.js";
+
 const TAP_MAX_MS = 350;
 const TAP_MAX_PX = 8;
 const LONG_PRESS_MS = 500;
@@ -31,8 +33,38 @@ const PRESS_SETTLE_MS = 60;
 const PINCH_PX_PER_LN_IN = 120;
 const PINCH_PX_PER_LN_OUT = 210;
 
+/* T9a (iPad: "first touch after idle/sleep is delayed"; PC/sim shows no idle penalty, t9a_wake): first pointer/key
+ * input after >= 3 s without input → how long until the main thread's next rAF and until the Blender loop
+ * iterates (blender_web_main_steps export). window.__WAKE__ + telemetry event "wake" (?tel=1 session). */
+function installWakeProbe() {
+  let lastInput = performance.now();
+  const probe = () => {
+    const now = performance.now(), idle = now - lastInput;
+    lastInput = now;
+    const M = window.Module;
+    if (idle < 3000 || !M || !M._blender_web_main_steps) return;
+    const s0 = M._blender_web_main_steps();
+    const r = { idle_s: +(idle / 1000).toFixed(1), raf_ms: -1, step_ms: -1, step3_ms: -1, vis: document.visibilityState };
+    requestAnimationFrame(() => { r.raf_ms = Math.round(performance.now() - now); });
+    const poll = () => {
+      const d = M._blender_web_main_steps() - s0, t = Math.round(performance.now() - now);
+      if (d >= 1 && r.step_ms < 0) r.step_ms = t;
+      if (d >= 3 && r.step3_ms < 0) r.step3_ms = t;   /* event handled + redrawn: ~3 iterations */
+      if ((r.step3_ms >= 0 && r.raf_ms >= 0) || t > 5000) {
+        (window.__WAKE__ = window.__WAKE__ || []).push(r);
+        telEvent("wake", r);
+        return;
+      }
+      setTimeout(poll, 2);
+    };
+    poll();
+  };
+  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, probe, true);
+}
+
 export function installTouch(canvas) {
   const qs = new URLSearchParams(location.search);
+  installWakeProbe();
   const sticky = { shift: false, ctrl: false, alt: false };
   let updateArmed = () => {};
   const pointers = new Map(); /* id -> {x, y, type, x0, y0, t0} */
