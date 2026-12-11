@@ -18,6 +18,8 @@ def _wait():
         out('OPS cjk after exists', os.path.exists(FONT), 'w', w())
         try:
             fid = blf.load(FONT); blf.size(fid, 20.0); out('WEB_CJKDBG direct id', fid, 'w', round(blf.dimensions(fid, S)[0], 1))
+            import shutil; shutil.copyfile(FONT, '/tmp/cjk_copy.woff2'); f2 = blf.load('/tmp/cjk_copy.woff2'); blf.size(f2, 20.0)
+            out('WEB_CJKDBG fresh id', f2, 'w', round(blf.dimensions(f2, S)[0], 1))
             import hashlib; b = open(FONT, 'rb').read(); out('WEB_CJKDBG size', os.path.getsize(FONT), 'read', len(b), 'md5', hashlib.md5(b).hexdigest(), 'head', b[:4])
         except Exception as e: out('WEB_CJKDBG read ERR', e)
         for a in bpy.context.screen.areas: a.tag_redraw()

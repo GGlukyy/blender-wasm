@@ -923,6 +923,13 @@ const scan = (t) => {
   if (/^Blender quit\b/.test(t.trim())) showQuit();
   { const m = /^WEB_RESTORED (\d+)/.exec(t.trim()); if (m) showRestored(m[1]); }
   if (/^WEB_CJK_NEED\b/.test(t.trim())) loadCjkFont("lang").then((ok) => { if (ok) try { FS.writeFile("/tmp/cjk_ready.txt", "1"); } catch (_) {} });
+  /* H62: the first BLF stack entry of the font sometimes stays glyph-less for the whole session (a fresh load of the same
+   * bytes under another path renders fine) → offer the bytes under a 2nd name; the next font reinit loads it as a new entry. */
+  if (t.trim() === "WEB_CJK_ALT" && cjkBytes) cjkBytes.then((b) => {
+    const p = CJK_PATH.replace(".woff2", " Web.woff2");
+    assetIndex.files.set(p, b); addToTree(assetIndex.dirs, p.split("/"), false);
+    try { FS.writeFile("/tmp/cjk_alt.txt", "1"); } catch (_) {}
+  }).catch(() => {});
   if (/^WEB_FONT (BAD|ERR)\b/.test(t.trim()) && !document.getElementById("font-bad")) {
     const n = document.createElement("div"); n.id = "font-bad";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
@@ -2328,6 +2335,10 @@ def _cjk_tick():
             else:
                 # the font face came up without glyphs (its own width = tofu too): unload so the next reinit reopens it
                 import blf; blf.unload(_CJK_FONT); print('WEB_CJK_RETRY', _cjk['tries'], flush=True)
+                # H62: if that keeps failing, JS adds the same font under a 2nd name (fresh stack entry renders fine)
+                if _cjk['tries'] == 3: print('WEB_CJK_ALT', flush=True)
+        if os.path.exists('/tmp/cjk_alt.txt'):
+            os.remove('/tmp/cjk_alt.txt'); print('WEB_CJK_ALTOK', flush=True)
     except Exception as e: print('WEB_CJK ERR', e, flush=True)
     return 1.0
 bpy.app.timers.register(_cjk_tick, first_interval=2.0, persistent=True)

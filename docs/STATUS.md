@@ -15,9 +15,9 @@ Výsledek: 🟡 Q1 done (tests headless, no focus steal); 2 web touch fixes (pop
 3. **2 prsty v ostatních editorech:** Outliner, Timeline/Dope Sheet, Graph editor, Text editor, Properties → posun 2 prsty funguje (Properties pinch = zoom panelů, jako na Macu).
 4. **2 prsty ve Sculpt / Texture Paint / Weight Paint / Grease Pencil Draw:** pohled se posune/přiblíží, nevznikne žádný tah. Zvedni prsty postupně → nic necukne.
 *Co nefunguje / pozor*: Text editor scrolls 1 line per 4 px of finger (upstream trackpad speed, not 1:1). CJK lazy font (H62) flaky 1× in regress (known).
-- H62 (CJK lazy font flake, 20:15–20:40): failing run = the BLF stack entry itself renders tofu (direct `blf.load` id 3 → 216 vs 262), file bytes complete (md5 ok), retries never recover. Not fixed; data + next step in BACKLOG H62.
-*Co dál*: iPad feel tests above + night list; H62 next step (fresh unique-path font load on retry); T8 proposals in `docs/T8_SHARIT.md` wait for Lukáš.
-*Úklid*: no test/regress processes (WSL ps + Windows node/test-Chrome count 0); vite :5173 left running by the 07:49 agent run stopped (curl 000). Tests are headless now, so a later run can start vite without bothering Lukáš.
+- **H62 fixed (workaround, main.js)**: CJK lazy font sometimes stayed squares for the whole session (BLF stack entry sticky-bad; a fresh load under another path works: 216 vs 262). After 3 failed retries JS adds the font under a 2nd name → reinit picks it up. 40 lean sim runs 0 FAIL (ALT rescued 5; before ~1/10). cjk_win PASS, tour 75/75 lean sim, Pages repackaged 21:11 + pages_win PASS (Chrome + SIM=1). Root cause in BLF/FreeType still unknown (BACKLOG H62).
+*Co dál*: iPad feel tests above + night list; H62 root cause (optional); T8 proposals in `docs/T8_SHARIT.md` wait for Lukáš.
+*Úklid*: no test/regress processes (WSL ps + Windows node/test-Chrome count 0); vite :5173 left by the 07:49 agent run stopped; I restarted it 20:40 for H62 and stopped it again at the end. Tests are headless now, so a later run can start vite without bothering Lukáš.
 *Pushnuto*: fork `ipad-5.3` 0d4470b4efa (= BLENDER_REF); master up to this STATUS.
 
 # NIGHT RUN Pá 11. 12. 00:10 → 13:00 (Opus) — M3, H77, T8
