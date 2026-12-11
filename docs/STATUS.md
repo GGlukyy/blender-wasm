@@ -1,3 +1,11 @@
+# SHORT RUN Pá 11. 12. 21:43 → 22:00 (Opus) — wrap-up only
+Výsledek: 🟡 no code change (17 min slot too short for H78/T9 incl. build+regress).
+*Co jsem udělal*: read WEEKEND/STATUS/BACKLOG; checked no test processes running (0 node/chrome/playwright in WSL).
+*Důkaz*: n/a. *Co nefunguje*: H78, T9a, T9b, T9c still `[ ]` (BACKLOG top) — untouched by day run too.
+*Co otestovat na iPadu*: same as day run below.
+*Co dál (next run, in order)*: H78 (lean sim fresh profile: Layout→Texture Paint→Shading immediately, count live WGSL translations + main-thread stall; reseed iPad if missing) → T9a → T9b → T9c.
+*Pushnuto*: master = this STATUS only.
+
 # DAY RUN Pá 11. 12. 14:12 → 22:00 (Opus) — T8 follow-ups + Q1 quiet tests
 Výsledek: 🟡 Q1 done (tests headless, no focus steal); H62 CJK flake fixed; 2 web touch fixes (popup menus/popovers over 3D View, Movie Clip pinch); T8 checked in 12 editors + 6 modes. iPad not verified.
 *Co jsem udělal*
