@@ -694,13 +694,43 @@ export function installTouch(canvas) {
   toggleMore.title = "Další klávesy (E, Space, F2, Ctrl+S…)";
   btn("📁", openFiles).title = "Soubory: nahrát / stáhnout";
   btn("⌨", showKeyboard).title = "Klávesnice (psaní do polí, přejmenování)";
-  const hide = btn("✕", () => bar.remove());
+  /* T9b: collapsed = only a small ⌨ pill at the bar's place; tap it to open the bar again. */
+  const pill = document.createElement("button");
+  pill.id = "touchbar-pill";
+  pill.textContent = "⌨ ▴";
+  pill.title = "Ukázat lištu kláves";
+  pill.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:30px;z-index:90;display:none;height:30px;padding:0 12px;" +
+    "border-radius:15px;border:1px solid #555;background:rgba(28,28,28,.75);color:#ccc;font:600 14px system-ui,sans-serif;touch-action:manipulation";
+  pill.addEventListener("pointerdown", (e) => e.preventDefault());
+  let ready = false, collapsed = false, userOpened = false;
+  const setCollapsed = (c) => {
+    collapsed = c;
+    if (!ready) return;
+    bar.style.display = c ? "none" : "flex";
+    pill.style.display = c ? "block" : "none";
+  };
+  pill.addEventListener("click", () => { userOpened = true; setCollapsed(false); });
+  const hide = btn("✕", () => { userOpened = false; setCollapsed(true); });
   hide.title = "Skrýt lištu";
   bar.appendChild(more);   /* last, so the 2nd row wraps below ALL first-row buttons */
+  /* T9b: iPad has no API for "a keyboard is attached" → a TRUSTED keydown outside text fields (the iOS soft keyboard
+   * only types into a focused input; our bar dispatches untrusted events) means a hardware keyboard: collapse the bar
+   * and remember it (localStorage hwkbd=1). After the user opens it again it stays open for this session.
+   * Automated tests keep the bar unless ?hwkbd=1 (they type on a "hardware" keyboard all the time); ?hwkbd=0 = off. */
+  const autoHide = qs.get("hwkbd") === "1" || (qs.get("hwkbd") !== "0" && !navigator.webdriver);
+  try { collapsed = autoHide && localStorage.getItem("hwkbd") === "1"; } catch {}
+  window.addEventListener("keydown", (e) => {
+    if (!e.isTrusted || !autoHide || userOpened || collapsed || !ready) return;
+    const a = document.activeElement;
+    if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable)) return;
+    try { localStorage.setItem("hwkbd", "1"); } catch {}
+    setCollapsed(true);
+  }, true);
   /* M6: the bar used to sit on top of the splash / "Launch Blender" screen; show it only once Blender draws. */
   bar.style.display = "none";
   document.body.appendChild(bar);
+  document.body.appendChild(pill);
   const showWhenReady = setInterval(() => {
-    if (window.__BGUI__ && window.__BGUI__.window) { bar.style.display = "flex"; clearInterval(showWhenReady); }
+    if (window.__BGUI__ && window.__BGUI__.window) { ready = true; setCollapsed(collapsed); clearInterval(showWhenReady); }
   }, 300);
 }
