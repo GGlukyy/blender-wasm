@@ -22,7 +22,7 @@ Not worth copying: native UIKit panels/menus (our rule: real Blender UI, `docs/T
 ## Proposals for Lukáš (NOT implemented — UI change needs his OK)
 
 1. **Puck** (cheap, JS only, ~1 h): a 44 px dot floating over the canvas (draggable, position in localStorage). Tap = expands into 4 round buttons around it: Shift / Ctrl / Alt (sticky, reuse `sticky` + key bar code) + "☰" = W/Spacebar menu. Long-press dot = hide key bar. Replaces the key bar's modifier buttons for people who keep the bar hidden. Risk: covers viewport content; needs Lukáš's feel test.
-2. **Confirm/Cancel bar during a modal tool** (cheap, JS only, ~1 h): while `penModal || modalArmed` show ✓ (Enter) and ✗ (Esc) big buttons at the bottom centre; a tap in the viewport then no longer has to confirm. Matches -=S=- and Nomad. Risk: today's "Pencil lift confirms" flow changes → Lukáš decides which one stays default.
-3. **2-finger tap = Undo, 3-finger tap = Redo** (Procreate/Nomad convention, ~30 min in `touch.js` `mode==="two"` end without movement). Conflict: none today (2-finger tap does nothing).
+2. **[REJECTED by Lukáš 11. 12. — do not implement]** **Confirm/Cancel bar during a modal tool** (cheap, JS only, ~1 h): while `penModal || modalArmed` show ✓ (Enter) and ✗ (Esc) big buttons at the bottom centre; a tap in the viewport then no longer has to confirm. Matches -=S=- and Nomad. Risk: today's "Pencil lift confirms" flow changes → Lukáš decides which one stays default.
+3. **[APPROVED 11. 12. → BACKLOG T9c]** **2-finger tap = Undo, 3-finger tap = Redo** (Procreate/Nomad convention, ~30 min in `touch.js` `mode==="two"` end without movement). Conflict: none today (2-finger tap does nothing).
 4. **Double-tap empty viewport = Frame Selected/All** (`view3d.view_selected` / Home), ~30 min.
 5. **Momentum after a fast orbit flick** (decay like -=S=- `0.998^ms`), JS rAF loop sending more orbit moves, ~1 h. Taste question.
