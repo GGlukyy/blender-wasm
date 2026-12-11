@@ -699,12 +699,14 @@ if (new URLSearchParams(location.search).get("perf") === "1") {
   const attach = () => document.body.appendChild(note);
   if (document.body) attach(); else document.addEventListener("DOMContentLoaded", attach);
   let first = 0, hideT = 0;
-  new BroadcastChannel("blender-compile").onmessage = () => {
+  /* 2 = one compile that alone blocks for seconds starts now (H78: live WGSL translation of a big
+   * shader) → show at once and keep it until the next message (or 60 s). */
+  new BroadcastChannel("blender-compile").onmessage = (e) => {
     const now = performance.now();
     if (!first) first = now;
-    if (now - first > 700) note.style.display = "block";
+    if (now - first > 700 || e.data === 2) note.style.display = "block";
     clearTimeout(hideT);
-    hideT = setTimeout(() => { note.style.display = "none"; first = 0; window.__COMPILE_SHOWN__ = false; }, 2500);
+    hideT = setTimeout(() => { note.style.display = "none"; first = 0; window.__COMPILE_SHOWN__ = false; }, e.data === 2 ? 60000 : 2500);
     if (note.style.display === "block") window.__COMPILE_SHOWN__ = true;
   };
 }
