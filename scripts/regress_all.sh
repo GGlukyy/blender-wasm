@@ -24,6 +24,7 @@ run gpfill scripts/gpfill_win.sh
 run eyedrop scripts/eyedrop_win.sh
 run v2_shot scripts/v2_shot_win.sh
 run v2_shotarea scripts/v2_shotarea_win.sh
+run v2_qedit scripts/v2_qedit_win.sh # H73 leftover: texture paint Quick Edit (paint.image_from_view) = desktop
 run v2_uv2 scripts/v2_uv2_win.sh
 run vpr_cmp scripts/vpr_cmp_win.sh
 run v2_pass scripts/v2_pass_win.sh
