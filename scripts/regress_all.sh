@@ -123,6 +123,7 @@ run v2_vw scripts/v2_vw_win.sh # 8. 12.: Vertex Weight Edit/Mix/Proximity modifi
 run v2_con scripts/v2_con_win.sh # 8. 12.: object/bone constraints (19) = desktop
 run v2_ops5 scripts/v2_ops5_win.sh # 8. 12.: subdivide_edgering, vert_connect_nonplanar, rotate_normal, freestyle mark, drivers = desktop
 run v2_ops9 scripts/v2_ops9_win.sh # 11. 12.: auto-merge, X-mirror, slides, proportional falloffs, push/pull, snap, origin_set, skin resize = desktop
+run v2_ops10 scripts/v2_ops10_win.sh # 11. 12.: remaining edit-mode ops (connect path, offset slide, merges, select axis/path, attribute_set) = desktop
 run v2_ops6 scripts/v2_ops6_win.sh # 8. 12.: normals tools, dissolve, extrude indiv/manifold, planar, relax, symmetry_snap, UV weld/pin/align = desktop
 run v2_ops7 scripts/v2_ops7_win.sh # 8. 12.: curve edit ops (subdivide/extrude/split/separate/smooth/tilt/decimate/dissolve/make_segment/convert) = desktop
 run v2_ops8 scripts/v2_ops8_win.sh # 8. 12.: object ops join/separate/origin/apply/parent/dup/links/modifiers/vgroups/shapekeys/slots/datatransfer = desktop
