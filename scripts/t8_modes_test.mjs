@@ -114,5 +114,21 @@ for (const st of ["EDIT", "SCULPT", "VERTEX_PAINT", "WEIGHT_PAINT", "TEXTURE_PAI
   check(st.toLowerCase(), a.mode === b.mode && Math.abs(ratio - 1 / 1.5) < 0.035 && locd > 0.05 && b.sig === a.sig && c.sig !== b.sig,
     `mode ${a.mode}→${b.mode} 2-finger: dist ratio=${ratio.toFixed(3)} want 0.667 locΔ=${locd.toFixed(3)} data ${a.sig}→${b.sig} (want same); Pencil control ${b.sig}→${c.sig} (want changed)`);
 }
+{ /* fingers lifted one by one (usual on iPad): after the 1st lift the remaining finger must neither orbit nor paint */
+  await wait(1000); const a = P(), { cx, cy } = a;
+  if (process.env.T8DBG) await page.evaluate(() => { window.__pe = []; const c = document.getElementById("canvas");
+    for (const t of ["pointerdown", "pointerup", "pointercancel", "touchend", "touchstart"]) c.addEventListener(t, (e) => window.__pe.push(t + ":" + (e.pointerId ?? [...e.changedTouches].map((x) => x.identifier).join("/"))), true); });
+  await touch("touchStart", [[cx - 90, cy], [cx + 90, cy]]); await wait(30);
+  for (let i = 1; i <= 30; i++) { await touch("touchMove", [[cx - 90 - i * 2, cy], [cx + 90 + i * 2, cy]]); await wait(16); }
+  await wait(300); const b = P();
+  /* CDP touchEnd releases the LISTED points (a point missing from a touchMove is NOT released). Left finger (id 0) up, right one (id 1) stays and drags. */
+  const t1 = (x, y) => cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: box.x + x, y: box.y + y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [{ x: box.x + cx - 150, y: box.y + cy, id: 0, radiusX: 4, radiusY: 4, force: 1 }] }); await wait(50);
+  for (let i = 1; i <= 30; i++) { await t1(cx + 150 - i * 6, cy + i * 3); await wait(16); }
+  if (process.env.T8DBG) console.log("T8 dbg events " + JSON.stringify(await page.evaluate(() => window.__pe)));
+  await touch("touchEnd", []); await wait(1200); const c = P();
+  check("lift_one", Math.abs(b.dist / a.dist - 1) > 0.05 && Math.abs(c.dist / b.dist - 1) < 0.002 && Math.hypot(...c.loc.map((v, i) => v - b.loc[i])) < 0.002 && c.sig === b.sig,
+    `pinch dist ${a.dist}→${b.dist}; after 1st lift drag: dist ${c.dist} loc ${c.loc} data ${b.sig}→${c.sig} (want unchanged)`);
+}
 console.log("T8 " + (bad ? "FAIL" : "PASS"));
 await browser.close();
