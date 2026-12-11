@@ -1,3 +1,13 @@
+# DAY RUN Pá 11. 12. 14:12 → 22:00 (Opus) — T8 follow-ups (night list was done)
+Výsledek: 🟡 (draft) T8 checked in 12 more editors + 5 paint/edit modes; 1 small web fix (Movie Clip pinch). iPad not verified.
+*Co jsem udělal*
+- `t8_editors_win.sh` (new, regress_all): 2-finger pan + pinch in text, outliner, graph, dopesheet, VSE, spreadsheet, properties, NLA, console, info, clip, GN editor. All worked except Movie Clip pinch (ratio 1.221) → fork 61efefadc76 (exact finger ratio like image editor) → 1.616. Text editor = upstream 1 line per 4 px (not 1:1, upstream design).
+- `t8_modes_win.sh` (new, regress_all): 2-finger pinch+pan ON the mesh in Edit / Sculpt / Vertex / Weight / Texture Paint → view zooms (0.670, want 0.667) + pans, data unchanged (no stray stroke/selection); Pencil stroke afterwards still paints (control). No code change needed.
+- `v2_ops10` (new, regress_all): 16 remaining edit-mode ops no test covered = desktop Win + Linux 5.3.0.
+- Night odhad "tapped Shift → Shift DOUBLE_CLICK harmless": code-checked, no keymap binds LEFT_SHIFT double-click.
+*Důkaz*: t8_editors PASS PC Chrome + lean sim iPad; t8_twofinger PASS lean; t8_modes PASS PC + lean; v2_ops10 PASS PC + lean; tour 75/75 lean sim iPad (clip build).
+*Pushnuto*: fork `ipad-5.3` 61efefadc76 (= BLENDER_REF), master a3bdac6, 6e10769, 48eac67.
+
 # NIGHT RUN Pá 11. 12. 00:10 → 13:00 (Opus) — M3, H77, T8
 Výsledek: 🟡 all 5 items done on PC (Chrome + lean sim iPad), regress green; iPad not verified.
 *Co jsem udělal*
