@@ -2117,8 +2117,10 @@ bpy.app.handlers.load_post.append(_on_new)
 # B3k: lite platí i po File ▸ New / otevření souboru (persistent). Původní hodnoty si pamatuje a do .blend je při ukládání
 # vrátí (save_pre), po uložení zase lite (save_post), takže soubor z iPadu má na PC svoje stíny / vzorky.
 _ml_orig = {}
+# H80 (12. 12.): taa_samples 1 → 16 (= desktop). With 1 EEVEE never accumulated → static MP kept dots + jagged edges on iPad.
+# Measured (h80_taa_win): 16 redraws after a change, then idle (0 frames); GPU tex MB unchanged; noise vs 64 n40 1599 → 11.
 def _ml_items(sc):
-    return ((sc.render, 'render', 'preview_pixel_size', '${MP_LITE_PX}'), (sc.eevee, 'eevee', 'taa_samples', 1), (sc.eevee, 'eevee', 'use_shadows', False),
+    return ((sc.render, 'render', 'preview_pixel_size', '${MP_LITE_PX}'), (sc.eevee, 'eevee', 'taa_samples', 16), (sc.eevee, 'eevee', 'use_shadows', False),
             (sc.eevee, 'eevee', 'use_raytracing', False), (sc.eevee, 'eevee', 'use_volumetric_shadows', False), (sc.eevee, 'eevee', 'use_gtao', False))
 def _mp_lite_eevee(*a):
     if '${MP_LITE}' != '1': return

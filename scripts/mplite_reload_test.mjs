@@ -11,7 +11,7 @@ def st(tag):
 def a():
     st('0'); bpy.ops.wm.read_homefile(); return None
 def b():
-    st('1'); sc = bpy.context.scene; sc.eevee.use_shadows = True; sc.eevee.taa_samples = 16
+    st('1'); sc = bpy.context.scene; sc.eevee.use_shadows = True; sc.eevee.taa_samples = 32
     bpy.ops.wm.save_as_mainfile(filepath='/tmp/ml_shadows.blend'); bpy.ops.wm.open_mainfile(filepath='/tmp/ml_shadows.blend'); return None
 def c():
     st('2'); bpy.ops.wm.save_as_mainfile(filepath='/tmp/ml_shadows.blend'); st('3'); bpy.ops.wm.save_as_mainfile(filepath='/tmp/ml_copy.blend', copy=True); return None
@@ -39,7 +39,7 @@ await page.goto("http://localhost:5173/?tel=0&" + q, { waitUntil: "load" });
 await page.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {});
 await page.getByRole("button", { name: /Launch Blender/ }).click();
 for (let i = 0; i < 1800 && !res["5"]; i++) await new Promise(r => setTimeout(r, 100));
-const lite = (s) => /shadows=False taa=1 rt=False/.test(s || "");
-const orig = (s) => /saved shadows=True taa=16/.test(s || "");
+const lite = (s) => /shadows=False taa=16 rt=False/.test(s || "");
+const orig = (s) => /saved shadows=True taa=32/.test(s || "");
 console.log(["0", "1", "2", "3"].every(k => lite(res[k])) && orig(res["4"]) && orig(res["5"]) && res["6"] === "dirty=False" ? "PASS mplite_reload" : `FAIL mplite_reload ${JSON.stringify(res)}`);
 await browser.close();
