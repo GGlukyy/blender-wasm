@@ -23,5 +23,10 @@ const enCtx = await probe("&lang=cs", { locale: "en-US" });
 chk(enCtx.lang === "cs" && /^Skutečný Blender/.test(enCtx.pitch), "?lang=cs on an English browser → Czech " + JSON.stringify(enCtx));
 const enNav = await probe("", { locale: "en-US" });
 chk(enNav.lang === "en" && /^Real Blender/.test(enNav.pitch), "en-US browser, no ?lang → English " + JSON.stringify(enNav));
+/* closed.html (M3: the other tab was closed): static page, same language rule */
+const closedTxt = async (ctxOpt) => { const c = await browser.newContext(ctxOpt); const p = await c.newPage();
+  await p.goto("http://localhost:5173/closed.html"); const t = await p.locator("#m1").innerText(); await c.close(); return t; };
+const cCs = await closedTxt({}), cEn = await closedTxt({ locale: "en-US" });
+chk(/^Tento Blender byl zavřen/.test(cCs) && /^This Blender was closed/.test(cEn), "closed.html cs/en " + JSON.stringify([cCs.slice(0, 30), cEn.slice(0, 30)]));
 console.log(fail ? "FAIL l2_lang " + fail : "PASS l2_lang");
 await browser.close();
