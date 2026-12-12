@@ -1,3 +1,27 @@
+# RUN So 12. 12. 13:02 → 23:00 (Opus) — H80, L6, L3, L2 (+ L1 prep)
+Výsledek: ✅ H80, L2, L3 done + proven on PC (Chrome + lean sim iPad); L6 proposal ready (waits for Lukáš's pick); L1/L4/L5 rename prepared as one script. iPad not verified.
+*Co jsem udělal*:
+- **H80** MP lite `taa_samples` 1 → 16 (`main.js` `_ml_items`). Cause confirmed by measurement: with 1 EEVEE never accumulates → static MP keeps dots + jagged edges.
+- **L6** launch screen: `?splash=a` (default, centered) | `b` (2 columns) | `old`. Shared DOM, CSS variants, dark Blender greys, own mark (wireframe cube), status (build/edition/network/storage), trust block, links (source, touch guide, issues), credit footer. `BRAND` const in main.js. iPad options hidden during startup console.
+- **L3** font: Inter (Blender's own UI font, OFL) self-hosted `demo/public/fonts/Inter.woff2`, Google Fonts removed. THIRD_PARTY.
+- **L2** `demo/src/i18n.js` `csen(cs, en)`; ~60 web-shell strings (banners, key bar tooltips, M3, update/restore, open dialog, file panel, splash). cs/sk device → Czech, else English; `?lang=cs|en` (remembered). Test browsers run cs-CZ via `pw_preload.mjs --lang` (PW_LANG overrides) → old Czech asserts unchanged.
+- **L1/L4/L5 prep** `scripts/rename_brand.sh "<Name>" ["<Short>"]` (+ICON=1 own icon from `docs/launch/brand/`). Not run.
+- README: badge without Blender logo, "5.3" not "5.3 alpha", Cycles/Next lines.
+*Důkaz*:
+- `scripts/h80_taa_win.sh` (lean sim iPad, new, in regress_all) PASS: default_taa=16; redraws after change = N, then 0 frames in 4 s (no constant GPU load); GPU tex 113 MB / heap 210 MB same for N=1..64; noise n40 vs 64-sample ref N=1 698–1599, 8 184–359, **16 8–11** (limit 100 = mp_desk). Shots `out/win/h80/h80_{1,16}.png`.
+- `mplite_reload` lean sim PASS (spec: lite taa=16; test's user value 16→32 so save-restore still checked).
+- `scripts/l2_lang_win.sh` PASS (cs default, ?lang=en, ?lang=cs on en-US, en-US default). `scripts/l6_splash_win.sh` 12/12 PASS (a/b/old × iPad land/port, desktop, phone).
+- tour 75/75 PC + 75/75 lean sim iPad. regress_pick PC 16 tests PASS (touch bar m3_instance dropbad cachecorrupt bincache memhud×3 restore_auto p0opts t9b_hwkbd autokbd u3_open files h78_ws); same list lean sim iPad PASS (p0opts known-skip in sim) + l2_lang + l6_splash.
+- `package_pages.sh` OK (0 googleapis, font `url(../fonts/Inter.woff2)`), `pages_win` PASS online+offline, also SIM=1.
+*Co nefunguje*: L6 not picked yet (default = variant a until Lukáš decides). Python-side Blender popups still Czech/English as before (not in L2 scope). L3 commit holds only the font file; the index.html/styles.css font lines went into the L2+L6 commit.
+*Co otestovat na iPadu* (in order):
+1. **H80**: Shading/Material Preview, stop moving → dots/jagged edges disappear within ~1 s (16 frames). Check: no lag/heat when idle, RAM label same as before.
+2. **L6**: open the page 3× — `?splash=a`, `?splash=b`, `?splash=old` (portrait + landscape). Pick one (or say what to change). Screens on PC: `out/launch_screen/l6_{a,b,old}_{ipad_land,ipad_port,desktop,phone}.png`, phases `l6ph_*`.
+3. **L2**: iPad in Czech → banners Czech; `?lang=en` → English (key bar tooltips, update banner, Open .blend dialog). `?lang=cs` back.
+4. Name: say the name → I run `scripts/rename_brand.sh` (+ own icon = cube mark).
+*Co dál*: Lukáš picks L6 variant + name (L1). T9a needs iPad wake numbers. H79 parked.
+*Pushnuto*: master 4850d47 (H80), f4e7403 (L3), 3c3de34 (L2+L6), d93cdbb (rename prep), README, 4fdb2ea (L6 console). No fork change.
+
 # SHORT RUN So 12. 12. 12:43 → 13:00 (Opus) — wrap-up only
 Výsledek: 🟡 no code change (17 min slot too short for H80 measure 1/4/8/16 + tour + regress; L6 not started).
 *Co jsem udělal*: read WEEKEND/STATUS/BACKLOG; H80 prep: lite value is `demo/src/main.js:2121` `_ml_items` (`taa_samples`, 1); `scripts/mplite_reload_test.mjs:42` asserts `taa=1` → update regex to new N together with the change (spec change, not weakening). No JS idle/frame throttle found in main.js (grep idle/throttle) → accumulation stop depends only on Blender's own redraw; still verify viewport stops redrawing after N samples. Existing compare tool for noise: `scripts/mp_desk_win.sh` / `mp_desk_test.py`.
