@@ -884,7 +884,8 @@ html:not([data-splash="old"]) #exp-opts {
 }
 
 /* Startup console (after Launch): dark, the info block makes room for it. */
-html:not([data-splash="old"]) #splash-shell[data-phase="console"] .sp-info {
+html:not([data-splash="old"]) #splash-shell[data-phase="console"] .sp-info,
+html:not([data-splash="old"]) #splash-shell[data-phase="console"] #exp-opts {
   display: none;
 }
 
