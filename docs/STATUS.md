@@ -15,7 +15,13 @@ Výsledek: ✅ H80, L2, L3 done + proven on PC (Chrome + lean sim iPad); L6 prop
 - tour 75/75 PC + 75/75 lean sim iPad. regress_pick PC 16 tests PASS (touch bar m3_instance dropbad cachecorrupt bincache memhud×3 restore_auto p0opts t9b_hwkbd autokbd u3_open files h78_ws); same list lean sim iPad PASS (p0opts known-skip in sim) + l2_lang + l6_splash.
 - **Full regress after all changes (pw_preload `--lang` touches every test)**: `regress_sim.sh` lean iPad (`out/regress_sim_lean_1212c.log`, 14:05–17:10) **0 real FAIL** (only XFAIL ui_translate), journey TABULKA all OK, seed_verify 0 translations; PC `regress_all` (`out/regress_pc_1212c.log`, 17:15–20:38) **0 FAIL**, journey all OK, seed 0. fluidmsg PASS cs + `lang=en`; restore PASS cs + en-US (English popup `out/win/restore_offer_en.png`).
 - `package_pages.sh` OK (0 googleapis, no external URLs except links, font `url(../fonts/Inter.woff2)`), `pages_win` PASS online+offline, also SIM=1 (re-run 20:40 on final state).
-*Úklid*: vite :5173 I started 13:03 stopped (curl 000); no regress/test node or test Chrome left (WSL ps + Windows CIM count 0); no ask.txt.
+*Úklid*: vite :5173 (started 13:03, stopped 20:42, restarted 20:45 for the evening tests) stopped at the end (curl 000); no regress/test node or test Chrome left (WSL ps + Windows CIM count 0); no ask.txt.
+*Evening (20:45–21:50, stop-hook: continue)*:
+- H80 perf: 16 samples settle ~0.8 s lean sim PC (1 sample 0.55 s, 64 2.1 s; incl. ~0.5 s measuring latency); touch latency during accumulation no penalty (`h80_lat_test.mjs`: busy med 182 vs 216 ms at taa 1). Fixed an h80 test race (cmd file overwritten before Python read it → now waits for ack, FAILs if not applied).
+- **H81** (bug hunt, English touch user): Files panel (📁) listed `/tmp/dirty.txt` (our flag) → shell control files hidden; files/u3_import/bar PASS PC + lean sim.
+- L2 extra: `closed.html` cs/en; Czech users get the Czech touch guide link. L6 fix: theme-color/color-scheme dark (Safari bar tint was white).
+- Hunt notes, not bugs: Ctrl+O on Chrome = direct system picker (U3); Blender's own UI languages absent on web (locales 0 vs 51) = known INVENTURA row. README: I had removed "English UI only" by mistake → restored.
+- Final: tour 75/75 PC + lean sim, `pages_win` PASS PC + SIM (21:45 rebuild). Full regress ran before the evening changes (all small, covered by the picked tests above).
 *Co nefunguje*: L6 not picked yet (default = variant a until Lukáš decides). Python-side Blender popups still Czech/English as before (not in L2 scope). L3 commit holds only the font file; the index.html/styles.css font lines went into the L2+L6 commit.
 *Co otestovat na iPadu* (in order):
 1. **H80**: Shading/Material Preview, stop moving → dots/jagged edges disappear within ~1 s (16 frames). Check: no lag/heat when idle, RAM label same as before.
@@ -23,7 +29,7 @@ Výsledek: ✅ H80, L2, L3 done + proven on PC (Chrome + lean sim iPad); L6 prop
 3. **L2**: iPad in Czech → banners Czech; `?lang=en` → English (key bar tooltips, update banner, Open .blend dialog). `?lang=cs` back.
 4. Name: say the name → I run `scripts/rename_brand.sh` (+ own icon = cube mark).
 *Co dál*: Lukáš picks L6 variant + name (L1). T9a needs iPad wake numbers. H79 parked.
-*Pushnuto*: master 4850d47 (H80), f4e7403 (L3), 3c3de34 (L2+L6), d93cdbb (rename prep), README, 4fdb2ea (L6 console), 3d5d0bd + 877f482 (L2 in-Blender + RAM label), docs (REVIEW, STRANKA, LESSONS). No fork change, no BLENDER_REF change.
+*Pushnuto*: master 4850d47 (H80), f4e7403 (L3), 3c3de34 (L2+L6), d93cdbb (rename prep), README, 4fdb2ea (L6 console), 3d5d0bd + 877f482 (L2 in-Blender + RAM label), docs (REVIEW, STRANKA, LESSONS); evening 865553b, 609ece0 (H80 perf), 3f44cd0 (H81), c04227a (README), f18bdb0 + f1c629d (L2), 0640c1c (L6 theme). No fork change, no BLENDER_REF change.
 
 # SHORT RUN So 12. 12. 12:43 → 13:00 (Opus) — wrap-up only
 Výsledek: 🟡 no code change (17 min slot too short for H80 measure 1/4/8/16 + tour + regress; L6 not started).
