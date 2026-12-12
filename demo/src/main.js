@@ -489,11 +489,10 @@ async function probeGpu() {
     if (desc) log("WEBGPU_ADAPTER " + desc);
     if (software) {
       return { ok: false, software: true, fatal: false, desc,
-        message: "WebGPU is running on a <b>software renderer</b>" +
+        message: csen("WebGPU běží na <b>softwarovém rendereru</b>", "WebGPU is running on a <b>software renderer</b>") +
           (desc ? " (<code>" + desc + "</code>)" : "") +
-          " — Blender will be <b>extremely slow</b>. For real performance, enable hardware " +
-          "GPU acceleration (Chrome: <code>--enable-unsafe-webgpu --enable-features=Vulkan " +
-          "--ignore-gpu-blocklist</code>)." };
+          csen(" — Blender bude <b>extrémně pomalý</b>. Zapni hardwarovou akceleraci GPU", " — Blender will be <b>extremely slow</b>. For real performance, enable hardware GPU acceleration") +
+          " (Chrome: <code>--enable-unsafe-webgpu --enable-features=Vulkan --ignore-gpu-blocklist</code>)." };
     }
     return { ok: true, software: false, fatal: false, desc, message: "" };
   } catch (e) {
