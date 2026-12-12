@@ -68,5 +68,5 @@ If Blender is already open in another tab/window (or the Home Screen app), a war
 - No sound. No Cycles in the default iPad build (opt-in "full version (experimental)" on the start screen has it, but needs more memory). Blender UI in English only. Full list: see the project page.
 - Messages of the web page itself (banners, key-bar tooltips, start screen) follow your device language: Czech/Slovak → Czech, anything else → English. Force one with `?lang=en` or `?lang=cs` at the end of the address (remembered); `?lang=auto` goes back to the device language.
 - "Out of memory" → close the tab completely and reopen.
-- Material Preview / Rendered look grainy while you move the view; when you stop, the image cleans up within about a second (16 samples, then the GPU rests).
+- Material Preview / Rendered look grainy while you move the view; when you stop, the image cleans up within a second or two (16 samples, then the GPU rests).
 - Known: the first touch after a long idle can feel delayed. We are measuring it — please report it (device, how long idle).
