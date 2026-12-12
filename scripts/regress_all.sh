@@ -150,6 +150,8 @@ run v2_an scripts/v2_an_win.sh # 8. 12.: fcurve interpolation/easing/handles/ext
 run v2_rc scripts/v2_rc_win.sh # 8. 12.: ray_cast, w2c camera view, bmesh volume/area, loop tris, normals, BVH from object, parent matrices = desktop (q_bbox/q_closest split out: H76)
 run v2_shn scripts/v2_shn_win.sh # 8. 12.: ~50 shader nodes (default+perturbed) → Emission, EEVEE F12 8x8 = desktop
 run v2_t4 scripts/v2_t4_win.sh # 8. 12.: H75 Translucent BSDF ortho-along-normal (persp/tilt/sun/area) = desktop
+run v2_t2 scripts/v2_t2_win.sh # 12. 12.: H75 follow-up (Translucent variants) = desktop, PC + lean sim
+run v2_t3 scripts/v2_t3_win.sh # 12. 12.: H75 follow-up = desktop, PC + lean sim
 run v2_edit3 scripts/v2_edit3_win.sh # edit-mode operátory mimo journey
 run v2_ops4 scripts/v2_ops4_win.sh # armature/pose/curve/fcurve/meta/text
 run v2_wb2 scripts/v2_wb2_win.sh # F12 Workbench volby = desktop
