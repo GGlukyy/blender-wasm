@@ -71,8 +71,20 @@ await tap(2);
 check("modal_no_undo", P().n === n1, `n=${P().n} armed=${JSON.stringify(await page.evaluate(() => window.__touchDebug && window.__touchDebug().modalArmed))}`);
 await page.locator("#touchbar button", { hasText: /^Esc$/ }).first().click(); await wait(800);
 check("after_modal_loc", Math.abs(P().loc - l0) < 1e-3, `loc ${l0}->${P().loc}`);
-/* toast shown on undo */
-await tap(2); const toastTxt = await page.evaluate(() => { const t = document.getElementById("touch-toast"); return t ? t.textContent : null; });
+/* palm while the Pencil is down / just lifted: 2 resting fingers must not undo */
+const pen = (type, x, y, buttons) => cdp.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" && !buttons ? "none" : "left", buttons, pointerType: "pen", force: 0.5, clickCount: type === "mouseMoved" ? 0 : 1 });
+const mtp = await page.evaluate(() => window.__multiTaps);
+await pen("mouseMoved", box.x + 300, box.y + 700, 0); await pen("mousePressed", box.x + 300, box.y + 700, 1); await wait(100);
+await tap(2);
+await pen("mouseReleased", box.x + 300, box.y + 700, 0); await wait(300);
+await tap(2); await wait(300);
+const mtq = await page.evaluate(() => window.__multiTaps);
+check("palm_with_pen", P().n === n1 && mtq === mtp, `n=${P().n} want ${n1} taps ${mtp}->${mtq}`);
+await wait(1500);
+/* toast shown on undo; the Pencil click above made a "Select" undo step → 2 undos back to before the duplicate */
+const mt0 = await page.evaluate(() => window.__multiTaps);
+await tap(2); await tap(2);
+check("taps_after_pen", (await page.evaluate(() => window.__multiTaps)) === mt0 + 2, `taps ${mt0}->${await page.evaluate(() => window.__multiTaps)}`); const toastTxt = await page.evaluate(() => { const t = document.getElementById("touch-toast"); return t ? t.textContent : null; });
 check("2tap_again_toast", P().n === n0 && /Undo/.test(toastTxt || ""), `n=${P().n} toast=${toastTxt}`);
 console.log("T9C " + (bad ? "FAIL" : "PASS"));
 await browser.close();

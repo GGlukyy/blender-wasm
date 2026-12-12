@@ -69,7 +69,7 @@ export function installTouch(canvas) {
   let updateArmed = () => {};
   const pointers = new Map(); /* id -> {x, y, type, x0, y0, t0} */
 
-  window.__touchDebug = () => ({ mode, pointers: [...pointers.keys()], modalArmed });
+  window.__touchDebug = () => ({ mode, pointers: [...pointers.entries()].map(([k, v]) => k + ":" + v.type), modalArmed, penAge: Math.round(performance.now() - lastPen) });
   /* Continuous grab (GHOST asks for Pointer Lock on Wrap/Hide grabs) only makes sense for a real mouse:
    * finger / Pencil drive Blender through synthetic mouse events with absolute coordinates, and a lock
    * would freeze them (value drags, modal pad). */
@@ -226,9 +226,11 @@ export function installTouch(canvas) {
     t.textContent = text; t.style.opacity = "1"; t.style.display = "block";
     clearTimeout(t.__h); t.__h = setTimeout(() => { t.style.opacity = "0"; }, 500);
   };
+  let lastPen = -1e9;   /* palm resting while drawing with the Pencil must not undo */
   const multiTap = (n) => {
     const a = document.activeElement;
     if (modalArmed || (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"))) return;
+    if (performance.now() - lastPen < 1000 || [...pointers.values()].some((q) => q.type === "pen")) return;
     const k = (type, code, key) => window.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
     const mods = n === 2 ? [["ControlLeft", "Control"]] : [["ControlLeft", "Control"], ["ShiftLeft", "Shift"]];
     mods.forEach(([c, kk]) => k("keydown", c, kk));
@@ -408,6 +410,7 @@ export function installTouch(canvas) {
     try { canvas.releasePointerCapture(e.pointerId); } catch (_) { /* already released */ }
 
     if (e.pointerType === "pen") {
+      lastPen = performance.now();
       if (mode === "penmodal") {
         const x = p ? p.x : e.clientX, y = p ? p.y : e.clientY;
         penData(false, e);
