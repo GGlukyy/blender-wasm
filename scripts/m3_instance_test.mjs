@@ -38,7 +38,7 @@ for (let i = 0; i < 20 && !(warn = await pb.locator("#inst-warn").isVisible().ca
 await pb.screenshot({ path: "out/m3_warn.png" });
 let closedA = false;
 if (warn) {
-  await pb.getByRole("button", { name: /Zavřít druhý Blender/ }).click();
+  await pb.getByRole("button", { name: /Zavřít druhý Blender|Close the other Blender/ /* L2: cs or en browser */ }).click();
   for (let i = 0; i < 40 && !(closedA = /closed\.html/.test(pa.url())); i++) await sleep(1000);
 }
 for (let i = 0; i < 150 && !lines.some((l) => /M3B mark/.test(l)); i++) await sleep(1000);
