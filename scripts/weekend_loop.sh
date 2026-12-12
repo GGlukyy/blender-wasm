@@ -2,6 +2,7 @@
 # Runs Claude Code unattended until a deadline. Each run = fresh session reading docs/WEEKEND.md.
 # Usage:  bash scripts/weekend_loop.sh "2026-10-19 08:00"     (deadline, local time)
 # Stop:   Ctrl+C (twice)
+# Effort (optional): EFFORT=high (passed as --effort; levels per `claude --help`)
 # Model schedule (optional): MODEL_SCHEDULE="2026-12-08 12:00=sonnet;2026-12-08 17:40=opus" MODEL=opus
 #   the latest passed entry wins (else $MODEL); each run's deadline is cut at the next switch,
 #   so a session ends (with cleanup) before the model changes.
@@ -23,9 +24,9 @@ while (( $(date +%s) < WEEKEND_DEADLINE - 600 )); do
     if (( t <= now )); then model="${e#*=}"; elif (( t < run_end )); then run_end=$t; fi; done
   run_end_str=$(date -d "@$run_end" '+%F %H:%M')
   export RUN_DEADLINE=$run_end
-  echo "    model=$model, this run must end by $run_end_str"
+  echo "    model=$model effort=${EFFORT:-default}, this run must end by $run_end_str"
   claude -p "Read docs/WEEKEND.md and follow it. Today is $(date '+%A %F %H:%M'). Deadline for THIS run: $run_end_str (finish, cleanup, STATUS, push before it). Overall loop deadline: $DEADLINE_STR." \
-    --model "$model" --dangerously-skip-permissions > "$log" 2>&1
+    --model "$model" ${EFFORT:+--effort "$EFFORT"} --dangerously-skip-permissions > "$log" 2>&1
   rc=$?; dur=$(( $(date +%s) - start ))
   if [ -f out/.idle_stop ]; then echo "Claude hlásí: nic dalšího k práci bez tebe (out/.idle_stop). Konec smyčky."; cat out/.idle_stop; break; fi
   tail -3 "$log" | sed 's/^/    /'
