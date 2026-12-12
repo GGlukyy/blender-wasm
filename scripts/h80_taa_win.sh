@@ -21,6 +21,7 @@ grep -a -q "H80 DONE" "$R" || { echo "FAIL h80 run did not finish"; exit 1; }
 # the viewport goes idle after accumulating (no redraws in 4 s) for every N.
 FAIL=0
 case "$Q" in *ipad=1*) grep -a -q "H80 default_taa=16" "$R" || { echo "FAIL h80 MP lite taa_samples is not 16: $(grep -a default_taa "$R")"; FAIL=1; };; esac
+grep -a -q "^H80 FAIL" "$R" && { echo "FAIL h80 $(grep -a "^H80 FAIL" "$R" | head -1)"; FAIL=1; }
 grep -a "^H80 N=" "$R" | grep -v -q "idle_frames_4s=0" && { echo "FAIL h80 viewport keeps redrawing after accumulation"; FAIL=1; }
 N16=$(grep -a "^H80DIFF N=16 " "$R.diff" 2>/dev/null | sed -n 's/.*n40=\([0-9]*\).*/\1/p')
 [ -n "$N16" ] && [ "$N16" -le 100 ] || { echo "FAIL h80 noise at 16 samples n40=$N16 > 100"; FAIL=1; }

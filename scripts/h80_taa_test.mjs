@@ -44,9 +44,10 @@ bpy.app.timers.register(poll, first_interval=1.0)
 print('H80READY'); sys.stdout.flush()`;
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
-let ready = false, lastFr = null, taa = null;
+let ready = false, lastFr = null, taa = null, setAck = null;
 page.on("console", (m) => { const t = m.text().trim(); if (t === "H80READY") ready = true; /* exact: the args echo contains it too */
   const f = /^H80FR (\d+) (\d+)$/.exec(t); if (f) { lastFr = +f[1]; taa = +f[2]; }
+  const a = /^H80SET (\d+) \d+$/.exec(t); if (a) setAck = +a[1];
   if (/MPLITE_EEVEE|RuntimeError|abort\(/.test(t)) console.log("H80LOG " + t.slice(0, 160)); });
 page.on("pageerror", (e) => console.log("PAGEERROR", String(e).slice(0, 200)));
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
@@ -64,11 +65,17 @@ if (!ready) console.log("H80 FAIL no H80READY");
 await wait(SET0 * 1000); /* MP shaders compiled, first accumulation done */
 await frames(); console.log(`H80 default_taa=${taa}`); /* the MP lite value this build applies */
 for (const n of NS) {
-  const f0 = await frames(); await cmd(String(n));
-  await wait(STEP * 1000 - 6000); const f1 = await frames(); const [tex, heap] = await gpu();
+  const f0 = await frames(); const ts = Date.now(); setAck = null; await cmd(String(n));
+  /* the command file holds one command: wait for the ack before the next write (a '?' would overwrite the set) */
+  for (let i = 0; i < 50 && setAck !== n; i++) await wait(50);
+  if (setAck !== n) { console.log(`H80 FAIL N=${n} not applied`); continue; }
+  /* settle_ms: time until the redraw count stops growing (stable for 1 s); poll every 150 ms */
+  let last = f0, stableAt = Date.now(), settleMs = null;
+  while (Date.now() - ts < STEP * 1000 - 6000) { await wait(150); const f = await frames(); if (f !== last) { last = f; stableAt = Date.now(); } else if (settleMs === null && Date.now() - stableAt > 1000 && f > f0) settleMs = stableAt - ts; }
+  const f1 = await frames(); const [tex, heap] = await gpu();
   await page.screenshot({ path: `out/h80_${n}.png` });
   await wait(4000); const f2 = await frames();
-  console.log(`H80 N=${n} settle_frames=${f1 - f0} idle_frames_4s=${f2 - f1} tex_mb=${tex} heap_used_mb=${heap}`);
+  console.log(`H80 N=${n} settle_frames=${f1 - f0} settle_ms=${settleMs} idle_frames_4s=${f2 - f1} tex_mb=${tex} heap_used_mb=${heap}`);
 }
 console.log("H80 DONE");
 await browser.close();
