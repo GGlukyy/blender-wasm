@@ -19,7 +19,7 @@ Modeling · Edit Mode · Sculpt · Geometry Nodes · UV · Texture Paint · Grea
 - Heavy scenes in Material Preview / Rendered can be slow on iPad
 - Long session → switching to Rendered can freeze. Save first.
 - "Out of memory" on iPad: close the tab completely and open it again
-- Cycles only in the full build (desktop default, iPad opt-in) · needs WebGPU (Chrome/Edge, Safari on iPadOS 26+)
+- Cycles only in the full build (desktop default, iPad opt-in) · Blender UI in English only · needs WebGPU (Chrome/Edge, Safari on iPadOS 26+)
 
 ## Next
 Own name + icon · faster iPad viewport · less memory on iPad
