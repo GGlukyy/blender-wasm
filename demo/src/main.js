@@ -100,7 +100,7 @@ window.__buildCheck = fetch("version.json", { cache: "no-cache" }).then((r) => r
   const el = document.getElementById("build-version");
   if (!j || !j.v) return;
   window.__BUILD_V__ = j.v; /* M3: lock name + telemetry, to match a Jetsam log with a build */
-  if (el) el.textContent = "build " + new Date(j.v).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+  if (el) el.textContent = "build " + new Date(j.v).toLocaleString(csen("cs-CZ", "en-GB"), { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
   let prev = null; try { prev = localStorage.getItem("build_v"); } catch { return; }
   if (prev === String(j.v)) return;
   const done = [];
