@@ -21,7 +21,7 @@ CMake: `out/k1_cmake_diff.txt` (blender_release.cmake vs `build-5.3/CMakeCache.t
 | USD (`wm.usd_*`), Hydra, MaterialX | ✅ | ❌ | ❌ | no .usd/.usdz import/export | very big dep (USD+TBB), skip |
 | OpenTimelineIO (`wm.otio_*`) | ✅ | ❌ | ❌ | VSE timeline exchange | skip |
 | potrace (`grease_pencil.trace_image`) | ✅ | ❌ | ❌ | Image ▸ Trace Image to Grease Pencil missing | small C lib (est. 2 h) — PC build only per lean rule, ask Lukáš |
-| international (gettext) | ✅ | ❌ | ❌ | UI English only (no Czech/Japanese UI translation; CJK font only draws text) | needs Lukáš decision (+MB .mo files) |
+| international (gettext) | ✅ | ❌ | ❌ | UI English only (no Czech/Japanese UI translation; CJK font only draws text). Web: `bpy.app.translations.locales` = 0 vs desktop 51 (checked 12. 12.) | needs Lukáš decision. Cost data 12. 12. (desktop 5.3.0 `datafiles/locale`): all 51 = 83 MB; per language `blender.mo` cs 0.6 MB (zstd-19 157 KB), de 0.9, fr/es 3.7, ja 3.9, zh_HANS 3.2 MB → lazy-load only the chosen language (like CJK font) = small download; code size of WITH_INTERNATIONAL = unmeasured (needs a side build) |
 | HarfBuzz / FriBidi | ✅ | ❌ | ❌ | Arabic/Hebrew/Indic text in Text objects/UI not shaped | skip |
 | Cycles | ✅ | ✅ | ❌ (full=1) | lean: Rendered/F12 only EEVEE/Workbench | by design (memory) |
 | Cycles OSL | ✅ | ❌ | ❌ | Script node / OSL shaders | skip |
