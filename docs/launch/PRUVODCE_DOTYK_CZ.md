@@ -17,6 +17,7 @@ Pro iPad (Safari, iPadOS 26+). Neoficiální port, beta.
 - **Aktualizace**: sama, když nic neděláš. Práce se uloží a obnoví („✅ Aktualizováno").
 - **Dvě karty najednou** = varování (dvojnásobná paměť, hrozí pád). Zavři tu druhou.
 - **Pád / „Out of memory"**: zavři kartu úplně a otevři znovu. Ukládej často.
-- **Chybí**: zvuk, Cycles (jen „Plná verze (experimentální)" na úvodní obrazovce), překlady UI.
-- **Jazyk webu** (lišty, tlačítka, úvodní obrazovka): podle zařízení (čeština/slovenština → česky, jinak anglicky). Vynutit: `?lang=cs` / `?lang=en` na konec adresy (pamatuje se), `?lang=auto` = zpět podle zařízení. Samotný Blender je jen anglicky.
+- **Chybí**: zvuk, Cycles (jen „Plná verze (experimentální)" v ⚙ Nastavení na úvodní obrazovce), překlady UI.
+- **Jazyk webu** (lišty, tlačítka, úvodní obrazovka): podle zařízení (čeština/slovenština → česky, jinak anglicky). Změna: ⚙ Nastavení na úvodní obrazovce, nebo `?lang=cs` / `?lang=en` na konec adresy (pamatuje se), `?lang=auto` = zpět podle zařízení.
+- **Úvodní obrazovka ⚙ Nastavení**: *Spouštět automaticky* (příště se Blender spustí sám; 3 s je vidět tlačítko *Zastavit*; `?splash=1` vždy ukáže úvodní obrazovku; když Blender při startu spadne, samo se to vypne), jazyk stránky, na iPadu *Plná verze (experimentální)* + CJK fonty. ⓘ = build, místo v úložišti a *Vymazat data…*. Samotný Blender je jen anglicky.
 - **Material Preview / Rendered**: při pohybu zrnité, po zastavení se obraz do 1–2 s vyčistí (16 vzorků, pak GPU odpočívá).

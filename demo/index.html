@@ -46,11 +46,11 @@
     <!-- L3 (12. 12.): self-hosted UI font (Inter from Blender's datafiles, OFL-1.1), no Google Fonts request -->
     <link rel="preload" href="./fonts/Inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles.css" />
-    <!-- L6 (12. 12.): launch screen proposal. ?splash=a (default) | b | old (HeyPuter layout) until Lukáš picks. -->
+    <!-- L6b (13. 12.): launch screen v2 (default) | ?splash=old (HeyPuter layout). ?splash=1 = show it even with auto-launch on. -->
     <script>
       (function () {
         var v = new URLSearchParams(location.search).get("splash");
-        document.documentElement.dataset.splash = v === "old" || v === "b" ? v : "a";
+        document.documentElement.dataset.splash = v === "old" ? v : "a";
         if (v === "old") {
           document.querySelector('meta[name="theme-color"]').content = "#ffffff";
           document.querySelector('meta[name="color-scheme"]').content = "light";
@@ -159,32 +159,11 @@
             </div>
           </div>
 
-          <!-- P0 (Lukáš 28. 11.): iPad build šetří paměť; plnou verzi a CJK fonty si uživatel zapne sám (main.js). -->
-          <div id="exp-opts" hidden style="margin:12px 0 0;font:13px/1.4 system-ui,sans-serif;text-align:left">
-            <label style="display:block;margin:4px 0"><input type="checkbox" id="exp-full" />
-              <span data-cs="<b>Plná verze (experimentální)</b> — Cycles, simulace kapalin, video, CJK fonty. Víc paměti, častější pády."><b>Full version (experimental)</b> — Cycles, fluid simulation, video, CJK fonts. More memory, more crashes.</span></label>
-            <label style="display:block;margin:4px 0"><input type="checkbox" id="exp-cjk" />
-              <span data-cs="<b>Fonty pro CJK (experimentální)</b> — čínština, japonština, korejština (+11 MB paměti)."><b>CJK fonts (experimental)</b> — Chinese, Japanese, Korean (+11 MB memory).</span></label>
-          </div>
-
-          <div class="sp-new sp-info">
-            <dl id="sp-status" class="sp-status" aria-label="Build status">
-              <div><dt>Build</dt><dd id="sp-build">…</dd></div>
-              <div><dt data-cs="Verze">Edition</dt><dd id="sp-edition">…</dd></div>
-              <div><dt data-cs="Síť">Network</dt><dd id="sp-net">…</dd></div>
-              <div><dt data-cs="Úložiště">Storage</dt><dd id="sp-storage">…</dd></div>
-            </dl>
-            <ul class="sp-trust">
-              <li data-cs="<b>Open source</b> — GPL, kód je veřejný."><b>Open source</b> — GPL, the code is public.</li>
-              <li data-cs="<b>Běží u tebe</b> v prohlížeči — soubory nikdy neopustí tvoje zařízení."><b>Runs locally</b> in your browser — your files never leave your device.</li>
-              <li data-cs="<b>Neoficiální port</b> — nesouvisí s Blender Foundation a není jí schválený."><b>Unofficial port</b> — not affiliated with or endorsed by the Blender Foundation.</li>
-            </ul>
-            <nav class="sp-links" aria-label="Links">
-              <a href="https://github.com/GGlukyy/blender-wasm" target="_blank" rel="noreferrer" data-cs="Zdrojový kód">Source code</a>
-              <a href="https://github.com/GGlukyy/blender-wasm/blob/master/docs/launch/PRUVODCE_DOTYK.md" target="_blank" rel="noreferrer" data-cs="Návod: dotyk a Pencil" data-cs-href="https://github.com/GGlukyy/blender-wasm/blob/master/docs/launch/PRUVODCE_DOTYK_CZ.md">Touch &amp; Pencil guide</a>
-              <a href="https://github.com/GGlukyy/blender-wasm/issues" target="_blank" rel="noreferrer" data-cs="Nahlásit chybu">Report a bug</a>
-            </nav>
-          </div>
+          <p class="sp-new sp-sub">
+            <span data-cs="Neoficiální port Blenderu 5.3 · open source">Unofficial port of Blender 5.3 · open source</span> ·
+            <a href="https://github.com/GGlukyy/blender-wasm/blob/master/docs/launch/PRUVODCE_DOTYK.md" target="_blank" rel="noreferrer" data-cs="Jak ovládat" data-cs-href="https://github.com/GGlukyy/blender-wasm/blob/master/docs/launch/PRUVODCE_DOTYK_CZ.md">How to use</a>
+          </p>
+          <p id="al-note" class="sp-new sp-note" hidden></p>
 
           <section class="startup-console" aria-label="Startup console">
             <p class="phase-kicker">Startup log</p>
@@ -192,11 +171,69 @@
           </section>
         </div>
       </main>
-      <footer class="sp-new sp-credit">
-        Powered by <a href="https://www.blender.org" target="_blank" rel="noreferrer">Blender®</a> 5.3 · WebGPU port based on
-        <a href="https://github.com/heyputer/blender-wasm" target="_blank" rel="noreferrer">HeyPuter/blender-wasm</a> ·
-        Blender is a registered trademark of the Blender Foundation.
-      </footer>
+      <!-- L6b: secondary things behind 3 icons (44 px), one popover open at a time (main.js) -->
+      <nav class="sp-new sp-icons" aria-label="Launcher menu">
+        <span id="sp-offline" class="sp-badge" hidden>Offline</span>
+        <button id="sp-btn-set" type="button" class="sp-icon" aria-haspopup="dialog" aria-controls="sp-pop-set" aria-expanded="false" aria-label="Settings" title="Settings" data-cs-aria="Nastavení" data-cs-title="Nastavení">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4Z" /></svg>
+        </button>
+        <button id="sp-btn-info" type="button" class="sp-icon" aria-haspopup="dialog" aria-controls="sp-pop-info" aria-expanded="false" aria-label="About" title="About" data-cs-aria="O aplikaci" data-cs-title="O aplikaci">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" /><path d="M12 11v6" /><circle cx="12" cy="7.6" r=".6" /></svg>
+        </button>
+        <button id="sp-btn-links" type="button" class="sp-icon" aria-haspopup="dialog" aria-controls="sp-pop-links" aria-expanded="false" aria-label="Links" title="Links" data-cs-aria="Odkazy" data-cs-title="Odkazy">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+        </button>
+      </nav>
+      <div id="sp-pop-set" class="sp-new sp-pop" role="dialog" aria-labelledby="sp-pop-set-h" hidden>
+        <h2 id="sp-pop-set-h" data-cs="Nastavení">Settings</h2>
+        <label class="sp-row"><input type="checkbox" id="al-on" />
+          <span data-cs="<b>Spouštět automaticky</b> — příště se Blender spustí sám, během načítání ho jde zastavit."><b>Launch automatically</b> — next time Blender starts by itself; you can stop it while it loads.</span></label>
+        <label class="sp-row sp-lang"><span data-cs="Jazyk stránky">Page language</span>
+          <select id="lang-sel">
+            <option value="auto" data-cs="Podle zařízení">Device default</option>
+            <option value="cs">Čeština</option>
+            <option value="en">English</option>
+          </select></label>
+        <!-- P0 (Lukáš 28. 11.): iPad build saves memory; the full version and CJK fonts are opt-in (main.js shows this on iPad only). -->
+        <div id="exp-opts" hidden>
+          <label class="sp-row"><input type="checkbox" id="exp-full" />
+            <span data-cs="<b>Plná verze (experimentální)</b> — Cycles, simulace kapalin, video, CJK fonty. Víc paměti, častější pády."><b>Full version (experimental)</b> — Cycles, fluid simulation, video, CJK fonts. More memory, more crashes.</span></label>
+          <label class="sp-row"><input type="checkbox" id="exp-cjk" />
+            <span data-cs="<b>Fonty pro CJK (experimentální)</b> — čínština, japonština, korejština (+11 MB paměti)."><b>CJK fonts (experimental)</b> — Chinese, Japanese, Korean (+11 MB memory).</span></label>
+        </div>
+      </div>
+      <div id="sp-pop-info" class="sp-new sp-pop" role="dialog" aria-labelledby="sp-pop-info-h" hidden>
+        <h2 id="sp-pop-info-h" data-cs="O aplikaci">About</h2>
+        <dl id="sp-status" class="sp-status" aria-label="Build status">
+          <div><dt>Build</dt><dd id="sp-build">…</dd></div>
+          <div><dt data-cs="Verze">Edition</dt><dd id="sp-edition">…</dd></div>
+          <div><dt data-cs="Síť">Network</dt><dd id="sp-net">…</dd></div>
+          <div><dt data-cs="Úložiště">Storage</dt><dd id="sp-storage">…</dd></div>
+        </dl>
+        <p class="sp-row"><button id="sp-clear" type="button" class="sp-small-btn" data-cs="Vymazat data…">Clear data…</button></p>
+        <ul class="sp-trust">
+          <li data-cs="<b>Open source</b> — GPL, kód je veřejný."><b>Open source</b> — GPL, the code is public.</li>
+          <li data-cs="<b>Běží u tebe</b> v prohlížeči — soubory nikdy neopustí tvoje zařízení."><b>Runs locally</b> in your browser — your files never leave your device.</li>
+          <li data-cs="<b>Neoficiální port</b> — nesouvisí s Blender Foundation a není jí schválený."><b>Unofficial port</b> — not affiliated with or endorsed by the Blender Foundation.</li>
+        </ul>
+        <p class="sp-credit">
+          Powered by <a href="https://www.blender.org" target="_blank" rel="noreferrer">Blender®</a> 5.3 (GPL) · WebGPU port based on
+          <a href="https://github.com/heyputer/blender-wasm" target="_blank" rel="noreferrer">HeyPuter/blender-wasm</a>.
+          Blender is a registered trademark of the Blender Foundation.
+        </p>
+      </div>
+      <div id="sp-pop-links" class="sp-new sp-pop" role="dialog" aria-labelledby="sp-pop-links-h" hidden>
+        <h2 id="sp-pop-links-h" data-cs="Odkazy">Links</h2>
+        <nav class="sp-links" aria-label="Links">
+          <a href="https://github.com/GGlukyy/blender-wasm" target="_blank" rel="noreferrer" data-cs="Zdrojový kód">Source code</a>
+          <a href="https://github.com/GGlukyy/blender-wasm/blob/master/docs/launch/PRUVODCE_DOTYK.md" target="_blank" rel="noreferrer" data-cs="Návod: dotyk a Pencil" data-cs-href="https://github.com/GGlukyy/blender-wasm/blob/master/docs/launch/PRUVODCE_DOTYK_CZ.md">Touch &amp; Pencil guide</a>
+          <a href="https://github.com/GGlukyy/blender-wasm/issues" target="_blank" rel="noreferrer" data-cs="Nahlásit chybu">Report a bug</a>
+        </nav>
+      </div>
+      <div id="al-chip" class="sp-new sp-chip" role="status" hidden>
+        <span data-cs="Blender se spouští automaticky">Launching Blender automatically</span>
+        <button id="al-stop" type="button" data-cs="Zastavit">Stop</button>
+      </div>
     </section>
     <canvas id="canvas" width="1536" height="864" tabindex="0"></canvas>
     <script type="module" src="/src/main.js"></script>

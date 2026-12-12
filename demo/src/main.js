@@ -16,7 +16,7 @@ import { installTouch } from "./touch.js";
 import { autoArgs, autoScan, autoStart } from "./autotest.js";
 import { installTelemetry, telEnabled, telLog, telEvent, telAdapterLimits } from "./telemetry.js";
 import { instanceGate, instanceRunning } from "./instance.js";
-import { csen, applyStaticLang } from "./i18n.js";
+import { csen, applyStaticLang, LANG_PREF } from "./i18n.js";
 applyStaticLang(); /* L2: Czech splash texts before anything awaits */
 /* O1b: registered at the very top — later top-level awaits (wasm download) would delay it for minutes on the first visit. */
 /* O1a: offline PWA. Not in the itch release (iframe on another origin), not in the vite dev server (?sw=1 forces, ?sw=0 disables). */
@@ -129,8 +129,73 @@ const gpuWarningText = document.getElementById("gpu-warning-text");
 const gpuAckRow = document.getElementById("gpu-ack-row");
 const gpuAck = document.getElementById("gpu-ack");
 
+/* L6b: auto-launch (⚙ Settings, localStorage autolaunch=1, default off). ?splash=1 shows the launcher anyway. The chip
+ * "Launching automatically · Stop" stays >= 3 s from page load, so the user can always cancel to the launcher.
+ * Crash guard: an automatic start sets al_pending; pagehide (close/reload/update) or 60 s of running clears it. Still set
+ * on the next load = the page died while starting (iPad Jetsam / GPU crash) → auto-launch goes off and the launcher says so.
+ * Runs before the first top-level await, so the chip is there at once. */
+const _alLs = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v) localStorage.setItem(k, "1"); else localStorage.removeItem(k); } catch { return null; } };
+const AL_CRASHED = _alLs("al_pending") === "1";
+if (AL_CRASHED) { _alLs("al_pending", false); _alLs("autolaunch", false); }
+const autoLaunch = { armed: _alLs("autolaunch") === "1" && new URLSearchParams(location.search).get("splash") !== "1" && !/[?&]autostart=1/.test(location.search), timer: 0, auto: false };
+const alChip = document.getElementById("al-chip");
+const alStop = () => { autoLaunch.armed = false; clearTimeout(autoLaunch.timer); if (alChip) alChip.hidden = true; };
+if (alChip) { alChip.hidden = !autoLaunch.armed; document.getElementById("al-stop").onclick = () => { alStop(); console.log("L6B auto-launch stopped"); }; }
+if (AL_CRASHED) {
+  const n = document.getElementById("al-note");
+  if (n) { n.hidden = false; n.textContent = csen("Automatické spouštění je vypnuté: minule se Blender při startu zavřel (pád). Znovu ho zapneš v ⚙ Nastavení.",
+    "Auto-launch was turned off: Blender closed while starting last time (crash). Turn it back on in ⚙ Settings."); }
+  console.log("L6B auto-launch off after a crash while starting");
+}
+
+/* L6b: icon row → one popover at a time; outside click / Escape closes; Enter on the launcher = Launch. Before the first await. */
+{
+  const pops = [["sp-btn-set", "sp-pop-set"], ["sp-btn-info", "sp-pop-info"], ["sp-btn-links", "sp-pop-links"]]
+    .map(([b, p]) => [document.getElementById(b), document.getElementById(p)]).filter(([b, p]) => b && p);
+  const close = () => pops.forEach(([b, p]) => { p.hidden = true; b.setAttribute("aria-expanded", "false"); });
+  for (const [b, p] of pops) b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = p.hidden; close();
+    if (open) { p.hidden = false; b.setAttribute("aria-expanded", "true"); if (p.id === "sp-pop-info" && window.__spStorage) window.__spStorage(); }
+  });
+  const onSplash = () => !splashEl.classList.contains("done") && splashShell.dataset.phase !== "console";
+  document.addEventListener("click", (e) => { if (onSplash() && !e.target.closest(".sp-pop")) close(); });
+  document.addEventListener("keydown", (e) => {
+    if (!onSplash()) return;
+    if (e.key === "Escape") close();
+    else if (e.key === "Enter" && !startBtn.disabled && !e.target.closest("input, select, textarea, button, a")) { close(); void start(); }
+  });
+  const alOn = document.getElementById("al-on");
+  if (alOn) { alOn.checked = _alLs("autolaunch") === "1"; alOn.onchange = () => _alLs("autolaunch", alOn.checked); }
+  const langSel = document.getElementById("lang-sel");
+  if (langSel) {
+    langSel.value = LANG_PREF;
+    langSel.onchange = () => {
+      try { if (langSel.value === "auto") localStorage.removeItem("ui_lang"); else localStorage.setItem("ui_lang", langSel.value); } catch {}
+      const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.href);
+    };
+  }
+  /* "Clear data…": everything this site stored (caches, IndexedDB, OPFS incl. files saved in the browser, settings). */
+  const clr = document.getElementById("sp-clear");
+  if (clr) clr.onclick = async () => {
+    if (!confirm(csen("Smazat všechna data této stránky v tomto prohlížeči?\n\nZmizí i soubory .blend uložené v prohlížeči (ne ty v Souborech / na disku) a nastavení. Blender se pak stáhne znovu. Zavři nejdřív ostatní karty s Blenderem.",
+      "Delete all data this site stored in this browser?\n\nThis also removes .blend files saved inside the browser (not those in Files / on disk) and the settings. Blender will download again. Close other Blender tabs first."))) return;
+    clr.disabled = true;
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch {}
+    try {
+      const dbs = indexedDB.databases ? await indexedDB.databases() : [{ name: "blender-fs" }];
+      for (const d of dbs) if (d.name) await new Promise((r) => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = r; setTimeout(r, 2000); });
+    } catch {}
+    try { const root = await navigator.storage.getDirectory(); for await (const [n] of root.entries()) await root.removeEntry(n, { recursive: true }).catch(() => {}); } catch {}
+    try { localStorage.clear(); sessionStorage.clear(); } catch {}
+    console.log("L6B site data cleared");
+    location.reload();
+  };
+}
+
 function setUiPhase(next) {
   splashShell.dataset.phase = next;
+  splashEl.dataset.phase = next; /* L6b: icon row + popovers hide once Blender boots */
   stageCard.dataset.phase = next;
   stageEl.dataset.phase = next;
 }
@@ -443,6 +508,9 @@ function refreshStartGate() {
   const needAck = !!(gpuStatus && gpuStatus.software);
   const acked = needAck ? gpuAck.checked : true;
   startBtn.disabled = !assetsReady || !acked;
+  if (autoLaunch.armed && !startBtn.disabled && !autoLaunch.timer) {
+    autoLaunch.timer = setTimeout(() => { if (autoLaunch.armed) { autoLaunch.auto = true; void start(); } }, Math.max(0, 3000 - performance.now()));
+  }
   /* H66: ?autostart=1 launches without a click, so memory soaks can run in a plain Chrome with no
    * automation/DevTools attached (CDP itself retains renderer memory). */
   if (!startBtn.disabled && !refreshStartGate.auto && /[?&]autostart=1/.test(location.search)) {
@@ -453,6 +521,7 @@ function refreshStartGate() {
 
 function applyGpuStatus(s) {
   gpuStatus = s;
+  if (!s.ok) alStop(); /* L6b: the user must see the GPU warning */
   if (s.ok) {
     gpuWarning.hidden = true;
     gpuAckRow.hidden = true;
@@ -563,13 +632,13 @@ else setTimeout(async () => {
 }, +(new URLSearchParams(location.search).get("cjkcache_ms") ?? 90000));
 /* P0 (28. 11.): výsledné pole z `await Promise.all` drží generátor modulu (top-level await) navždy → 144 MB wasm bajtů
  * zůstalo v paměti i po `wasmBytes = null` (heap snapshot). Proto se hodnoty přiřadí uvnitř a await vrátí jen undefined. */
-/* L6: status list on the new launch screen (build date, edition, network, storage used) + brand placeholder. */
+/* L6: status list (ⓘ popover since L6b: build date, edition, network, storage used) + brand placeholder. */
 const BRAND = "Blender Web (unofficial)"; /* L1: the one place to rename once Lukáš picks the name */
 {
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
   document.querySelectorAll("[data-brand]").forEach((e) => { e.textContent = BRAND; });
   set("sp-edition", wasmName() === "blender-pc" ? csen("Plná", "Full") : csen("Lite (méně paměti)", "Lite (low memory)"));
-  const net = () => set("sp-net", navigator.onLine ? "Online" : "Offline");
+  const net = () => { set("sp-net", navigator.onLine ? "Online" : "Offline"); const b = document.getElementById("sp-offline"); if (b) b.hidden = navigator.onLine; };
   net(); addEventListener("online", net); addEventListener("offline", net);
   (window.__buildCheck || Promise.resolve()).finally(() => set("sp-build", window.__BUILD_V__
     ? new Date(window.__BUILD_V__).toLocaleString(csen("cs-CZ", "en-GB"), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "dev"));
@@ -578,7 +647,7 @@ const BRAND = "Blender Web (unofficial)"; /* L1: the one place to rename once Lu
     : set("sp-storage", "–");
   window.__spStorage();
 }
-/* P0: přepínače na úvodní obrazovce (jen iPad). Plná verze = jiný wasm → uložit a načíst stránku znovu. */
+/* P0: přepínače na úvodní obrazovce (jen iPad; od L6b v ⚙ Nastavení). Plná verze = jiný wasm → uložit a načíst stránku znovu. */
 if (IPAD_DEVICE) {
   const box = document.getElementById("exp-opts"), full = document.getElementById("exp-full"), cjk = document.getElementById("exp-cjk");
   if (box && manifest["blender-pc.wasm.zst"]) {
@@ -1835,6 +1904,13 @@ async function start() {
   if (start.busy) return; start.busy = true;
   await window.__swCheck;
   startBtn.disabled = true;
+  if (alChip) alChip.hidden = true;
+  if (autoLaunch.auto) { /* L6b crash guard (see autoLaunch) */
+    _lsSet("al_pending", true);
+    addEventListener("pagehide", () => _lsSet("al_pending", false));
+    setTimeout(() => _lsSet("al_pending", false), 60000);
+    console.log("L6B auto-launch");
+  }
   await instanceGate({ blocking: IPAD_DEVICE, tel: telEvent });
   window.__blenderStarted = true;
   instanceRunning({ version: window.__BUILD_V__, save: saveForQuit, tel: telEvent });
@@ -2397,7 +2473,7 @@ if not bpy.app.build_options.fluid:
     def _fluid_draw(self, ctx):
         col = self.layout.column(align=True)
         col.label(text=_FLUID_MSG, icon='INFO')
-        col.label(text='${csen("Zapni ji na úvodní obrazovce: „Plná verze (experimentální)“", "Turn it on on the launch screen: “Full version (experimental)”")}')
+        col.label(text='${csen("Zapni ji na úvodní obrazovce: ⚙ Nastavení ▸ „Plná verze (experimentální)“", "Turn it on on the launch screen: ⚙ Settings ▸ “Full version (experimental)”")}')
     try: bpy.types.PHYSICS_PT_fluid.draw = _fluid_draw
     except Exception as e: print('FLUID msg ERR', e)
     try:

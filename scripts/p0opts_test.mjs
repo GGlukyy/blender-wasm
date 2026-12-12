@@ -6,19 +6,21 @@ const wasm = []; page.on("request", (r) => { const m = /\/(blender(-pc)?\.wasm\.
 const st = async () => page.evaluate(() => ({ vis: !document.getElementById("exp-opts").hidden, full: document.getElementById("exp-full").checked,
   cjk: document.getElementById("exp-cjk").checked, cjkDis: document.getElementById("exp-cjk").disabled }));
 const U = "http://localhost:5173/?ipad=1&webkit_sim=1";
+/* L6b (13. 12.): the switches live in the ⚙ Settings popover → open it after every (re)load */
+const openSet = async () => { await page.waitForSelector("#exp-opts:not([hidden])", { state: "attached", timeout: 60000 }); if (await page.isHidden("#sp-pop-set")) await page.click("#sp-btn-set"); await page.waitForSelector("#exp-full", { state: "visible", timeout: 10000 }); };
 let ok = true; const chk = (c, m) => { console.log((c ? "ok " : "BAD ") + m); ok &&= c; };
-await page.goto(U); await page.waitForSelector("#exp-opts:not([hidden])", { timeout: 60000 });
+await page.goto(U); await openSet();
 let s = await st(); chk(s.vis && !s.full && !s.cjk, "lean výchozí " + JSON.stringify(s) + " " + wasm.join(","));
 chk(wasm.includes("blender.wasm.zst") && !wasm.includes("font-cjk.woff2"), "lean stáhne blender.wasm, ne CJK font");
 wasm.length = 0;
 await Promise.all([page.waitForNavigation(), page.click("#exp-full")]);
-await page.waitForSelector("#exp-opts:not([hidden])", { timeout: 60000 }); await page.waitForTimeout(1500);
+await openSet(); await page.waitForTimeout(1500);
 s = await st(); chk(s.full && s.cjk && s.cjkDis, "plná verze po kliknutí " + JSON.stringify(s) + " " + wasm.join(","));
 chk(wasm.includes("blender-pc.wasm.zst") && wasm.includes("font-cjk.woff2"), "plná stáhne blender-pc.wasm + CJK font");
 await page.screenshot({ path: "out/p0opts.png" });
 wasm.length = 0;
 await Promise.all([page.waitForNavigation(), page.click("#exp-full")]);
-await page.waitForSelector("#exp-opts:not([hidden])", { timeout: 60000 }); await page.waitForTimeout(1500);
+await openSet(); await page.waitForTimeout(1500);
 s = await st(); chk(!s.full && !s.cjk && wasm.includes("blender.wasm.zst"), "zpět lean " + JSON.stringify(s) + " " + wasm.join(","));
 await page.click("#exp-cjk"); await page.waitForFunction(() => window.__CJK_FONT__, null, { timeout: 60000 }).catch(() => {});
 chk(await page.evaluate(() => !!window.__CJK_FONT__ && localStorage.getItem("cjk_exp") === "1"), "CJK volba dotáhne font hned");
