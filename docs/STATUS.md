@@ -1,3 +1,11 @@
+# SHORT RUN So 12. 12. 12:43 → 13:00 (Opus) — wrap-up only
+Výsledek: 🟡 no code change (17 min slot too short for H80 measure 1/4/8/16 + tour + regress; L6 not started).
+*Co jsem udělal*: read WEEKEND/STATUS/BACKLOG; H80 prep: lite value is `demo/src/main.js:2121` `_ml_items` (`taa_samples`, 1); `scripts/mplite_reload_test.mjs:42` asserts `taa=1` → update regex to new N together with the change (spec change, not weakening). No JS idle/frame throttle found in main.js (grep idle/throttle) → accumulation stop depends only on Blender's own redraw; still verify viewport stops redrawing after N samples. Existing compare tool for noise: `scripts/mp_desk_win.sh` / `mp_desk_test.py`.
+*Důkaz*: n/a. *Co nefunguje*: H80, L6, L3, L2 still `[ ]`.
+*Co otestovat na iPadu*: same as night run below.
+*Co dál (next run, in order)*: H80 (try taa 4/8/16 in lean sim iPad: tracked tex/buf + renderer private, frames to converge, noise vs mp_desk, idle after convergence; fix mplite_reload regex) → L6 (2 variants + screenshots) → L3 → L2.
+*Úklid*: no processes started. *Pushnuto*: master = this STATUS only.
+
 # NIGHT RUN Pá 11. 12. 23:07 → So 12. 12. 13:00 (Opus) — H78 + T9a/b/c (Lukáš iPad feedback 11. 12. 19:50)
 Výsledek: 🟡 H78 partly (Sculpting/Texture Paint first switch 5.95 → 1.6 s / 2.4 → 0.6 s; Shading/MP first switch still 5–8 s cold = browser's own GPU compile, now shows a "⏳" note instead of looking dead), T9b, T9c done + proven on PC (lean sim iPad + PC Chrome); T9a = no idle penalty on PC → needs iPad numbers (probe added). iPad not verified.
 **CORRECTION 09:00** (my h78 test missed stalls > 5 s, fixed): honest cold-browser numbers lean sim iPad before → after: Sculpting 5.95 → 1.61 s, Texture Paint 2.38 → 0.63, TP→Shading 8.1 → 8.1 (sum 12.0 → 9.95), Shading 7.9 → 8.0, MP 5.2 → 5.2. The remaining 5–8 s = browser pipeline compile (Blender thread idle; 2nd run in the same browser profile 0.47 s) → once per device/browser cache. New main.js stall watcher shows "⏳ Kompiluji shadery…" / "⏳ Blender pracuje…" when Blender's loop stops > 1 s. Lines below claiming "Shading 9.6 → 0.6" are WRONG (test bug).
