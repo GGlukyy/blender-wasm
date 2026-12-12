@@ -1,5 +1,7 @@
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## Perf reference 12. 12. 22:10 (`startup_win.sh`, clean profile, local dev server, PC GPU; now takes Q): PC build Launch enabled 2.2 s / first content 6.1–6.6 s; lean sim iPad (`Q=cycles=0&webkit_sim=1&ipad=1`) 2.3 s / 6.2 s. Use as baseline for start-time regressions (real iPad slower, network-bound).
+
 ## H81 — Files panel (📁) listed the shell's own control files (found 12. 12. 21:00, bug hunt as English touch user)
 - [x] 12. 12. 21:15 `/tmp/dirty.txt` (unsaved-changes flag) was shown as a user file; also possible: upd_req/upd_state, autosave_req, open_req, drop_req, mem_red, web_pick, cjk_*, mcp_*.json, *_cmd. `touch.js` fsWalk skips them (/tmp/websave and real renders in /tmp still listed). Proof: ad-hoc `l2_vis` en touch: list [] after fix (was `/tmp/dirty.txt (0 KB)`, screenshot `out/win/l2v_files.png` before); `files` (export via 📁 panel downloadable), `u3_import`, `bar` PASS.
 
