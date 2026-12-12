@@ -832,7 +832,7 @@ const memHud = (d) => {
       document.body.appendChild(h);
     }
     h.style.background = ["rgba(30,110,50,.9)", "rgba(160,100,0,.95)", "rgba(179,38,30,.95)"][level];
-    h.textContent = "RAM ~" + (est / 1000).toFixed(1).replace(".", ",") + " / " + (MEM_LIMIT_MB / 1000).toFixed(1).replace(".", ",") + " GB" + (level === 1 ? csen(" · ulož, vypni Rendered", " · save, leave Rendered") : "");
+    h.textContent = "RAM ~" + (est / 1000).toFixed(1).replace(".", csen(",", ".")) + " / " + (MEM_LIMIT_MB / 1000).toFixed(1).replace(".", csen(",", ".")) + " GB" + (level === 1 ? csen(" · ulož, vypni Rendered", " · save, leave Rendered") : "");
     let w = document.getElementById("mem-hud-warn");
     if (level === 2) {
       if (!w) {
