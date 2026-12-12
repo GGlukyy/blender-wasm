@@ -23,6 +23,13 @@ const enCtx = await probe("&lang=cs", { locale: "en-US" });
 chk(enCtx.lang === "cs" && /^Skutečný Blender/.test(enCtx.pitch), "?lang=cs on an English browser → Czech " + JSON.stringify(enCtx));
 const enNav = await probe("", { locale: "en-US" });
 chk(enNav.lang === "en" && /^Real Blender/.test(enNav.pitch), "en-US browser, no ?lang → English " + JSON.stringify(enNav));
+/* no-WebGPU warning (navigator.gpu hidden): language + names Safari on iPadOS 26 */
+const noGpu = async (ctxOpt) => { const c = await browser.newContext(ctxOpt); const p = await c.newPage();
+  await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, "gpu", { get: () => undefined }); });
+  await p.goto("http://localhost:5173/?tel=0"); await p.waitForTimeout(6000);
+  const t = await p.evaluate(() => { const w = document.getElementById("gpu-warning"); return w && !w.hidden ? w.innerText : ""; }); await c.close(); return t; };
+const gCs = await noGpu({}), gEn = await noGpu({ locale: "en-US" });
+chk(/^Tento prohlížeč nemá WebGPU/.test(gCs) && /iPadOS 26/.test(gCs) && /^This browser has no WebGPU/.test(gEn) && /iPadOS 26/.test(gEn), "no-WebGPU warning cs/en " + JSON.stringify([gCs.slice(0, 40), gEn.slice(0, 40)]));
 /* closed.html (M3: the other tab was closed): static page, same language rule */
 const closedTxt = async (ctxOpt) => { const c = await browser.newContext(ctxOpt); const p = await c.newPage();
   await p.goto("http://localhost:5173/closed.html"); const t = await p.locator("#m1").innerText(); await c.close(); return t; };

@@ -469,8 +469,9 @@ function applyGpuStatus(s) {
 async function probeGpu() {
   if (!navigator.gpu) {
     return { ok: false, software: false, fatal: true, desc: "",
-      message: "This browser has no <b>WebGPU</b> support, so Blender cannot start. " +
-        "Use a recent Chromium-based browser (Chrome/Edge 113+) with hardware acceleration enabled." };
+      message: csen("Tento prohlížeč nemá <b>WebGPU</b>, Blender nemůže běžet. ", "This browser has no <b>WebGPU</b> support, so Blender cannot start. ") +
+        csen("Na iPadu: Safari na iPadOS 26 nebo novějším. Na počítači: aktuální Chrome/Edge (113+) se zapnutou hardwarovou akcelerací.",
+          "On iPad: Safari on iPadOS 26 or newer. On a computer: a recent Chrome/Edge (113+) with hardware acceleration enabled.") };
   }
   try {
     const adapter = await navigator.gpu.requestAdapter();
@@ -478,8 +479,8 @@ async function probeGpu() {
     if (adapter) window.__noDualSrc = !adapter.features.has("dual-source-blending"); /* S1b: Mac Safari ji nehlásí */
     if (!adapter) {
       return { ok: false, software: false, fatal: true, desc: "",
-        message: "No <b>WebGPU adapter</b> is available, so Blender cannot start. " +
-          "Enable hardware acceleration / GPU access in your browser and reload." };
+        message: csen("Není dostupný žádný <b>WebGPU adaptér</b>, Blender nemůže běžet. Zapni v prohlížeči hardwarovou akceleraci / přístup ke GPU a načti stránku znovu.",
+          "No <b>WebGPU adapter</b> is available, so Blender cannot start. Enable hardware acceleration / GPU access in your browser and reload.") };
     }
     const info = (adapter.info) || {};
     const desc = [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(" | ");
