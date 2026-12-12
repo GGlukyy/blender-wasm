@@ -35,7 +35,13 @@ def run(name, pert):
     # uv + simple camera facing plane
     bpy.ops.object.camera_add(location=(0, 0, 3), rotation=(0, 0, 0)); sc.camera = bpy.context.object; bpy.context.object.data.type = 'ORTHO'; bpy.context.object.data.ortho_scale = 2.0
     m = bpy.data.materials.new('m'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o.data.materials.append(m)
-    bpy.ops.object.light_add(type='POINT', location=(1, 1, 2) if 'back' not in VAR else (1, 1, -2)); bpy.context.object.data.energy = 300 if 'nolight' not in VAR else 0.0; bpy.context.object.data.use_shadow = 'noshadow' not in VAR
+    if 'sun' in VAR:
+        bpy.ops.object.light_add(type='SUN', location=(0, 0, -2), rotation=(math.pi - 0.3, 0, 0)); bpy.context.object.data.energy = 5.0
+    elif 'spot' in VAR:
+        bpy.ops.object.light_add(type='SPOT', location=(0, 0, -2), rotation=(math.pi, 0, 0)); bpy.context.object.data.energy = 300
+    else:
+        bpy.ops.object.light_add(type='POINT', location=(1, 1, 2) if 'back' not in VAR else (1, 1, -2)); bpy.context.object.data.energy = 300 if 'nolight' not in VAR else 0.0
+    bpy.context.object.data.use_shadow = 'noshadow' not in VAR
     n = nt.nodes.new(name); out_ = nt.nodes.new('ShaderNodeOutputMaterial'); e = None
     if pert:
         for sk in n.inputs:
@@ -48,12 +54,15 @@ def run(name, pert):
     so = [x for x in n.outputs if x.type == 'SHADER']
     if not so: raise RuntimeError('no shader out')
     nt.links.new(so[0], out_.inputs['Volume' if 'Volume' in name else 'Surface'])
+    if 'th0' in VAR or 'th1' in VAR:
+        v = nt.nodes.new('ShaderNodeValue'); v.outputs[0].default_value = 0.0 if 'th0' in VAR else 1.0
+        nt.links.new(v.outputs[0], out_.inputs['Thickness'])
     p = '/tmp/sh2_out.exr'
     if os.path.exists(p): os.remove(p)
     sc.render.filepath = p; bpy.ops.render.render(write_still=True)
     r = bpy.data.images.load(p, check_existing=False); px = list(r.pixels); n_ = len(px) // 4; bpy.data.images.remove(r)
     return [round(sum(px[c::4]) / n_, 2) + 0.0 for c in range(3)] + [round(max(px), 2), round(min(px), 2)]
-for VAR in ('back', 'backnoshadow'):
+for VAR in ('back', 'backth0', 'backth1'):
     for nm in names:
         try: out('OPS v2tr', repr(VAR), nm, run(nm, False))
         except Exception as e: out('OPS v2tr', repr(VAR), nm, 'ERR', str(e)[:60])
