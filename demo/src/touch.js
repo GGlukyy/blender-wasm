@@ -589,7 +589,9 @@ export function installTouch(canvas) {
       const p = (dir === "/" ? "" : dir) + "/" + n;
       let st; try { st = FS.stat(p); } catch (e) { continue; }
       if ((st.mode & 0o170000) === 0o040000) {   /* WasmFS has no FS.isDir */ if (depth > 0) fsWalk(FS, p, depth - 1, out); }
-      else if (!/(\.index\.json$|\/\.)/.test(p)) out.push({ path: p, size: st.size, mtime: st.mtime });
+      /* 12. 12.: skip the web shell's own control files in /tmp (dirty flag, update/autosave requests, MCP pipes, test commands) */
+      else if (!/(\.index\.json$|\/\.)/.test(p) && !/^\/tmp\/(dirty|upd_req|upd_state|web_pick|cjk_ready|cjk_alt|autosave_req|open_req|drop_req|mem_red|auto_go|mcp_\w+)(\.txt|\.json)?$|^\/tmp\/\w+_cmd$/.test(p))
+        out.push({ path: p, size: st.size, mtime: st.mtime });
     }
   };
   const openFiles = () => {
