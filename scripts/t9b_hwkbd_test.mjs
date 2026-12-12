@@ -50,5 +50,6 @@ await check("x_button", { bar: false, pill: true });
 /* remembered after reload */
 await boot();
 await check("reload", { bar: false, pill: true });
+if (process.env.T9BSHOT) await page.screenshot({ path: "out/t9b_pill.png" });   /* h78pill: visual check of the collapsed pill */
 console.log("T9B " + (bad ? "FAIL" : "PASS"));
 await browser.close();
