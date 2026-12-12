@@ -62,7 +62,7 @@ def run(name, pert):
     sc.render.filepath = p; bpy.ops.render.render(write_still=True)
     r = bpy.data.images.load(p, check_existing=False); px = list(r.pixels); n_ = len(px) // 4; bpy.data.images.remove(r)
     return [round(sum(px[c::4]) / n_, 2) + 0.0 for c in range(3)] + [round(max(px), 2), round(min(px), 2)]
-for VAR in ('back', 'backth0', 'backth1'):
+for VAR in ('back', 'backsun', 'backspot', ''):
     for nm in names:
         try: out('OPS v2tr', repr(VAR), nm, run(nm, False))
         except Exception as e: out('OPS v2tr', repr(VAR), nm, 'ERR', str(e)[:60])
