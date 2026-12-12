@@ -1,3 +1,26 @@
+# NIGHT RUN Pá 11. 12. 23:07 → So 12. 12. 13:00 (Opus) — H78 + T9a/b/c (Lukáš iPad feedback 11. 12. 19:50)
+Výsledek: 🟡 H78, T9b, T9c done + proven on PC (lean sim iPad + PC Chrome); T9a measured = no idle penalty on PC → needs iPad numbers (probe added). iPad not verified.
+*Co jsem udělal*
+- **H78 freeze Texture Paint → Shading right after start** — 3 causes, measured with new `scripts/h78_ws_win.sh` (fresh profile, Blender-thread stall = gaps of a 50 ms Python timer, WGSL_MISS count; `H78PROF=1` CPU profile of the Blender worker):
+  1. iPad-mode seed lacked 8 shaders (MADefault_Surface_depth_mesh v+f, 600 KB GLSL each = ~5 s live translation EACH on PC; Sculpt/Weight/Texture Paint variants). PC-mode seed was complete. Reseeded iPad mode (+8) + new `scripts/h78_seed.sh` (fresh start → each workspace directly, both modes; +2 overlay_edit_uv_verts). Seed 344 → 354 (`demo/public` + `web/wgsl-cache.json`, not in git).
+  2. First Sculpting / Texture Paint: asset shelf loads brush previews via `PreviewLoadJob::load_jobless` (web runs WM jobs synchronously) and its loop waited 100 ms on the empty queue per brush (~25 brushes = 2.5 s). Fork acb24b2c8b1: jobless = no wait.
+  3. A live translation of a >150 KB shader now posts blender-compile msg 2 → "⏳ Kompiluji shadery…" shows immediately (before: only for pipeline compiles, a 5 s translation looked dead). Seed-off test: note visible 9.3 s during the 6–8 s stall.
+  - Lean sim iPad max stall before → after: Texture Paint→Shading **9.6 → 0.7 s**, Shading 9.6 → 0.6, MP in Layout 5.8 → 0.5, Sculpting **5.7 → 1.8**, Texture Paint 2.1 → 0.7. PC build Sculpting 5.5 → 1.6. Remaining Sculpting 1.8 s = brush thumbnails generated once (stored in /opfs/home/.cache/thumbnails → once per device, not per session).
+- **T9b** key bar: trusted hardware keydown outside text fields → bar collapses to "⌨ ▴" pill (localStorage `hwkbd=1`, remembered); pill opens it (stays open this session); ✕ collapses to pill (before: removed the bar with no way back). Soft-keyboard typing does not collapse. Tests exempt unless `?hwkbd=1`; `?hwkbd=0` off.
+- **T9c** 2-finger tap = Undo, 3-finger tap = Redo + toast "↶ Undo"/"↷ Redo" (touch.js, < 350 ms, no finger moved ≥ 8 px, no pan/pinch, not during G/R/S…, not in text field).
+- **T9a** first touch after idle: PC/lean sim NO idle penalty (orbit drag latency hot 175 ms = after 30 s idle 176 = after CDP page freeze 175). Added wake probe (touch.js + fork export `blender_web_main_steps`): first input after ≥3 s idle → `{idle_s, raf_ms, step_ms, step3_ms}` → `window.__WAKE__` + telemetry `wake` (?tel=1).
+- Fork `ipad-5.3` acb24b2c8b1 = `BLENDER_REF` (preview wait, compile note msg, main-steps export). Both builds rebuilt + deployed (PC 23:59, lean 00:04; backups `out/bak_pre_h78/`). `build-5.3` = **LEAN** tree now.
+- New tests in regress_all: `h78_ws` (TP→Shading), `h78_sculpt`, `t9a_wake`, `t9b_hwkbd`, `t9c_taps`. LESSONS: profiling-funcs link + CDP profile recipe; seed misses can be iPad-mode only.
+*Důkaz*: full `regress_sim.sh "cycles=0&webkit_sim=1&ipad=1" lean_1212` (`out/regress_sim_lean_1212.log`): 0 real FAIL (only XFAIL ui_translate, deliberate memhud_fontbad), journey TABULKA all OK, fuzz/ui_fuzz/fuzz_obj PASS, seed_verify 0 translations (354). Tour 75/75 lean sim iPad + PC. t9b/t9c + touch, t8_twofinger, t8_modal, bar, touch_modal PASS PC. PC full regress: see below.
+*Co nefunguje*: T9a cause unknown (iPad only). Sculpting first-ever switch still ~1.8 s PC (thumbnails). In WGSL export mode (seed tools) stall numbers are meaningless.
+*Co otestovat na iPadu* (after publish)
+1. **H78:** smaž data webu (nebo soukromá karta). Spusť Blender → hned klikni záložku **Texture Paint** → hned **Shading**. Má to naskočit do pár sekund, ne zamrznout. Pak **Sculpting** poprvé: krátké zaváhání (1–4 s) je OK, zamrznutí ne. Kdyby se něco kompilovalo dlouho, dole uprostřed má být „⏳ Kompiluji shadery…".
+2. **T9c:** v 3D pohledu přidej kostku (Shift+A nebo duplikát) → ťukni **dvěma prsty** naráz → zmizí (Undo, nahoře nápis „↶ Undo"). Ťukni **třemi prsty** → vrátí se (Redo). Normální pinch/posun dvěma prsty NESMÍ dělat undo.
+3. **T9b:** připoj klávesnici (Magic Keyboard), stiskni libovolnou klávesu nad 3D pohledem → lišta kláves dole se schová na malé „⌨ ▴". Ťukni na něj → lišta zpět. Po obnovení stránky zůstane schovaná. Psaní do pole přes ⌨ (softwarová klávesnice) lištu neschová.
+4. **T9a (měření):** sezení s `?tel=1` (tunel): nech iPad 30 s ležet, pak táhni prstem; pak zhasni displej na 10 s, rozsviť, táhni. Telemetrie pošle `wake` — z toho poznám, kde se zpoždění bere.
+*Co dál*: T9a from iPad `wake` numbers; T8 proposals (`docs/T8_SHARIT.md`) wait for Lukáš.
+*Pushnuto*: master 5fc5129 (H78), 02c6507 (T9a), d9c0104 (T9b), 732c0ee (T9c) + this STATUS; fork ipad-5.3 acb24b2c8b1.
+
 # SHORT RUN Pá 11. 12. 21:43 → 22:00 (Opus) — wrap-up only
 Výsledek: 🟡 no code change (17 min slot too short for H78/T9 incl. build+regress).
 *Co jsem udělal*: read WEEKEND/STATUS/BACKLOG; checked no test processes running (0 node/chrome/playwright in WSL).

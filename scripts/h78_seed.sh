@@ -2,6 +2,7 @@
 # H78: WGSL seed top-up for "fresh start → switch straight to workspace X" (the long seed walk visits workspaces only in
 # order, after other modes, so some first-time variants were never seen). Runs h78_ws_win.sh with H78EXPORT=1 per
 # sequence and merges new WGSL into demo/public/wgsl-cache.json + web/wgsl-cache.json. Q default = lean sim iPad.
+# Stall numbers printed here are NOT meaningful (WGSL export mode is slow); measure with plain h78_ws_win.sh.
 # Usage: scripts/h78_seed.sh [seq ...]   (seq = comma list of workspaces, MP = Material Preview in the current 3D View)
 ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
 export Q="${Q:-cycles=0&webkit_sim=1&ipad=1}"
