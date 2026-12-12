@@ -19,3 +19,4 @@ Pro iPad (Safari, iPadOS 26+). Neoficiální port, beta.
 - **Pád / „Out of memory"**: zavři kartu úplně a otevři znovu. Ukládej často.
 - **Chybí**: zvuk, Cycles (jen „Plná verze (experimentální)" na úvodní obrazovce), překlady UI.
 - **Jazyk webu** (lišty, tlačítka, úvodní obrazovka): podle zařízení (čeština/slovenština → česky, jinak anglicky). Vynutit: `?lang=cs` / `?lang=en` na konec adresy (pamatuje se), `?lang=auto` = zpět podle zařízení. Samotný Blender je jen anglicky.
+- **Material Preview / Rendered**: při pohybu zrnité, po zastavení se obraz asi do 1 s vyčistí (16 vzorků, pak GPU odpočívá).
