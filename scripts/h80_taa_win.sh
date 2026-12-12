@@ -1,7 +1,7 @@
 #!/bin/bash
 # H80 (12. 12.): MP lite static noise vs eevee.taa_samples (lean sim iPad default). Runs h80_taa_test.mjs (N = H80N,
 # last = reference), then imgdiff of each N vs the reference inside the 3D view. Output: out/win/h80_result.txt + H80 lines.
-export Q="${Q:-cycles=0&webkit_sim=1&ipad=1}" H80N="${H80N:-1,4,8,16,64}" WSLENV="Q:H80N${WSLENV:+:$WSLENV}"
+export Q="${Q:-cycles=0&webkit_sim=1&ipad=1}" H80N="${H80N:-1,4,8,16,64}" H80SHADE WSLENV="Q:H80N:H80SHADE${WSLENV:+:$WSLENV}"
 U=${WINUSER:-$(ls /mnt/c/Users | grep -v -i -E 'public|default|all users|desktop.ini' | head -1)}
 W=/mnt/c/Users/$U/p2win; ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CH='set CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe&& set PW=playwright-core'

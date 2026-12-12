@@ -23,7 +23,7 @@ bpy.context.object.data.materials.append(mat('Glass', **{'Transmission Weight': 
 bpy.ops.mesh.primitive_plane_add(size=10, location=(0, 0, -1))
 for a in bpy.context.window_manager.windows[0].screen.areas:
     if a.type == 'VIEW_3D':
-        s = a.spaces[0]; s.shading.type = 'MATERIAL'; s.overlay.show_overlays = False
+        s = a.spaces[0]; s.shading.type = '${process.env.H80SHADE || "MATERIAL"}'; s.overlay.show_overlays = False
         r = s.region_3d; r.view_location = (0.4, 0, 0); r.view_distance = 7.5
         import mathutils; r.view_rotation = mathutils.Euler((1.2, 0, 0.35)).to_quaternion()
 _fr = [0]
