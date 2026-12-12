@@ -11,4 +11,5 @@ export const applyStaticLang = () => {
   if (LANG !== "cs") return;
   document.querySelectorAll("[data-cs]").forEach((e) => { e.innerHTML = e.dataset.cs; });
   document.querySelectorAll("[data-cs-title]").forEach((e) => { e.title = e.dataset.csTitle; });
+  document.querySelectorAll("[data-cs-href]").forEach((e) => { e.href = e.dataset.csHref; });
 };

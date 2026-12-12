@@ -11,13 +11,13 @@ const probe = async (q, ctxOpt = {}) => {
   const r = await page.evaluate(() => ({ lang: document.documentElement.lang, nav: navigator.language,
     pitch: document.querySelector(".sp-pitch").textContent.trim().slice(0, 40), full: document.getElementById("exp-full").parentElement.textContent.trim().slice(0, 30),
     more: (document.querySelector("[title^='Další klávesy'], [title^='More keys']") || {}).title || "",
-    edition: document.getElementById("sp-edition").textContent, btn: document.getElementById("start-btn").textContent }));
+    edition: document.getElementById("sp-edition").textContent, guide: /_CZ\.md$/.test(document.querySelector("[data-cs-href]").href), btn: document.getElementById("start-btn").textContent }));
   await ctx.close(); return r;
 };
 const cs = await probe("");
-chk(cs.lang === "cs" && /^Skutečný Blender/.test(cs.pitch) && /^Plná verze/.test(cs.full) && /^Další klávesy/.test(cs.more) && /méně paměti/.test(cs.edition), "default cs-CZ browser → Czech " + JSON.stringify(cs));
+chk(cs.lang === "cs" && /^Skutečný Blender/.test(cs.pitch) && /^Plná verze/.test(cs.full) && /^Další klávesy/.test(cs.more) && /méně paměti/.test(cs.edition) && cs.guide, "default cs-CZ browser → Czech " + JSON.stringify(cs));
 const en = await probe("&lang=en");
-chk(en.lang === "en" && /^Real Blender/.test(en.pitch) && /^Full version/.test(en.full) && /^More keys/.test(en.more) && /low memory/.test(en.edition), "?lang=en → English " + JSON.stringify(en));
+chk(en.lang === "en" && /^Real Blender/.test(en.pitch) && /^Full version/.test(en.full) && /^More keys/.test(en.more) && /low memory/.test(en.edition) && !en.guide, "?lang=en → English " + JSON.stringify(en));
 chk(en.btn === "Launch Blender" && cs.btn === "Launch Blender", "Launch button text same in both (tests match it)");
 const enCtx = await probe("&lang=cs", { locale: "en-US" });
 chk(enCtx.lang === "cs" && /^Skutečný Blender/.test(enCtx.pitch), "?lang=cs on an English browser → Czech " + JSON.stringify(enCtx));
