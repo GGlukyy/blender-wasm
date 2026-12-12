@@ -23,6 +23,10 @@ const enCtx = await probe("&lang=cs", { locale: "en-US" });
 chk(enCtx.lang === "cs" && /^Skutečný Blender/.test(enCtx.pitch), "?lang=cs on an English browser → Czech " + JSON.stringify(enCtx));
 const enNav = await probe("", { locale: "en-US" });
 chk(enNav.lang === "en" && /^Real Blender/.test(enNav.pitch), "en-US browser, no ?lang → English " + JSON.stringify(enNav));
+/* ?lang=en is remembered in the same profile; ?lang=auto forgets it (cs-CZ browser → Czech again) */
+{ const c = await browser.newContext(); const p = await c.newPage(); const L = async (q) => { await p.goto("http://localhost:5173/?tel=0" + q); return p.evaluate(() => document.documentElement.lang); };
+  const r = [await L("&lang=en"), await L(""), await L("&lang=auto"), await L("")]; await c.close();
+  chk(r.join() === "en,en,cs,cs", "?lang remembered, ?lang=auto resets " + r.join()); }
 /* no-WebGPU warning (navigator.gpu hidden): language + names Safari on iPadOS 26 */
 const noGpu = async (ctxOpt) => { const c = await browser.newContext(ctxOpt); const p = await c.newPage();
   await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, "gpu", { get: () => undefined }); });
