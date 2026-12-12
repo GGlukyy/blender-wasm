@@ -2193,17 +2193,17 @@ def _offer_restore():
             bpy.ops.wm.open_mainfile(filepath=_PREV)
             print('WEB_RESTORED', mt, flush=True); return None
         def _draw(self, ctx):
-            op = self.layout.operator('wm.open_mainfile', text='Obnovit poslední práci', icon='FILE_REFRESH')
+            op = self.layout.operator('wm.open_mainfile', text='${csen("Obnovit poslední práci", "Restore last work")}', icon='FILE_REFRESH')
             op.filepath = _PREV
-            self.layout.label(text='Soubor: _autosave_prev.blend (též v 📁)')
+            self.layout.label(text='${csen("Soubor: _autosave_prev.blend (též v 📁)", "File: _autosave_prev.blend (also in 📁)")}')
         print('RESTORE_OFFER', os.path.getsize(_PREV), flush=True)
-        wm.popup_menu(_draw, title='Našel jsem rozdělanou práci', icon='INFO')
+        wm.popup_menu(_draw, title='${csen("Našel jsem rozdělanou práci", "Found unsaved work")}', icon='INFO')
     except Exception as e: print('RESTORE_OFFER ERR', e)
     return None
 def _file_menu_restore(self, ctx):
     if os.path.exists(_PREV) and os.path.getsize(_PREV) > 1000:
         self.layout.separator()
-        self.layout.operator('wm.open_mainfile', text='Obnovit poslední práci (autosave)', icon='FILE_REFRESH').filepath = _PREV
+        self.layout.operator('wm.open_mainfile', text='${csen("Obnovit poslední práci (autosave)", "Restore last work (autosave)")}', icon='FILE_REFRESH').filepath = _PREV
 try: bpy.types.TOPBAR_MT_file.append(_file_menu_restore)
 except Exception as e: print('RESTORE menu ERR', e)
 bpy.app.timers.register(_offer_restore, first_interval=5.0, persistent=True)
@@ -2393,11 +2393,11 @@ def _cjk_tick():
 bpy.app.timers.register(_cjk_tick, first_interval=2.0, persistent=True)
 # P0: iPad (lean) build je bez Mantaflow → srozumitelná hláška místo „Built without Fluid modifier“ / tichého nic.
 if not bpy.app.build_options.fluid:
-    _FLUID_MSG = 'Simulace kapalin je jen v plné verzi (experimentální)'
+    _FLUID_MSG = '${csen("Simulace kapalin je jen v plné verzi (experimentální)", "Fluid simulation is only in the full version (experimental)")}'
     def _fluid_draw(self, ctx):
         col = self.layout.column(align=True)
         col.label(text=_FLUID_MSG, icon='INFO')
-        col.label(text='Zapni ji na úvodní obrazovce: „Plná verze (experimentální)“')
+        col.label(text='${csen("Zapni ji na úvodní obrazovce: „Plná verze (experimentální)“", "Turn it on on the launch screen: “Full version (experimental)”")}')
     try: bpy.types.PHYSICS_PT_fluid.draw = _fluid_draw
     except Exception as e: print('FLUID msg ERR', e)
     try:
