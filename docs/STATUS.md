@@ -20,7 +20,10 @@ Výsledek: 🟡 H78 partly (Sculpting/Texture Paint first switch 5.95 → 1.6 s 
 3. **T9b:** připoj klávesnici (Magic Keyboard), stiskni libovolnou klávesu nad 3D pohledem → lišta kláves dole se schová na malé „⌨ ▴". Ťukni na něj → lišta zpět. Po obnovení stránky zůstane schovaná. Psaní do pole přes ⌨ (softwarová klávesnice) lištu neschová.
 4. **T9a (měření):** sezení s `?tel=1` (tunel): nech iPad 30 s ležet, pak táhni prstem; pak zhasni displej na 10 s, rozsviť, táhni. Telemetrie pošle `wake` — z toho poznám, kde se zpoždění bere.
 *Co dál*: T9a from iPad `wake` numbers; T8 proposals (`docs/T8_SHARIT.md`) wait for Lukáš.
-*Pushnuto*: master 5fc5129 (H78), 02c6507 (T9a), d9c0104 (T9b), 732c0ee (T9c) + this STATUS; fork ipad-5.3 acb24b2c8b1.
+- 07:00–09:00: full PC `regress_all` (`out/regress_pc_1212.log`) 0 FAIL, journey all OK, seed_verify 0. Then found the h78 test bug (see CORRECTION), added the stall note, seed +18 (Rendered, Grease Pencil add; both modes) = 372. `scripts/stall_sweep.sh` (24 first-time actions, fresh start, lean sim iPad, `out/stall_sweep_lean2.log`): only Rendered 5.1 s (browser compile, note shown) and Add Grease Pencil 1.2 s; Edit mode, modifiers, GN modifier, UV smart project, paint modes, Add menu, file browser, prefs, material tab, other workspaces all < 1 s.
+- After the note change: tour 75/75 lean sim iPad + PC; pick (parity, interactive, h78_ws, h78_sculpt, t9b, t9c, touch, memhud_green, editors, saveload_all) PASS lean sim + PC. `package_pages.sh` 08:30 (both builds, seed 372, stall note) + `pages_win` PASS online/offline Chrome + SIM=1. **Publish = Lukáš.**
+*Úklid*: vite :5173 started by me 23:10 — stopped at the end; no test/regress processes left (checked).
+*Pushnuto*: master 5fc5129 (H78), 02c6507 (T9a), d9c0104 (T9b), 732c0ee (T9c), 8b390a4 (STATUS), 88a9402 (stall note + test fix) + this STATUS; fork ipad-5.3 acb24b2c8b1 = `BLENDER_REF`. `build-5.3` = LEAN tree.
 
 # SHORT RUN Pá 11. 12. 21:43 → 22:00 (Opus) — wrap-up only
 Výsledek: 🟡 no code change (17 min slot too short for H78/T9 incl. build+regress).
