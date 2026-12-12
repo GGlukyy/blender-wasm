@@ -67,7 +67,7 @@ It is a fork of [HeyPuter/blender-wasm](https://github.com/heyputer/blender-wasm
 
 **Offline?** Yes, after the first full load. On iPad: Share → Add to Home Screen. Updates install by themselves when you are idle; your scene is saved and restored.
 
-**Privacy — do my files leave my device?** No. Blender runs locally in your browser. Your files stay in browser storage or go where you save them. The published build has no analytics and no telemetry. The host (GitHub Pages / itch.io) sees normal web requests like any website, and the start page loads a font from Google Fonts. <!-- TODO main loop: self-host Roboto, then delete this clause -->
+**Privacy — do my files leave my device?** No. Blender runs locally in your browser. Your files stay in browser storage or go where you save them. The published build has no analytics and no telemetry. The host (GitHub Pages / itch.io) sees normal web requests like any website. No third-party requests: the start page font is served by the app itself.
 
 **Why not the native iPad port?** [-=S=-](https://github.com/arshlevon/-S-) runs Blender natively on iPad and is faster — try it if you can sideload. This one needs no install and also runs on PC, Mac and Chromebook from the same link.
 
