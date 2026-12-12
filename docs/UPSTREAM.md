@@ -2,6 +2,8 @@
 Only REPRODUCED get a ready report. Scripts in `scripts/upstream/`.
 Linux desktop 5.3.0 (official tarball, same hash) for cross-OS checks: `~/ref/blender-linux/run.sh script.py` (libSM/libICE extracted locally, no sudo).
 
+**Re-check 13. 12. on desktop 5.3.1 (6dba84d904e6, Windows Steam + Linux official), R531:** all unchanged → none fixed by 5.3.1. #1 limit 1 MB → 12 undos (Obj Mode 1) Win+Linux; #2 returns at once; #5 implicit std 0.2847; #7 c12_exact Win 86.16 / Linux 98.42; #8 fan/ngon8/ngon32 seam UV sum 0.0 Win+Linux; #9 QuadriFlow Win 221 / Linux 258. Reports below still valid (say version 5.3.1).
+
 | # | candidate | verdict | notes |
 |---|---|---|---|
 | 1 | Edit Mode undo step size 0 → `undo_memory_limit` ignored | **REPRODUCED** (6. 12.) | `editmesh_undo_count.py` (12 steps, each moves all 33k verts) limit 0 → 12 undos, **limit 1 MB → still 12 undos**; control `objmode_undo_count.py` (same moves in Object Mode): limit 1 MB → 1 undo. Code: `editmesh_undo.cc` never sets `undo_size`. Report below. |
