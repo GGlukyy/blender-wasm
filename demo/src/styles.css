@@ -912,8 +912,8 @@ html:not([data-splash="old"]) .console-line.log {
     grid-template-columns: 1fr 360px;
     grid-template-areas:
       "hero card"
-      "info card"
-      "exp card"
+      "hero exp"
+      "info exp"
       "log log";
     column-gap: 56px;
     row-gap: 0;
@@ -960,8 +960,11 @@ html:not([data-splash="old"]) .console-line.log {
     justify-content: start;
   }
 
+  /* iPad options belong to launching: right column, under the card */
   html[data-splash="b"] #exp-opts {
     grid-area: exp;
+    margin: 14px 0 0 !important;
+    font-size: 12.5px !important;
   }
 
   html[data-splash="b"] .startup-console {
