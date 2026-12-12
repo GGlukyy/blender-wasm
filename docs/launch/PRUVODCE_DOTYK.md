@@ -1,11 +1,12 @@
 # Touch & Apple Pencil guide
 
-How to use the browser port of Blender on an iPad (Safari, iPadOS 26+). Everything here works the way the current build behaves; a few items still need real-iPad confirmation and are marked.
+How to use this unofficial browser port of Blender on an iPad (Safari, iPadOS 26+).
+It describes the current build. Items not yet confirmed on a real iPad are marked.
 
 ## The basics
 | You do | Blender gets |
 |---|---|
-| **Apple Pencil** touch / drag | Left mouse button: select, draw, sculpt, paint, move gizmos, click buttons |
+| **Apple Pencil** touch / drag | Left mouse button: select, draw, sculpt, paint, move gizmos, click buttons. Pressure and tilt are passed to Blender |
 | Pencil hover | Mouse move (hover highlights) |
 | **1 finger drag** | Orbit the 3D view (middle mouse). Turn on sticky **Shift** in the key bar and the same drag pans |
 | **1 finger tap** | Left click (select) |
@@ -42,7 +43,7 @@ Open **⋯** → **F3** (or press F3 on a keyboard), then use **⌨** to bring t
 - Tap a menu to open it, drag the finger over items (highlighting follows the finger) and release to run an item.
 - Menus and popovers over the 3D view do not orbit the view behind them.
 - A menu longer than the screen shows an arrow; scroll it with **2 fingers**.
-- Number fields and sliders can be dragged with a finger; double-tap a field to type a value (use ⌨).
+- Number fields and sliders can be dragged with a finger. Tap a field without dragging to type a value (⌨ opens the keyboard).
 
 ## Sculpt / Paint tips
 - **Pencil paints, fingers navigate.** In Sculpt, Texture Paint, Weight/Vertex Paint, Image Editor paint and Grease Pencil draw, 2-finger pan/zoom creates no stray stroke, and lifting one finger first does not make the view jump.
@@ -53,17 +54,18 @@ Open **⋯** → **F3** (or press F3 on a keyboard), then use **⌨** to bring t
 ## Saving and opening files
 - **Save:** Ctrl+S (💾 on the bar). On iPad/Safari the file is downloaded → Files app. Chrome desktop can write to a mounted local folder.
 - **Open:** File ▸ Open → pick a `.blend` from Files. Imports (OBJ, FBX, glTF…): use **📁 → Upload files**, then File ▸ Import; exports show up in 📁 for download.
-- **Autosave:** every 30 s (only when the scene changed). After a crash or tab kill, the next start offers or opens `_autosave.blend` (visible in 📁).
+- **Autosave:** every 30 s (only when the scene changed). After a crash or tab kill, the next start reopens your work by itself (banner with a *Discard* button). If that restore crashed too, it only offers it. The file is `_autosave.blend` in 📁.
 - Safari can kill background tabs: save before switching apps.
 
 ## Install as an app, offline, updates
 - Safari → Share → **Add to Home Screen**: full screen, no Safari bars, and offline after the first full load.
-- Updates are checked at startup; if a new version appears while you work, it waits until you are idle, saves your scene to autosave, then reloads and restores it. A short "Updated" note appears.
+- Updates are checked at startup; if a new version appears while you work, it waits until you are idle, saves your scene to autosave, then reloads and restores it. A short "✅ Aktualizováno" (= Updated) note appears.
 
 ## Running twice (warning)
-If Blender is already open in another tab/window (or the Home Screen app), a warning appears: two Blenders = double memory on the iPad and may crash. Close the other one (the page can save its work first).
+If Blender is already open in another tab/window (or the Home Screen app), a warning appears ("⚠️ Blender je otevřený i jinde" = already open elsewhere): two Blenders = double memory on the iPad and may crash. Close the other one (the page can save its work first).
 
 ## Good to know
-- No sound, no Cycles on the iPad (lite) build, English UI only. Full list: see the project page.
+- No sound. No Cycles in the default iPad build (opt-in "full version (experimental)" on the start screen has it, but needs more memory). Blender UI in English only. Full list: see the project page.
+- Some messages of the web page itself (banners, key-bar tooltips) are still in Czech. Translation is planned.
 - "Out of memory" → close the tab completely and reopen.
-- Coming soon: nothing listed as pending in the current backlog. First-touch delay after a long idle (T9a) is still being measured on real iPads — please report if you notice it (device, how long idle).
+- Known: the first touch after a long idle can feel delayed. We are measuring it — please report it (device, how long idle).

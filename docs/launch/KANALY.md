@@ -1,33 +1,91 @@
 # KANÁLY — kam postovat (pro Lukáše)
 
-Pravidla se mění; **před postem si přečti aktuální pravidla komunity**. Co jsem nenašel = "TODO: ověřit".
-Univerzální pravidla: nepostuj všude v jeden den; odpovídej na komentáře; říkej otevřeně "to jsem udělal já / je to neoficiální port"; GIF/video nahoru, text krátce.
+Ověřeno 12. 12. (Opus). Pravidla se mění → **před postem si je přečti znovu.**
+Reddit a devtalk se nedaly načíst (blokují roboty) → „TODO: ověřit".
+Velikosti komunit: žádný zdroj jsem nenačetl → neuvádím.
 
-| Kanál | Odkaz | Pravidla self-promotion (zdroj) | Formát | Soft / Big |
-|---|---|---|---|---|
-| **itch.io** (Tools / Release Announcements) | https://itch.io | Komentáře a komunity nejsou na reklamu, pokud to prostor výslovně nedovoluje (https://itch.io/docs/general/community-rules). Nepoužívat nesouvisející tagy (https://itch.io/docs/creators/quality-guidelines). Oznámení = board Release Announcements (TODO: ověřit přesný název a pravidla boardu). | stránka s GIFy + embed/HTML5 | soft: stránka zatím nepropagovat; big: hlavní domov |
-| **r/blender** | https://www.reddit.com/r/blender/ | TODO: ověřit (sidebar/wiki; nenašel jsem text). Obecně 90/10 pravidlo (https://redship.io/glossary/reddit-self-promotion-rules, třetí strana) — každý sub má vlastní pravidla. | GIF/krátké video + 2 věty; v komentáři odkaz | big (možná soft, když mody povolí) |
-| **r/webgpu** | https://www.reddit.com/r/webgpu/ | TODO: ověřit | demo odkaz + technický popis (WebGPU backend, wasm) | soft + big |
-| **r/WebAssembly** | https://www.reddit.com/r/WebAssembly/ | TODO: ověřit | technický popis, velikost, vlákna | big |
-| **r/ipad, r/iPadPro** | https://www.reddit.com/r/ipad/ , https://www.reddit.com/r/iPadPro/ | TODO: ověřit (často omezují self-promo/appky) | video z iPadu s Pencil | big, po ověření pravidel |
-| **Blender Artists** | https://blenderartists.org | FAQ: max 1 self-promo post týdně, odpovědi se počítají (https://blenderartists.org/faq). Komerční příspěvky: podmínky (https://blenderartists.org/t/our-new-policy-on-commercial-posts/1131607). Projekt je zdarma/GPL, ale pravidla si přečti. | téma ve "Works in Progress"/vhodné sekci (TODO: ověřit sekci), obrázky | soft i big |
-| **devtalk.blender.org / projects.blender.org** | https://devtalk.blender.org , https://projects.blender.org | Jen na **upstream bug reporty** (ne propagace). Forum rules: https://devtalk.blender.org/t/forum-rules/29170 ; code of conduct https://developer.blender.org/docs/handbook/communication/code_of_conduct/ . Report se píše podle `docs/UPSTREAM.md` (#1, #7, #8, #9 hotové k vložení). | text, repro skript | kdykoli, bez zmínky o launchi |
-| **Hacker News "Show HN"** | https://news.ycombinator.com/showhn.html | Show HN = něco, co si lidé mohou vyzkoušet; ne landing page/sign-up; titulek bez superlativů, neprosit o upvoty (https://news.ycombinator.com/newsguidelines.html, https://news.ycombinator.com/showhn.html; podrobnosti TODO: ověřit přímo na stránce). | titulek `Show HN: <jméno> – Blender in the browser (WebGPU/WASM), runs on iPad` + 1. komentář s technikou | big |
-| **Bluesky / Mastodon / X** (#b3d, #blender, #webgpu, #wasm) | https://bsky.app , https://mastodon.social , https://x.com | Žádná zvláštní pravidla (TODO: ověřit pro konkrétní instanci Mastodonu) | GIF 10–15 s, 1 věta, odkaz | soft (malý dosah) + big |
-| **YouTube Shorts / TikTok / Instagram Reels** | — | Platformní pravidla; hlavně neslibovat nic nepravdivého. TODO: ověřit | svislé video 20–40 s přímo z iPadu: "Blender na iPadu v Safari" | big |
-| **CZ/SK skupiny** (Blender CZ/SK na Facebooku/Discordu, Blender.cz) | TODO: ověřit, které skupiny reálně existují a jsou aktivní | Číst pravidla skupiny, zeptat se admina předem | česky, video + odkaz | **soft (nejlepší start)** |
-| **Škola (MICHAEL)** | interní | Zeptat se vyučujícího/správce IT; Chromebook/škola = hlavní cílovka | krátká ukázka na hodině | soft |
-| **HeyPuter komunita** | https://github.com/HeyPuter/blender-wasm , https://github.com/HeyPuter | Slušnost: poděkovat, odkázat na original (GPL kredit povinný v README). Případně PR upstream (CLAUDE.md §2). TODO: ověřit jejich Discord/komunitu | issue/diskuze, ne spam | big (po launchi pošli odkaz) |
+Vždy:
+- Nepostuj všude v 1 den.
+- Řekni: „udělal jsem to já, neoficiální port".
+- GIF/video nahoru, text krátce.
+- Odpovídej na komentáře.
 
-## Blender Foundation — název a logo (co je dovoleno)
-Zdroje: https://www.blender.org/about/logo/ , https://www.blender.org/?p=94341 (Reinforcing the Blender Trademark Guidelines); plná policy: blender.org/about/trademark-policy (TODO: ověřit URL, otevřít a přečíst celou).
-- Bez dotazu: zmínit Blender v textu pravdivě ("neoficiální port Blenderu"), odkázat na něj.
-- Zakázáno: "Blender" v názvu produktu/appky/domény/firmy; naznačovat schválení; slovo/logo výraznější než vlastní název; modifikace/zkratka/slogan s ním.
-- **Logo Blenderu nepoužívat** (pouze v krajních případech s výslovným svolením, a GPL se na logo/značku nevztahuje).
-- Praktické důsledky: dnešní `blender-web-unofficial-test`, titulek README "Blender Web", odznaky s logem Blenderu (shields v README mají `logo=blender`!) → před big launchem pryč/přejmenovat.
-- Formulace povolená v textu: "Unofficial port of the open-source Blender software to the web. Not affiliated with or endorsed by the Blender Foundation."
+## itch.io
+- Stránka: https://itch.io — soft: Draft/Restricted (lze sdílet odkazem), big: hlavní domov.
+- Oznámení **jen** na boardu **Release Announcements**: https://itch.io/board/10022/release-announcements
+  - Musí obsahovat: odkaz na itch stránku, krátké shrnutí, aspoň 1 obrázek/video.
+  - Post „jen odkaz" = smazán. Self-promo „v rozumné míře".
+- Jinde (komentáře, cizí komunity) reklama zakázána — pravidlo 5: https://itch.io/docs/general/community-rules
+- Tagy jen relevantní. Platformu (Windows/Mac…) nevybírat — je to HTML5. https://itch.io/docs/creators/quality-guidelines
+- Nepsat nereálné sliby (quality guidelines = „misleading").
+- AI disclosure: itch chce označit generativní AI. Kód psaly AI agenty → **rozhodni, jak to označíš** (TODO: přečíst sekci AI Disclosure).
+- HTML5 limity: 500 MB celkem, 1 000 souborů, 200 MB/soubor (https://itch.io/docs/creators/html5). Náš balík `out/pages` 11. 12.: 105 MB, 21 souborů → OK.
+- SharedArrayBuffer: stránka o tom nic nepíše. Tvoje itch stránka už běží → v praxi OK (TODO: ověřit nastavení před big launchem).
 
-## Doporučené pořadí
-1. CZ/SK skupiny + škola + známí (soft) → formulář.
-2. Po opravách: itch → r/webgpu, r/WebAssembly → r/blender (jen když pravidla dovolí) → Show HN (jiný den) → sociální sítě/shorts.
-3. Upstream bugy na projects.blender.org zvlášť a bez reklamy.
+## Reddit
+Pravidla nenačtena (Reddit blokuje roboty) → **TODO: ověřit** sidebar + „Rules" každého subu.
+- r/blender — https://www.reddit.com/r/blender/ — GIF/krátké video + 2 věty. Big.
+- r/webgpu — https://www.reddit.com/r/webgpu/ — technický popis (WebGPU backend v C++, WGSL cache). Soft + big.
+- r/WebAssembly — https://www.reddit.com/r/WebAssembly/ — velikost, vlákna, COOP/COEP. Big.
+- r/ipad, r/iPadPro — https://www.reddit.com/r/ipad/ , https://www.reddit.com/r/iPadPro/ — video z iPadu s Pencil. Big, jen pokud pravidla dovolí self-promo.
+- Nový účet s odkazem = často spam filtr (odhad z praxe, ne pravidlo).
+
+## Blender Artists
+- https://blenderartists.org
+- FAQ: max **1 self-promo post týdně**, odpovědi ve vlastním vlákně se počítají (https://blenderartists.org/faq).
+- Starší pravidlo (2018): komerční posty 1× měsíčně + „give back" (https://blenderartists.org/t/our-new-policy-on-commercial-posts/1131607). Zdarma „freebie" se taky může brát jako komerční. Které platí víc = nejasné → drž se přísnějšího.
+- Sekce: TODO: ověřit (asi Works in Progress / news).
+- Soft i big.
+
+## devtalk.blender.org / projects.blender.org
+- **Jen upstream bug reporty**, žádná propagace.
+- Pravidla fóra: https://devtalk.blender.org/t/forum-rules/29170 — nenačteno (403), TODO: ověřit.
+- Bugy se hlásí na https://projects.blender.org (Report a Bug) podle `docs/UPSTREAM.md`. Bug reprodukovat v **desktop** Blenderu, nezmiňovat web port.
+
+## Hacker News — Show HN
+- https://news.ycombinator.com/showhn.html
+- Musí to jít vyzkoušet. Bez registrace. Žádná landing page.
+- Musíš to dělat sám a **být u toho** na diskusi.
+- Titulek začíná „Show HN:". Bez velkých písmen, vykřičníků, chvály.
+- **Nežádat** kamarády o upvote/komentář (zakázáno).
+- „Please don't put generated text in HN posts" (https://news.ycombinator.com/newsguidelines.html) → post a odpovědi piš **sám**, ne AI.
+- Návrh titulku: `Show HN: <jméno> – Blender compiled to WebAssembly/WebGPU, runs on iPad Safari`
+- První komentář: kdo jsi, co je originál (HeyPuter), co jsi přidal, limity.
+- Big.
+
+## Bluesky / Mastodon / X
+- https://bsky.app , https://mastodon.social , https://x.com
+- Hashtagy: #b3d #blender #webgpu #wasm.
+- Pravidla instance Mastodonu: TODO: ověřit.
+- GIF 10–15 s, 1 věta, odkaz. Soft (malý dosah) + big.
+
+## YouTube Shorts / TikTok / Instagram Reels
+- Svislé video 20–40 s z iPadu: „Blender v Safari na iPadu, bez instalace".
+- Pravidla platforem: TODO: ověřit. Hlavně nic nepravdivého.
+- Big.
+
+## CZ/SK
+- Skupiny Blender CZ/SK (Facebook/Discord): TODO: ověřit, které existují a žijí.
+- Napiš adminovi předem.
+- Česky, video + odkaz. **Nejlepší soft start.**
+
+## Škola (MICHAEL)
+- Zeptat se vyučujícího / IT.
+- Krátká ukázka na hodině. Školní PC = hlavní cílovka.
+- Soft.
+
+## HeyPuter
+- https://github.com/HeyPuter/blender-wasm
+- Poděkovat, odkázat na originál (už v README).
+- Po launchi: issue/diskuse s odkazem, ne spam. Případně PR (CLAUDE.md §2).
+- Jejich Discord: TODO: ověřit.
+
+## Trademark
+Viz `STRATEGIE.md` sekce 6 (co smíme / nesmíme + co dnes porušujeme).
+Bezpečná věta do všech postů:
+> Unofficial port of the open-source Blender software to the web. Not affiliated with or endorsed by the Blender Foundation.
+
+## Pořadí (doporučení)
+1. Soft: CZ/SK skupiny + škola + známí → formulář.
+2. Po opravách + trademark úklidu: itch → r/webgpu, r/WebAssembly → r/blender → Show HN (jiný den) → sítě/shorts.
+3. Upstream bugy zvlášť, bez reklamy.
