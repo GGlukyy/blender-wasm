@@ -66,6 +66,6 @@ If Blender is already open in another tab/window (or the Home Screen app), a war
 
 ## Good to know
 - No sound. No Cycles in the default iPad build (opt-in "full version (experimental)" on the start screen has it, but needs more memory). Blender UI in English only. Full list: see the project page.
-- Some messages of the web page itself (banners, key-bar tooltips) are still in Czech. Translation is planned.
+- Messages of the web page itself (banners, key-bar tooltips, start screen) follow your device language: Czech/Slovak → Czech, anything else → English. Force one with `?lang=en` or `?lang=cs` at the end of the address (remembered); `?lang=auto` goes back to the device language.
 - "Out of memory" → close the tab completely and reopen.
 - Known: the first touch after a long idle can feel delayed. We are measuring it — please report it (device, how long idle).
