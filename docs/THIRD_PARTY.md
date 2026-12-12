@@ -41,3 +41,6 @@ Ocean modifier a FFT ve Glare/Convolve compositoru (`WITH_FFTW3=ON`, F2b). Zdroj
 
 ## FFmpeg 7.1 + x264 (GPL-2.0-or-later, static, wasm) — `scripts/build_ffmpeg.sh`
 Export/import videa (`WITH_CODEC_FFMPEG=ON`, V2, jen PC build). FFmpeg https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz, x264 https://code.videolan.org/videolan/x264 (stable), beze změn, bez asm, jen vybrané kodeky/muxery. Blender je GPL, takže kompatibilní; H.264 má patentová omezení → jen PC build.
+
+## Inter (UI font of the launch screen) — L3 12. 12. 2026
+- `demo/public/fonts/Inter.woff2` = unchanged copy of `blender/release/datafiles/fonts/Inter.woff2` (Blender 5.3 ships it as its UI font). Inter by Rasmus Andersson, https://github.com/rsms/inter, SIL Open Font License 1.1. Replaces the Google Fonts Roboto request (no third-party request from the launch screen).
