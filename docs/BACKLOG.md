@@ -1,3 +1,7 @@
+## H80 — iPad MP/Rendered: static image keeps noise/dots, PC clean (Lukáš 12. 12. 12:30) — quick
+- [ ] Cause (code): MP lite (main.js ~l.2121) sets `eevee.taa_samples = 1` → EEVEE never accumulates; stochastic sampling (world/HDRI light, jitter, SSS, refraction, volumes) stays as dots. PC default 16 accumulates them away. Moving view = 1 sample on both, so it looks similar while moving.
+- Fix: iPad lite taa_samples 1 → 8 (try 4/8/16). Accumulation runs only after a change, then the viewport idles → cost = a few extra frames per change, memory ~0 (check). Measure in lean sim iPad: tracked tex/buf + renderer private (MP cube + 5 materials) for 1/4/8/16, frames until converged, noise metric (pixel std vs 64-sample reference), and that the viewport STOPS redrawing after convergence (no constant GPU load/heat). Pick the smallest N with noise ≈ desktop, RAM +<20 MB. Also check our idle throttle does not stop accumulation early. Test `h80_taa_win.sh` (lean sim: static MP noise vs desktop ≤ tolerance used by mp_desk) + memhud. iPad confirm by Lukáš.
+
 ## L — soft-launch prep from docs/launch/REVIEW.md (Opus review 12. 12. 02:00). After H78 + T9.
 - [ ] L2 English versions of all web-shell UI strings (banners, key bar tooltips, M3 warning, update/restore prompts): pick by `navigator.language` (cs/sk → Czech, else English), `?lang=` override. Test both.
 - [ ] L3 self-host the splash font (Roboto, Apache-2.0) instead of Google Fonts → no third-party request; THIRD_PARTY entry. pages_win offline still PASS.
