@@ -15,8 +15,9 @@
       name="description"
       content="Access Blender online, entirely on the web. The real Blender interface with no installation required. Compiled to WebAssembly, rendering on a WebGPU backend."
     />
-    <meta name="theme-color" content="#ffffff" />
-    <meta name="color-scheme" content="light" />
+    <!-- L6: dark like the launch screen and Blender itself (Safari tints its bars with theme-color); ?splash=old switches back -->
+    <meta name="theme-color" content="#1d1d1d" />
+    <meta name="color-scheme" content="dark" />
 
     <!-- Open Graph / Facebook / Slack / Discord -->
     <meta property="og:type" content="website" />
@@ -50,6 +51,10 @@
       (function () {
         var v = new URLSearchParams(location.search).get("splash");
         document.documentElement.dataset.splash = v === "old" || v === "b" ? v : "a";
+        if (v === "old") {
+          document.querySelector('meta[name="theme-color"]').content = "#ffffff";
+          document.querySelector('meta[name="color-scheme"]').content = "light";
+        }
       })();
     </script>
 

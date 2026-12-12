@@ -21,9 +21,10 @@ for (const v of VARS) for (const name of pick) {
     const txt = (id) => (document.getElementById(id) || {}).textContent || "";
     return { splash: document.documentElement.dataset.splash, btn: vis("start-btn"), status: vis("sp-status"),
       build: txt("sp-build"), edition: txt("sp-edition"), net: txt("sp-net"), storage: txt("sp-storage"),
-      scrollH: document.getElementById("splash").scrollHeight, h: innerHeight };
+      scrollH: document.getElementById("splash").scrollHeight, h: innerHeight,
+      theme: document.querySelector('meta[name="theme-color"]').content };
   });
-  const ok = (await btn.isEnabled().catch(() => false)) && st.btn && (v === "old" || st.status) && st.splash === v;
+  const ok = (await btn.isEnabled().catch(() => false)) && st.btn && (v === "old" || st.status) && st.splash === v && st.theme === (v === "old" ? "#ffffff" : "#1d1d1d");
   if (!ok) fail++;
   await page.screenshot({ path: `out/l6_${v}_${name}.png` });
   console.log(`L6 ${ok ? "PASS" : "FAIL"} ${v} ${name} ${JSON.stringify(st)}`);
