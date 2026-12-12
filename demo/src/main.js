@@ -698,17 +698,44 @@ if (new URLSearchParams(location.search).get("perf") === "1") {
   note.textContent = "⏳ Kompiluji shadery… (jen poprvé, může to trvat několik sekund)";
   const attach = () => document.body.appendChild(note);
   if (document.body) attach(); else document.addEventListener("DOMContentLoaded", attach);
-  let first = 0, hideT = 0;
+  const COMPILE_TXT = note.textContent, BUSY_TXT = "⏳ Blender pracuje…";
+  let first = 0, hideT = 0, lastCompile = -1e9;
+  const hide = () => { note.style.display = "none"; first = 0; window.__COMPILE_SHOWN__ = false; };
   /* 2 = one compile that alone blocks for seconds starts now (H78: live WGSL translation of a big
    * shader) → show at once and keep it until the next message (or 60 s). */
   new BroadcastChannel("blender-compile").onmessage = (e) => {
     const now = performance.now();
+    lastCompile = now;
     if (!first) first = now;
-    if (now - first > 700 || e.data === 2) note.style.display = "block";
+    if (now - first > 700 || e.data === 2) { note.textContent = COMPILE_TXT; note.style.display = "block"; }
     clearTimeout(hideT);
-    hideT = setTimeout(() => { note.style.display = "none"; first = 0; window.__COMPILE_SHOWN__ = false; }, e.data === 2 ? 60000 : 2500);
+    hideT = setTimeout(hide, e.data === 2 ? 60000 : 2500);
     if (note.style.display === "block") window.__COMPILE_SHOWN__ = true;
   };
+  /* H78: the browser compiles WebGPU pipelines in its GPU process; Blender's rAF-driven loop then simply stops for
+   * seconds (first Shading / Material Preview / Rendered: 5–8 s cold on PC, ~0.5 s once the browser cached them)
+   * and posts nothing. Watch its loop counter: no iteration for 1 s while visible → show the note until it runs.
+   * Automated tests only with ?stallnote=1 (screenshots). */
+  const qn = new URLSearchParams(location.search).get("stallnote");
+  if (qn === "1" || (qn !== "0" && !navigator.webdriver)) {
+    let lastSteps = -1, stillSince = 0, stalled = false;
+    setInterval(() => {
+      const f = window.Module && window.Module._blender_web_main_steps;
+      if (!f || document.hidden || !(window.__BGUI__ && window.__BGUI__.window)) { stillSince = 0; lastSteps = -1; return; }
+      const steps = f(), now = performance.now();
+      if (steps !== lastSteps || !stillSince) {
+        lastSteps = steps; stillSince = now;
+        if (stalled) { stalled = false; clearTimeout(hideT); hideT = setTimeout(hide, 800); }
+        return;
+      }
+      if (!stalled && now - stillSince > 1000) {
+        stalled = true; clearTimeout(hideT);
+        note.textContent = now - lastCompile < 5000 ? COMPILE_TXT : BUSY_TXT;
+        note.style.display = "block"; window.__COMPILE_SHOWN__ = true;
+        window.__STALLS__ = (window.__STALLS__ || 0) + 1;
+      }
+    }, 250);
+  }
 }
 
 window.__BGUI__ = { booted: false, device: false, window: false };
