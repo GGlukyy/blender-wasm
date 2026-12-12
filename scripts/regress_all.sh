@@ -203,6 +203,9 @@ run v2_handlers scripts/v2_handlers_win.sh # app handlers, PropertyGroup, regist
 run dropbad scripts/dropbad_win.sh # neúspěšný import přetaženého souboru (.abc/.usd) ukáže lištu
 run recent scripts/recent_win.sh # Open Recent po reloadu: OPFS soubor zůstane, žádné mrtvé položky (Safari /tmp/websave)
 run m3_instance scripts/m3_instance_win.sh # M3: 2nd tab warns, "close the other" saves autosave + restores
+run h80_taa scripts/h80_taa_win.sh # H80: MP lite 16 TAA samples (lean sim iPad default Q): static noise vs 64 ref, idle after accumulation
+run l2_lang scripts/l2_lang_win.sh # L2: web-shell UI cs/en (navigator.language, ?lang=)
+run l6_splash scripts/l6_splash_win.sh # L6: launch screen variants a/b/old, button + status visible (screens out/launch_screen)
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000
 run fuzz scripts/fuzz_win.sh
 run ui_fuzz scripts/ui_fuzz_win.sh

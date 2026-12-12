@@ -17,6 +17,7 @@
  */
 
 import { telEvent } from "./telemetry.js";
+import { csen } from "./i18n.js";
 
 const TAP_MAX_MS = 350;
 const TAP_MAX_PX = 8;
@@ -604,10 +605,10 @@ export function installTouch(canvas) {
       const files = [];
       for (const root of ["/uploads", "/opfs/home", "/home", "/tmp", "/exports"]) fsWalk(M.FS, root, 4, files);
       files.sort((a, b) => b.mtime - a.mtime);   /* newest first */
-      box.innerHTML = "<div style='font-size:18px;font-weight:600;margin-bottom:10px'>Soubory</div>" +
-        "<div style='color:#aaa;margin-bottom:12px;line-height:1.4'>Nahraj soubory pro File ▸ Import (jsou v /uploads) a stáhni to, co Blender uložil/exportoval.</div>";
+      box.innerHTML = "<div style='font-size:18px;font-weight:600;margin-bottom:10px'>" + csen("Soubory", "Files") + "</div>" +
+        "<div style='color:#aaa;margin-bottom:12px;line-height:1.4'>" + csen("Nahraj soubory pro File ▸ Import (jsou v /uploads) a stáhni to, co Blender uložil/exportoval.", "Upload files for File ▸ Import (they go to /uploads) and download what Blender saved/exported.") + "</div>";
       const up = document.createElement("button");
-      up.textContent = "⬆ Nahrát soubory…";
+      up.textContent = csen("⬆ Nahrát soubory…", "⬆ Upload files…");
       up.style.cssText = "padding:10px 16px;border:0;border-radius:8px;background:#e87d0d;color:#111;font:600 15px system-ui;margin-right:8px";
       const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.style.display = "none";
       up.onclick = () => inp.click();
@@ -617,12 +618,12 @@ export function installTouch(canvas) {
         render();
       };
       const close = document.createElement("button");
-      close.textContent = "Zavřít";
+      close.textContent = csen("Zavřít", "Close");
       close.style.cssText = "padding:10px 16px;border:0;border-radius:8px;background:#333;color:#ddd;font:15px system-ui";
       close.onclick = () => ov.remove();
       box.append(up, inp, close);
       const list = document.createElement("div"); list.style.marginTop = "14px";
-      if (!files.length) list.innerHTML = "<div style='color:#888'>Zatím žádné soubory (ulož/exportuj něco v Blenderu).</div>";
+      if (!files.length) list.innerHTML = "<div style='color:#888'>" + csen("Zatím žádné soubory (ulož/exportuj něco v Blenderu).", "No files yet (save/export something in Blender).") + "</div>";
       for (const f of files) {
         const row = document.createElement("div");
         row.style.cssText = "display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #333";
@@ -726,16 +727,16 @@ export function installTouch(canvas) {
     return b;
   };
   MORE.forEach(([label, code, k]) => moreBtn(label, () => press(code, k)));
-  moreBtn("💾", () => chord([["ControlLeft", "Control"]], "KeyS", "s")).title = "Uložit (Ctrl+S)";
+  moreBtn("💾", () => chord([["ControlLeft", "Control"]], "KeyS", "s")).title = csen("Uložit (Ctrl+S)", "Save (Ctrl+S)");
   const toggleMore = btn("⋯", () => { more.style.display = more.style.display === "none" ? "flex" : "none"; });
-  toggleMore.title = "Další klávesy (E, Space, F2, Ctrl+S…)";
-  btn("📁", openFiles).title = "Soubory: nahrát / stáhnout";
-  btn("⌨", showKeyboard).title = "Klávesnice (psaní do polí, přejmenování)";
+  toggleMore.title = csen("Další klávesy (E, Space, F2, Ctrl+S…)", "More keys (E, Space, F2, Ctrl+S…)");
+  btn("📁", openFiles).title = csen("Soubory: nahrát / stáhnout", "Files: upload / download");
+  btn("⌨", showKeyboard).title = csen("Klávesnice (psaní do polí, přejmenování)", "Keyboard (typing into fields, renaming)");
   /* T9b: collapsed = only a small ⌨ pill at the bar's place; tap it to open the bar again. */
   const pill = document.createElement("button");
   pill.id = "touchbar-pill";
   pill.textContent = "⌨ ▴";
-  pill.title = "Ukázat lištu kláves";
+  pill.title = csen("Ukázat lištu kláves", "Show the key bar");
   pill.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:30px;z-index:90;display:none;height:30px;padding:0 12px;" +
     "border-radius:15px;border:1px solid #555;background:rgba(28,28,28,.75);color:#ccc;font:600 14px system-ui,sans-serif;touch-action:manipulation";
   pill.addEventListener("pointerdown", (e) => e.preventDefault());
@@ -748,7 +749,7 @@ export function installTouch(canvas) {
   };
   pill.addEventListener("click", () => { userOpened = true; setCollapsed(false); });
   const hide = btn("✕", () => { userOpened = false; setCollapsed(true); });
-  hide.title = "Skrýt lištu";
+  hide.title = csen("Skrýt lištu", "Hide the bar");
   bar.appendChild(more);   /* last, so the 2nd row wraps below ALL first-row buttons */
   /* T9b: iPad has no API for "a keyboard is attached" → a TRUSTED keydown outside text fields (the iOS soft keyboard
    * only types into a focused input; our bar dispatches untrusted events) means a hardware keyboard: collapse the bar

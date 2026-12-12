@@ -16,6 +16,8 @@ import { installTouch } from "./touch.js";
 import { autoArgs, autoScan, autoStart } from "./autotest.js";
 import { installTelemetry, telEnabled, telLog, telEvent, telAdapterLimits } from "./telemetry.js";
 import { instanceGate, instanceRunning } from "./instance.js";
+import { csen, applyStaticLang } from "./i18n.js";
+applyStaticLang(); /* L2: Czech splash texts before anything awaits */
 /* O1b: registered at the very top — later top-level awaits (wasm download) would delay it for minutes on the first visit. */
 /* O1a: offline PWA. Not in the itch release (iframe on another origin), not in the vite dev server (?sw=1 forces, ?sw=0 disables). */
 const _swWanted = new URLSearchParams(location.search).get("sw") ? new URLSearchParams(location.search).get("sw") === "1" : (import.meta.env.PROD && (!__RELEASE__ || __PAGES__));
@@ -57,7 +59,7 @@ if (_swWanted && "serviceWorker" in navigator && window.self === window.top) {
       else if (t === "update-available" && !window.__blenderStarted && sessionStorage.getItem("auto_upd") !== _updKey(e.data)) {
         /* O1d: ochrana smyčky podle verze (dřív 1× za session → druhá nová verze téhož dne už sama neprošla) */
         sessionStorage.setItem("auto_upd", _updKey(e.data)); sessionStorage.setItem("upd_note", "1");
-        const s = document.getElementById("splash-status"); if (s) s.textContent = "Aktualizuji na novou verzi…";
+        const s = document.getElementById("splash-status"); if (s) s.textContent = csen("Aktualizuji na novou verzi…", "Updating to the new version…");
         navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update" });
       }
     });
@@ -78,7 +80,7 @@ if (_swWanted && "serviceWorker" in navigator && window.self === window.top) {
       const b = document.createElement("div");
       b.id = "sw-update";
       b.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2000;padding:8px 14px;border-radius:8px;background:#e87d0d;color:#111;font:600 14px system-ui;cursor:pointer";
-      b.textContent = "Je nová verze Blenderu — klepni pro aktualizaci (neuložená práce se ztratí)";
+      b.textContent = csen("Je nová verze Blenderu — klepni pro aktualizaci (neuložená práce se ztratí)", "A new version is available — tap to update (unsaved work will be lost)");
       b.onclick = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update" });
       document.body.appendChild(b);
     } else if (e.data && e.data.type === "updated") location.reload();
@@ -561,6 +563,21 @@ else setTimeout(async () => {
 }, +(new URLSearchParams(location.search).get("cjkcache_ms") ?? 90000));
 /* P0 (28. 11.): výsledné pole z `await Promise.all` drží generátor modulu (top-level await) navždy → 144 MB wasm bajtů
  * zůstalo v paměti i po `wasmBytes = null` (heap snapshot). Proto se hodnoty přiřadí uvnitř a await vrátí jen undefined. */
+/* L6: status list on the new launch screen (build date, edition, network, storage used) + brand placeholder. */
+const BRAND = "Blender Web (unofficial)"; /* L1: the one place to rename once Lukáš picks the name */
+{
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  document.querySelectorAll("[data-brand]").forEach((e) => { e.textContent = BRAND; });
+  set("sp-edition", wasmName() === "blender-pc" ? csen("Plná", "Full") : csen("Lite (méně paměti)", "Lite (low memory)"));
+  const net = () => set("sp-net", navigator.onLine ? "Online" : "Offline");
+  net(); addEventListener("online", net); addEventListener("offline", net);
+  (window.__buildCheck || Promise.resolve()).finally(() => set("sp-build", window.__BUILD_V__
+    ? new Date(window.__BUILD_V__).toLocaleString(csen("cs-CZ", "en-GB"), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "dev"));
+  window.__spStorage = () => navigator.storage && navigator.storage.estimate
+    ? navigator.storage.estimate().then((e) => set("sp-storage", Math.round((e.usage || 0) / 1048576) + csen(" MB obsazeno", " MB used"))).catch(() => set("sp-storage", "–"))
+    : set("sp-storage", "–");
+  window.__spStorage();
+}
 /* P0: přepínače na úvodní obrazovce (jen iPad). Plná verze = jiný wasm → uložit a načíst stránku znovu. */
 if (IPAD_DEVICE) {
   const box = document.getElementById("exp-opts"), full = document.getElementById("exp-full"), cjk = document.getElementById("exp-cjk");
@@ -581,6 +598,7 @@ await Promise.all([
   loadZst(wasmName() + ".wasm.zst", "wasm", "Decompressing Blender").then((b) => { wasmBytes = b; }),
 ]);
 zstdWorker.terminate();
+window.__spStorage(); /* L6: downloads now cached */
 assetIndex = indexTar(assetsTar);
 const assetsTarMB = (assetsTar.length / 1048576) | 0;
 /* RAM: ?tardisk=1 keeps the decompressed asset tar (~64 MB) in an OPFS FILE instead of an ArrayBuffer in the tab;
@@ -670,7 +688,7 @@ if (new URLSearchParams(location.search).get("perf") === "1") {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;top:4px;right:4px;z-index:99999;background:rgba(0,0,0,.7);" +
     "color:#9f9;font:12px/1.35 monospace;padding:4px 8px;border-radius:4px;pointer-events:none;white-space:pre";
-  box.textContent = "perf: čekám na snímky…";
+  box.textContent = "perf: waiting for frames…";
   if (document.body) document.body.appendChild(box);
   else document.addEventListener("DOMContentLoaded", () => document.body.appendChild(box));
   let last = 0;
@@ -695,7 +713,7 @@ if (new URLSearchParams(location.search).get("perf") === "1") {
   note.style.cssText = "position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:99998;" +
     "background:rgba(20,20,20,.88);color:#fff;font:14px/1.3 system-ui,sans-serif;padding:8px 16px;" +
     "border-radius:8px;pointer-events:none;display:none";
-  note.textContent = "⏳ Kompiluji shadery… (jen poprvé, může to trvat několik sekund)";
+  note.textContent = csen("⏳ Kompiluji shadery… (jen poprvé, může to trvat několik sekund)", "⏳ Compiling shaders… (first time only, may take a few seconds)");
   const attach = () => document.body.appendChild(note);
   if (document.body) attach(); else document.addEventListener("DOMContentLoaded", attach);
   const COMPILE_TXT = note.textContent, BUSY_TXT = "⏳ Blender pracuje…";
@@ -746,7 +764,7 @@ const showGpuLost = (reason, msg) => {
   const b = document.createElement("div");
   b.id = "gpu-lost";
   b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#b3261e;color:#fff;font:16px system-ui;text-align:center";
-  b.innerHTML = "GPU se odpojila (" + reason + "). Obnov stránku — rozdělaná práce je v <code>/opfs/home/_autosave.blend</code> (📁). <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>Obnovit</button>";
+  b.innerHTML = csen("GPU se odpojila (", "The GPU was lost (") + reason + csen("). Obnov stránku — rozdělaná práce je v ", "). Reload the page — your unsaved work is in ") + "<code>/opfs/home/_autosave.blend</code> (📁). <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + csen("Obnovit", "Reload") + "</button>";
   document.body.appendChild(b);
 };
 /* File ▸ Quit / Ctrl+Q: Blender prints "Blender quit" and the runtime halts, leaving the LAST FRAME frozen
@@ -757,7 +775,7 @@ const showQuit = () => {
   const b = document.createElement("div");
   b.id = "blender-quit";
   b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#444;color:#fff;font:16px system-ui;text-align:center";
-  b.innerHTML = "Blender skončil (File ▸ Quit / Ctrl+Q). Uložené soubory v 📁 zůstaly; rozdělaná práce je v <code>/opfs/home/_autosave.blend</code>. <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>Spustit znovu</button>";
+  b.innerHTML = csen("Blender skončil (File ▸ Quit / Ctrl+Q). Uložené soubory v 📁 zůstaly; rozdělaná práce je v ", "Blender quit (File ▸ Quit / Ctrl+Q). Saved files stay in 📁; unsaved work is in ") + "<code>/opfs/home/_autosave.blend</code>. <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + csen("Spustit znovu", "Start again") + "</button>";
   document.body.appendChild(b);
 };
 /* Memory guard: the wasm heap only grows (never shrinks). Safari on iPad kills the tab somewhere around 1.5–2 GB,
@@ -782,8 +800,8 @@ const checkMem = (mb) => {
       document.body.appendChild(n);
     }
     n.style.background = level === 2 ? "rgba(179,38,30,.95)" : "rgba(160,100,0,.95)";
-    n.textContent = (level === 2 ? "⚠️ Paměť " + mb + " MB — iPad může tab zabít! " : "Paměť " + mb + " MB — blíží se limit iPadu. ") +
-      "Ulož práci (autosave běží) a smaž těžké objekty / sniž Subdivision. ";
+    n.textContent = (level === 2 ? csen("⚠️ Paměť ", "⚠️ Memory ") + mb + csen(" MB — iPad může tab zabít! ", " MB — the iPad may kill this tab! ") : csen("Paměť ", "Memory ") + mb + csen(" MB — blíží se limit iPadu. ", " MB — close to the iPad limit. ")) +
+      csen("Ulož práci (autosave běží) a smaž těžké objekty / sniž Subdivision. ", "Save your work (autosave is on) and delete heavy objects / lower Subdivision. ");
     const b = document.createElement("button"); b.textContent = "OK"; b.style.cssText = "margin-left:8px;font-size:15px";
     b.onclick = () => { n.style.display = "none"; }; n.append(b); n.style.display = "block";
   } catch (_) {}
@@ -814,13 +832,13 @@ const memHud = (d) => {
       document.body.appendChild(h);
     }
     h.style.background = ["rgba(30,110,50,.9)", "rgba(160,100,0,.95)", "rgba(179,38,30,.95)"][level];
-    h.textContent = "RAM ~" + (est / 1000).toFixed(1).replace(".", ",") + " / " + (MEM_LIMIT_MB / 1000).toFixed(1).replace(".", ",") + " GB" + (level === 1 ? " · ulož, vypni Rendered" : "");
+    h.textContent = "RAM ~" + (est / 1000).toFixed(1).replace(".", ",") + " / " + (MEM_LIMIT_MB / 1000).toFixed(1).replace(".", ",") + " GB" + (level === 1 ? csen(" · ulož, vypni Rendered", " · save, leave Rendered") : "");
     let w = document.getElementById("mem-hud-warn");
     if (level === 2) {
       if (!w) {
         w = document.createElement("div"); w.id = "mem-hud-warn";
         w.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99995;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-        w.append("⚠️ Hrozí pád — ulož práci (autosave právě proběhl) a zjednoduš scénu. ");
+        w.append(csen("⚠️ Hrozí pád — ulož práci (autosave právě proběhl) a zjednoduš scénu. ", "⚠️ Crash likely — save your work (autosave just ran) and simplify the scene. "));
         const b = document.createElement("button"); b.textContent = "OK"; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => { w.style.display = "none"; };
         w.append(b); document.body.appendChild(w);
       }
@@ -840,7 +858,7 @@ const showRestored = (epoch) => {
   const d = new Date(Number(epoch) * 1000), hm = d.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
   const n = document.createElement("div"); n.id = "restored-note";
   n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(20,50,80,.94);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-  n.append("↩️ Obnoveno z " + hm + " (rozdělaná práce) ");
+  n.append(csen("↩️ Obnoveno z ", "↩️ Restored from ") + hm + csen(" (rozdělaná práce) ", " (unsaved work) "));
   const b = document.createElement("button"); b.textContent = "Zahodit"; b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = () => { const u = new URL(location.href); u.searchParams.set("restore", "no"); location.href = u.toString(); };
   const k = document.createElement("button"); k.textContent = "OK"; k.style.cssText = "margin-left:6px;font-size:15px"; k.onclick = () => n.remove();
@@ -851,8 +869,8 @@ const showRestored = (epoch) => {
 const showRestoreCrashed = () => {
   const n = document.createElement("div"); n.id = "restore-crashed-note";
   n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(110,50,10,.95);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-  n.append("⚠️ Minule to spadlo — otevřít autosave? ");
-  const b = document.createElement("button"); b.textContent = "Otevřít"; b.style.cssText = "margin-left:8px;font-size:15px";
+  n.append(csen("⚠️ Minule to spadlo — otevřít autosave? ", "⚠️ It crashed last time — open the autosave? "));
+  const b = document.createElement("button"); b.textContent = csen("Otevřít", "Open"); b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = () => { const u = new URL(location.href); u.searchParams.set("restore", "auto"); location.href = u.toString(); };
   const k = document.createElement("button"); k.textContent = "Ne"; k.style.cssText = "margin-left:6px;font-size:15px"; k.onclick = () => { localStorage.removeItem("restoring"); n.remove(); };
   n.append(b, k); document.body.appendChild(n);
@@ -867,9 +885,9 @@ const showSaved = (path) => {
     document.body.appendChild(n);
   }
   n.innerHTML = "";
-  n.append("💾 Uloženo: " + path + " ");
+  n.append(csen("💾 Uloženo: ", "💾 Saved: ") + path + " ");
   const b = document.createElement("button");
-  b.textContent = "📁 Stáhnout / složka";
+  b.textContent = csen("📁 Stáhnout / složka", "📁 Download / folder");
   b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = () => { n.style.display = "none"; if (window.__openFileManager) window.__openFileManager(); };
   n.append(b);
@@ -877,7 +895,7 @@ const showSaved = (path) => {
   clearTimeout(n._t); n._t = setTimeout(() => { n.style.display = "none"; }, 9000);
 };
 /* U1a: „z počítače“ na iPadu nesedí. */
-const FROM_DEV = navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent) ? "ze zařízení" : "z počítače";
+const FROM_DEV = navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent) ? csen("ze zařízení", "from device") : csen("z počítače", "from computer");
 const showMpBlocked = () => {
   let n = document.getElementById("mp-note");
   if (!n) {
@@ -885,7 +903,7 @@ const showMpBlocked = () => {
     n.id = "mp-note";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(90,50,10,.95);" +
       "color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-    n.textContent = "Material Preview je vypnutý (?mp=0) — dostal jsi „MP Lite“ (Solid s texturami, světlem a stíny). Plný MP zapneš odebráním ?mp=0 z adresy.";
+    n.textContent = csen("Material Preview je vypnutý (?mp=0) — dostal jsi „MP Lite“ (Solid s texturami, světlem a stíny). Plný MP zapneš odebráním ?mp=0 z adresy.", "Material Preview is off (?mp=0) — you get “MP Lite” (Solid with textures, light and shadows). Remove ?mp=0 from the address for full MP.");
     document.body.appendChild(n);
   }
   n.style.display = "block";
@@ -915,7 +933,7 @@ const showImportBar = () => {
         let first = null;
         const MODEL = /\.(blend|obj|fbx|glb|gltf|stl|ply|usd[acz]?|abc|dae|svg|x3d|wrl)$/i;
         for (const f of files) {
-          btn.textContent = "Nahrávám „" + f.name + "“…";
+          btn.textContent = csen("Nahrávám „", "Uploading “") + f.name + csen("“…", "”…");
           const rel = f.webkitRelativePath || f.name;
           const path = "/uploads/" + rel;
           mk(path.slice(0, path.lastIndexOf("/")));
@@ -936,9 +954,9 @@ const showImportBar = () => {
     const dinp = document.createElement("input");
     dinp.type = "file"; dinp.id = "import-dir-input"; dinp.style.display = "none"; dinp.setAttribute("webkitdirectory", "");
     const db = document.createElement("button");
-    db.id = "import-dir-btn"; db.textContent = "📁 Celá složka (model + textury)…"; db.style.cssText = "margin-left:8px;font-size:15px";
+    db.id = "import-dir-btn"; db.textContent = csen("📁 Celá složka (model + textury)…", "📁 Whole folder (model + textures)…"); db.style.cssText = "margin-left:8px;font-size:15px";
     db.onclick = () => dinp.click();
-    dinp.onchange = async () => { await upload(dinp.files, db, "📁 Celá složka (model + textury)…"); dinp.value = ""; };
+    dinp.onchange = async () => { await upload(dinp.files, db, csen("📁 Celá složka (model + textury)…", "📁 Whole folder (model + textures)…")); dinp.value = ""; };
     n.append("Soubor " + FROM_DEV + ": ", b, inp, db, dinp);
     document.body.appendChild(n);
   }
@@ -962,7 +980,7 @@ const scan = (t) => {
   if (/^WEB_FONT (BAD|ERR)\b/.test(t.trim()) && !document.getElementById("font-bad")) {
     const n = document.createElement("div"); n.id = "font-bad";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-    n.append("⚠️ UI fonty se nenačetly (chybí text). Obnov stránku — práce je v autosave. ");
+    n.append(csen("⚠️ UI fonty se nenačetly (chybí text). Obnov stránku — práce je v autosave. ", "⚠️ UI fonts did not load (text missing). Reload the page — your work is in the autosave. "));
     const b = document.createElement("button"); b.textContent = "Obnovit"; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => location.reload();
     n.append(b); document.body.appendChild(n);
   }
@@ -970,7 +988,7 @@ const scan = (t) => {
     document.getElementById("movie-bad")?.remove();
     const n = document.createElement("div"); n.id = "movie-bad";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
-    n.textContent = "⚠️ Video se nepodařilo zapsat (soubor nevznikl). Liché rozlišení u H.264 (i v desktopu) nebo kodek, který web nemá (WebM, AV1…)? Zkus sudé rozlišení a MP4/Matroska s H.264.";
+    n.textContent = csen("⚠️ Video se nepodařilo zapsat (soubor nevznikl). Liché rozlišení u H.264 (i v desktopu) nebo kodek, který web nemá (WebM, AV1…)? Zkus sudé rozlišení a MP4/Matroska s H.264.", "⚠️ The video could not be written (no file). Odd resolution with H.264 (desktop too) or a codec the web build lacks (WebM, AV1…)? Try an even resolution and MP4/Matroska with H.264.");
     document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
   }
   /* 4. 12.: import přetaženého souboru selhal (např. .usd/.abc — web build je bez USD/Alembic) — dřív jen řádek v konzoli. */
@@ -979,7 +997,7 @@ const scan = (t) => {
       const n = document.createElement("div"); n.id = "drop-bad";
       n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
       const name = m[1].split("/").pop(), ext = (name.split(".").pop() || "").toLowerCase();
-      n.textContent = "⚠️ Soubor " + name + " se nepodařilo importovat." + (/^(usd|usda|usdc|usdz|abc)$/.test(ext) ? " USD a Alembic web zatím neumí — exportuj z jiného programu jako FBX, glTF nebo OBJ." : "");
+      n.textContent = csen("⚠️ Soubor ", "⚠️ Could not import ") + name + csen(" se nepodařilo importovat.", ".") + (/^(usd|usda|usdc|usdz|abc)$/.test(ext) ? csen(" USD a Alembic web zatím neumí — exportuj z jiného programu jako FBX, glTF nebo OBJ.", " The web build cannot read USD and Alembic yet — export as FBX, glTF or OBJ from the other app.") : "");
       console.log("WEB_DROP_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
@@ -988,7 +1006,7 @@ const scan = (t) => {
     if (m && !document.getElementById("open-bad")) {
       const n = document.createElement("div"); n.id = "open-bad";
       n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
-      n.textContent = "⚠️ " + (m[1] === "OPEN_REQ" ? "Soubor se nepodařilo otevřít" : "Import se nepodařil") + ": " + m[2].replace(/^Error:\s*/, "").slice(0, 200);
+      n.textContent = "⚠️ " + (m[1] === "OPEN_REQ" ? csen("Soubor se nepodařilo otevřít", "Could not open the file") : csen("Import se nepodařil", "Import failed")) + ": " + m[2].replace(/^Error:\s*/, "").slice(0, 200);
       console.log("WEB_OPEN_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
@@ -999,7 +1017,7 @@ const scan = (t) => {
       const n = document.createElement("div"); n.id = "write-bad";
       n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
       const ext = (m[1].split(".").pop() || "").toUpperCase();
-      n.textContent = "⚠️ Obrázek se nepodařilo uložit (" + m[1] + ")." + (ext === "AVIF" ? " AVIF web neumí zapsat." : "") + " Zkus PNG, JPEG, WebP nebo OpenEXR.";
+      n.textContent = csen("⚠️ Obrázek se nepodařilo uložit (", "⚠️ Could not save the image (") + m[1] + ")." + (ext === "AVIF" ? csen(" AVIF web neumí zapsat.", " The web build cannot write AVIF.") : "") + csen(" Zkus PNG, JPEG, WebP nebo OpenEXR.", " Try PNG, JPEG, WebP or OpenEXR.");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
   if (/^RESTORE_AUTO\b/.test(t.trim())) { localStorage.setItem("restoring", "1"); setTimeout(() => localStorage.removeItem("restoring"), 60000); }
@@ -1359,7 +1377,7 @@ if (IS_FRAMED) {
   const b = document.createElement("a");
   b.id = "open-new-window";
   b.href = location.href; b.target = "_blank"; b.rel = "noopener";
-  b.textContent = "↗ Otevřít v novém okně";
+  b.textContent = csen("↗ Otevřít v novém okně", "↗ Open in a new window");
   b.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:900;padding:6px 10px;border-radius:6px;" +
     "background:#222c;color:#ddd;font:13px system-ui,sans-serif;text-decoration:none;";
   document.addEventListener("DOMContentLoaded", () => document.body.appendChild(b));
@@ -1607,15 +1625,15 @@ const showExportBar = () => {
   const FS = window.Module.FS;
   const files = [...exportPending.keys()].filter((p) => { try { return FS.stat(p).size > 0; } catch (e) { return false; } });
   if (!files.length) { n.style.display = "none"; return; }
-  n.append("💾 Export hotový: ");
+  n.append(csen("💾 Export hotový: ", "💾 Export done: "));
   for (const p of files.slice(0, 6)) {
     const b = document.createElement("button");
-    b.className = "export-dl"; b.dataset.path = p; b.textContent = "⬇ Stáhnout " + p.split("/").pop();
+    b.className = "export-dl"; b.dataset.path = p; b.textContent = csen("⬇ Stáhnout ", "⬇ Download ") + p.split("/").pop();
     b.style.cssText = "margin:0 4px;font-size:15px";
     b.onclick = () => { try { downloadFSFile(p); } catch (e) { b.textContent = "Chyba: " + (e && e.message || e); } };
     n.append(b);
   }
-  if (files.length > 6) n.append("+" + (files.length - 6) + " dalších ");
+  if (files.length > 6) n.append("+" + (files.length - 6) + csen(" dalších ", " more "));
   const x = document.createElement("button");
   x.textContent = "✕"; x.style.cssText = "margin-left:8px;font-size:15px";
   x.onclick = () => { exportPending.clear(); n.style.display = "none"; };
@@ -1631,13 +1649,13 @@ function openChooser() {
     ov.style.cssText = "position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;" +
       "background:rgba(0,0,0,.6);font:14px system-ui,sans-serif;color:#ddd;";
     ov.innerHTML = "<div style='width:460px;max-width:88vw;padding:24px;border-radius:10px;background:#1c1c1c;text-align:center'>" +
-      "<div style='font-size:17px;font-weight:600;margin-bottom:10px'>Otevřít .blend</div>" +
-      "<div style='color:#aaa;line-height:1.5'>Vyber <b>SLOŽKU</b>, ve které je tvůj .blend (Blender pak uvidí celou složku i s texturami).</div>" +
-      "<button id='oc-folder' style='margin-top:16px;padding:12px 22px;border:0;border-radius:8px;background:#e87d0d;color:#111;font:600 16px system-ui;cursor:pointer'>Vybrat složku…</button>" +
-      "<div style='margin-top:14px;color:#aaa'>nebo</div>" +
-      "<button id='oc-file' style='margin-top:10px;padding:10px 20px;border:0;border-radius:8px;background:#333;color:#ddd;font:15px system-ui;cursor:pointer'>Jen jeden soubor…</button>" +
-      "<div style='margin-top:6px;color:#888;font-size:12px'>(textury vedle souboru se nenačtou)</div>" +
-      "<div><button id='oc-cancel' style='margin-top:16px;padding:6px 16px;border:0;border-radius:5px;background:#2a2a2a;color:#ddd;cursor:pointer'>Zrušit</button></div></div>";
+      "<div style='font-size:17px;font-weight:600;margin-bottom:10px'>" + csen("Otevřít .blend", "Open .blend") + "</div>" +
+      "<div style='color:#aaa;line-height:1.5'>" + csen("Vyber <b>SLOŽKU</b>, ve které je tvůj .blend (Blender pak uvidí celou složku i s texturami).", "Pick the <b>FOLDER</b> that contains your .blend (Blender then sees the whole folder, textures included).") + "</div>" +
+      "<button id='oc-folder' style='margin-top:16px;padding:12px 22px;border:0;border-radius:8px;background:#e87d0d;color:#111;font:600 16px system-ui;cursor:pointer'>" + csen("Vybrat složku…", "Choose folder…") + "</button>" +
+      "<div style='margin-top:14px;color:#aaa'>" + csen("nebo", "or") + "</div>" +
+      "<button id='oc-file' style='margin-top:10px;padding:10px 20px;border:0;border-radius:8px;background:#333;color:#ddd;font:15px system-ui;cursor:pointer'>" + csen("Jen jeden soubor…", "Just one file…") + "</button>" +
+      "<div style='margin-top:6px;color:#888;font-size:12px'>" + csen("(textury vedle souboru se nenačtou)", "(textures next to the file will not load)") + "</div>" +
+      "<div><button id='oc-cancel' style='margin-top:16px;padding:6px 16px;border:0;border-radius:5px;background:#2a2a2a;color:#ddd;cursor:pointer'>" + csen("Zrušit", "Cancel") + "</button></div></div>";
     document.body.appendChild(ov);
     const done = (v) => { ov.remove(); resolve(v); };
     ov.querySelector("#oc-folder").onclick = () => done("folder");
@@ -1688,8 +1706,8 @@ function offerOpenFolder() {
   if (n) n.remove();
   n = document.createElement("div"); n.id = "open-folder-offer";
   n.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99997;background:rgba(20,50,90,.95);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-  n.append("Chybí textury? ");
-  const b = document.createElement("button"); b.id = "open-folder-btn"; b.textContent = "📁 Otevřít celou složku…"; b.style.cssText = "margin-left:8px;font-size:15px";
+  n.append(csen("Chybí textury? ", "Textures missing? "));
+  const b = document.createElement("button"); b.id = "open-folder-btn"; b.textContent = csen("📁 Otevřít celou složku…", "📁 Open the whole folder…"); b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = async () => {
     n.remove();
     try {
@@ -1705,7 +1723,7 @@ function offerOpenFolder() {
 function openBlendDirect(path) {
   const FS = window.Module.FS;
   let dirty = "0"; try { dirty = new TextDecoder().decode(FS.readFile("/tmp/dirty.txt")); } catch (e) { /* none yet */ }
-  if (dirty === "1" && !window.confirm("Aktuální scéna má neuložené změny. Otevřít soubor a změny zahodit?")) return;
+  if (dirty === "1" && !window.confirm(csen("Aktuální scéna má neuložené změny. Otevřít soubor a změny zahodit?", "The current scene has unsaved changes. Open the file and discard them?"))) return;
   FS.writeFile("/tmp/open_req.txt", path);
   log("open .blend directly: " + path);
 }
@@ -1717,7 +1735,7 @@ try {
   window.addEventListener("popstate", () => {
     let dirty = "0";
     try { dirty = new TextDecoder().decode(window.Module.FS.readFile("/tmp/dirty.txt")); } catch (_) { /* not started */ }
-    if (dirty !== "1" || window.confirm("Odejít z Blenderu? Neuložené změny se ztratí.")) history.back();
+    if (dirty !== "1" || window.confirm(csen("Odejít z Blenderu? Neuložené změny se ztratí.", "Leave Blender? Unsaved changes will be lost."))) history.back();
     else history.pushState({ blender: 1 }, "");
   });
 } catch (_) { /* sandboxed iframe without history */ }
@@ -1792,8 +1810,8 @@ function startWatchdog() {
     const b = document.createElement("div");
     b.id = "start-hang";
     b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#8a5a00;color:#fff;font:16px system-ui;text-align:center";
-    b.innerHTML = "Start trvá nezvykle dlouho. Po pádu může iPad držet zámek souborů: <b>zavři tento tab úplně</b> (přepínač aplikací) a otevři stránku znovu. " +
-      "<button style='margin-left:12px;font-size:16px' onclick=\"location.search='?safe=1'\">Spustit bez ukládání</button>";
+    b.innerHTML = csen("Start trvá nezvykle dlouho. Po pádu může iPad držet zámek souborů: <b>zavři tento tab úplně</b> (přepínač aplikací) a otevři stránku znovu. ", "Starting takes unusually long. After a crash the iPad may keep a file lock: <b>close this tab completely</b> (app switcher) and open the page again. ") +
+      "<button style='margin-left:12px;font-size:16px' onclick=\"location.search='?safe=1'\">" + csen("Spustit bez ukládání", "Start without saving") + "</button>";
     document.body.appendChild(b);
     telEvent("start_hang", { ms });
     const t = setInterval(() => { if (window.__BGUI__.window) { b.remove(); clearInterval(t); } }, 1000);
@@ -1824,7 +1842,7 @@ async function start() {
   { const un = sessionStorage.getItem("upd_note"); if (un) { sessionStorage.removeItem("upd_note");
     const n = document.createElement("div"); n.id = "upd-note";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99996;background:rgba(20,60,20,.94);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-    n.textContent = "✅ Aktualizováno" + ((document.getElementById("build-version") || {}).textContent ? " na " + document.getElementById("build-version").textContent : "") + (un === "saved" ? " · práce se obnoví" : "");
+    n.textContent = csen("✅ Aktualizováno", "✅ Updated") + ((document.getElementById("build-version") || {}).textContent ? csen(" na ", " to ") + document.getElementById("build-version").textContent : "") + (un === "saved" ? csen(" · práce se obnoví", " · your work will be restored") : "");
     document.body.appendChild(n); setTimeout(() => n.remove(), 4000); } }
   /* WebGPU availability + software-renderer state were already probed and
    * surfaced (probeGpu / the Launch gate); a fatal GPU state keeps the button
@@ -2544,11 +2562,11 @@ addEventListener("error", (e) => {
 /* H16: Safari private tabs: IndexedDB is unusable there (and memory is lower) — say so clearly. */
 try {
   const prq = indexedDB.open("blender-probe");
-  prq.onerror = () => showFatalPanel("Soukromý tab není podporován",
-    "Otevři Blender v normálním tabu Safari (ne v soukromém).");
+  prq.onerror = () => showFatalPanel(csen("Soukromý tab není podporován", "Private tabs are not supported"),
+    csen("Otevři Blender v normálním tabu Safari (ne v soukromém).", "Open Blender in a normal Safari tab (not a private one)."));
   prq.onsuccess = () => { try { prq.result.close(); } catch (e) {} };
 } catch (e) {
-  showFatalPanel("Soukromý tab není podporován", "Otevři Blender v normálním tabu Safari (ne v soukromém).");
+  showFatalPanel(csen("Soukromý tab není podporován", "Private tabs are not supported"), csen("Otevři Blender v normálním tabu Safari (ne v soukromém).", "Open Blender in a normal Safari tab (not a private one)."));
 }
 
   /* H14: Safari fails pipelines with "Failed to evaluate override value". Never send it an

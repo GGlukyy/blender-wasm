@@ -42,11 +42,16 @@
     <meta name="twitter:image:alt" content="Blender in the Browser — Blender running in a browser tab at developer.puter.com/labs/blender" />
 
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;500;700;900&display=swap"
-      rel="stylesheet"
-    />
+    <!-- L3 (12. 12.): self-hosted UI font (Inter from Blender's datafiles, OFL-1.1), no Google Fonts request -->
+    <link rel="preload" href="./fonts/Inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/styles.css" />
+    <!-- L6 (12. 12.): launch screen proposal. ?splash=a (default) | b | old (HeyPuter layout) until Lukáš picks. -->
+    <script>
+      (function () {
+        var v = new URLSearchParams(location.search).get("splash");
+        document.documentElement.dataset.splash = v === "old" || v === "b" ? v : "a";
+      })();
+    </script>
 
     <script async src="https://plausible.io/js/pa-k6ilPWiCwLaAeuy_X0NVc.js"></script>
     <script>
@@ -56,7 +61,7 @@
   </head>
   <body>
     <section id="splash" aria-live="polite">
-      <header class="top-nav">
+      <header class="top-nav sp-old">
         <div class="nav-left">
           <a class="nav-brand" href="https://puter.com" target="_blank" rel="noreferrer" aria-label="Puter">
             <img
@@ -80,7 +85,7 @@
       </header>
       <main class="stage">
         <div id="splash-shell" class="stage-inner" data-phase="loading">
-          <div class="logo-lockup">
+          <div class="logo-lockup sp-old">
             <span class="logo-tile blender-tile">
               <svg class="project-logo" viewBox="0 0 1024 1024" role="img" aria-label="Blender">
                 <g transform="translate(75, 151)" fill-rule="evenodd">
@@ -99,12 +104,25 @@
               </svg>
             </span>
           </div>
-          <h1 id="project-title" class="splash-title">Blender in the Browser</h1>
-          <p class="project-copy">
+          <h1 id="project-title" class="splash-title sp-old">Blender in the Browser</h1>
+          <p class="project-copy sp-old">
             Blender compiled to WebAssembly with a WebGPU backend.<br />
             The real Blender interface, rendering entirely inside this browser tab.
           </p>
 
+          <div class="sp-new sp-hero">
+            <div class="sp-brand">
+              <svg class="sp-mark" viewBox="0 0 64 64" aria-hidden="true">
+                <rect x="1" y="1" width="62" height="62" rx="14" fill="#2a2a2a" stroke="#3c3c3c" stroke-width="2" />
+                <path d="M32 33 L49 23 L49 42 L32 52 Z" fill="#ffa028" fill-opacity=".28" />
+                <path d="M32 13 L49 23 L49 42 L32 52 L15 42 L15 23 Z M15 23 L32 33 L49 23 M32 33 L32 52" fill="none" stroke="#c8c8c8" stroke-width="2" stroke-linejoin="round" />
+                <g fill="#c8c8c8"><circle cx="32" cy="13" r="2.6" /><circle cx="15" cy="23" r="2.6" /><circle cx="15" cy="42" r="2.6" /></g>
+                <g fill="#ffa028"><circle cx="32" cy="33" r="2.8" /><circle cx="49" cy="23" r="2.8" /><circle cx="49" cy="42" r="2.8" /><circle cx="32" cy="52" r="2.8" /></g>
+              </svg>
+              <span class="sp-name" data-brand>Blender Web (unofficial)</span>
+            </div>
+            <h1 class="sp-pitch" data-cs="Skutečný Blender na modelování malých 3D assetů — na iPadu i v každém moderním prohlížeči, bez instalace.">Real Blender for modeling small 3D assets — on iPad or any modern browser, nothing to install.</h1>
+          </div>
           <div id="stage-card" class="launch-panel" data-phase="loading">
             <div class="panel-loading" aria-label="Loading Blender">
               <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -139,9 +157,28 @@
           <!-- P0 (Lukáš 28. 11.): iPad build šetří paměť; plnou verzi a CJK fonty si uživatel zapne sám (main.js). -->
           <div id="exp-opts" hidden style="margin:12px 0 0;font:13px/1.4 system-ui,sans-serif;text-align:left">
             <label style="display:block;margin:4px 0"><input type="checkbox" id="exp-full" />
-              <b>Plná verze (experimentální)</b> — Cycles, simulace kapalin, video, CJK fonty. Víc paměti, častější pády.</label>
+              <span data-cs="<b>Plná verze (experimentální)</b> — Cycles, simulace kapalin, video, CJK fonty. Víc paměti, častější pády."><b>Full version (experimental)</b> — Cycles, fluid simulation, video, CJK fonts. More memory, more crashes.</span></label>
             <label style="display:block;margin:4px 0"><input type="checkbox" id="exp-cjk" />
-              <b>Fonty pro CJK (experimentální)</b> — čínština, japonština, korejština (+11 MB paměti).</label>
+              <span data-cs="<b>Fonty pro CJK (experimentální)</b> — čínština, japonština, korejština (+11 MB paměti)."><b>CJK fonts (experimental)</b> — Chinese, Japanese, Korean (+11 MB memory).</span></label>
+          </div>
+
+          <div class="sp-new sp-info">
+            <dl id="sp-status" class="sp-status" aria-label="Build status">
+              <div><dt>Build</dt><dd id="sp-build">…</dd></div>
+              <div><dt data-cs="Verze">Edition</dt><dd id="sp-edition">…</dd></div>
+              <div><dt data-cs="Síť">Network</dt><dd id="sp-net">…</dd></div>
+              <div><dt data-cs="Úložiště">Storage</dt><dd id="sp-storage">…</dd></div>
+            </dl>
+            <ul class="sp-trust">
+              <li data-cs="<b>Open source</b> — GPL, kód je veřejný."><b>Open source</b> — GPL, the code is public.</li>
+              <li data-cs="<b>Běží u tebe</b> v prohlížeči — soubory nikdy neopustí tvoje zařízení."><b>Runs locally</b> in your browser — your files never leave your device.</li>
+              <li data-cs="<b>Neoficiální port</b> — nesouvisí s Blender Foundation a není jí schválený."><b>Unofficial port</b> — not affiliated with or endorsed by the Blender Foundation.</li>
+            </ul>
+            <nav class="sp-links" aria-label="Links">
+              <a href="https://github.com/GGlukyy/blender-wasm" target="_blank" rel="noreferrer" data-cs="Zdrojový kód">Source code</a>
+              <a href="https://github.com/GGlukyy/blender-wasm/blob/master/docs/launch/PRUVODCE_DOTYK.md" target="_blank" rel="noreferrer" data-cs="Návod: dotyk a Pencil">Touch &amp; Pencil guide</a>
+              <a href="https://github.com/GGlukyy/blender-wasm/issues" target="_blank" rel="noreferrer" data-cs="Nahlásit chybu">Report a bug</a>
+            </nav>
           </div>
 
           <section class="startup-console" aria-label="Startup console">
@@ -150,6 +187,11 @@
           </section>
         </div>
       </main>
+      <footer class="sp-new sp-credit">
+        Powered by <a href="https://www.blender.org" target="_blank" rel="noreferrer">Blender®</a> 5.3 · WebGPU port based on
+        <a href="https://github.com/heyputer/blender-wasm" target="_blank" rel="noreferrer">HeyPuter/blender-wasm</a> ·
+        Blender is a registered trademark of the Blender Foundation.
+      </footer>
     </section>
     <canvas id="canvas" width="1536" height="864" tabindex="0"></canvas>
     <script type="module" src="/src/main.js"></script>

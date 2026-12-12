@@ -35,3 +35,12 @@ if (mode !== "off") {
     return o && o.headless === false ? lockOff(c) : c;
   };
 }
+/* L2 (12. 12.): the web shell picks Czech/English from navigator.language. Existing tests assert Czech banner texts, so
+ * every test browser runs as cs-CZ unless PW_LANG says otherwise (English: PW_LANG=en-US or the page's ?lang=en). */
+{
+  const lang = process.env.PW_LANG || "cs-CZ";
+  const addLang = (o = {}) => ({ ...o, args: [...(o.args || []).filter((a) => !a.startsWith("--lang=")), `--lang=${lang}`] });
+  const l0 = chromium.launch.bind(chromium), p0 = chromium.launchPersistentContext.bind(chromium);
+  chromium.launch = (o) => l0(addLang(o));
+  chromium.launchPersistentContext = (dir, o) => p0(dir, addLang(o));
+}
