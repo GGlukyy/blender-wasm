@@ -42,10 +42,10 @@ Jen docs. Nic jsem nebuildil ani nespouštěl. Změny jen v `docs/launch/*`.
 - Ochranné známky navržených jmen.
 
 ## Úkoly pro hlavní loop (kód, ne docs)
-1. Vlastní ikona + jméno: `favicon.svg`, `apple-touch-icon.png`, `app.webmanifest`, `index.html` title/apple title, Help menu text v `main.js`.
-2. EN verze hlášek webu (bannery, tooltipy lišty, „Plná verze"), podle `navigator.language`.
-3. Roboto z Google Fonts → self-host (soukromí + offline).
-4. README: titulek, badge `logo=blender`, „5.3 alpha" → 5.3 (zkontrolovat).
+1. [prepared 12. 12., waits for name] `scripts/rename_brand.sh` (+ICON=1 = cube mark from `docs/launch/brand/`). Vlastní ikona + jméno: `favicon.svg`, `apple-touch-icon.png`, `app.webmanifest`, `index.html` title/apple title, Help menu text v `main.js`.
+2. [done 12. 12., L2 `csen`, `?lang=`] EN verze hlášek webu (bannery, tooltipy lišty, „Plná verze"), podle `navigator.language`.
+3. [done 12. 12., L3: Inter self-hosted] Roboto z Google Fonts → self-host (soukromí + offline).
+4. [done 12. 12. except title = rename_brand] README: titulek, badge `logo=blender`, „5.3 alpha" → 5.3 (zkontrolovat).
 5. Nové repo/URL pro Pages bez „blender".
 
 ## Rozhodni ty
