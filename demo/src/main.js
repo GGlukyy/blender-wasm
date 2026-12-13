@@ -570,6 +570,51 @@ async function probeGpu() {
   }
 }
 
+/* H82: ?nantest=1 — does this browser's shader compiler fold NaN/inf self-tests (WGSL allows "fast math")? Old preamble
+ * isnan = !(x == x), isinf = abs(x) > FLT_MAX; new = bit tests. One compute dispatch, result in a banner + console
+ * "H82NAN {...}" + telemetry. iPad: old=0 & new=1 confirms the H82 cause (dead NaN filter in EEVEE film). */
+async function nanTest() {
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#000d;color:#fff;font:14px/1.4 monospace;padding:10px;border-radius:6px;white-space:pre-wrap";
+  box.textContent = "H82 NaN test…"; document.body.appendChild(box);
+  try {
+    const dev = await (await navigator.gpu.requestAdapter()).requestDevice();
+    const code = `@group(0) @binding(0) var<storage, read> inp: array<f32>;
+@group(0) @binding(1) var<storage, read_write> res: array<u32>;
+fn b(v: bool) -> u32 { return select(0u, 1u, v); }
+@compute @workgroup_size(1) fn main() {
+  let n = inp[0]; let p = inp[1]; let f = inp[2]; let z = inp[3];
+  let n2 = z / z; let p2 = 1.0 / z;
+  res[0] = b(!(n == n)); res[1] = b(n != n); res[2] = b(abs(p) > 3.402823466e38);
+  res[3] = b((bitcast<u32>(n) & 0x7fffffffu) > 0x7f800000u); res[4] = b((bitcast<u32>(p) & 0x7fffffffu) == 0x7f800000u);
+  res[5] = b(!(f == f)); res[6] = b((bitcast<u32>(f) & 0x7fffffffu) > 0x7f800000u);
+  res[7] = b(!(n2 == n2)); res[8] = b((bitcast<u32>(n2) & 0x7fffffffu) > 0x7f800000u); res[9] = b((bitcast<u32>(p2) & 0x7fffffffu) == 0x7f800000u);
+}`;
+    const mod = dev.createShaderModule({ code });
+    const pipe = dev.createComputePipeline({ layout: "auto", compute: { module: mod, entryPoint: "main" } });
+    const inp = dev.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    dev.queue.writeBuffer(inp, 0, new Float32Array([NaN, Infinity, 1.5, 0]));
+    const out = dev.createBuffer({ size: 40, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const rb = dev.createBuffer({ size: 40, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const bg = dev.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: inp } }, { binding: 1, resource: { buffer: out } }] });
+    const enc = dev.createCommandEncoder(); const pass = enc.beginComputePass();
+    pass.setPipeline(pipe); pass.setBindGroup(0, bg); pass.dispatchWorkgroups(1); pass.end();
+    enc.copyBufferToBuffer(out, 0, rb, 0, 40); dev.queue.submit([enc.finish()]);
+    await rb.mapAsync(GPUMapMode.READ); const v = [...new Uint32Array(rb.getMappedRange())]; rb.unmap();
+    const r = { old_isnan: v[0], ne_isnan: v[1], old_isinf: v[2], new_isnan: v[3], new_isinf: v[4], finite_old: v[5], finite_new: v[6],
+      rt_old_isnan: v[7], rt_new_isnan: v[8], rt_new_isinf: v[9] };
+    const folded = !r.old_isnan || !r.old_isinf || !r.rt_old_isnan;
+    const newOk = r.new_isnan && r.new_isinf && !r.finite_new && r.rt_new_isnan && r.rt_new_isinf;
+    console.log("H82NAN " + JSON.stringify(r));
+    telEvent("h82nan", r);
+    box.textContent = "H82 NaN test\n" + JSON.stringify(r) + "\n" +
+      (folded ? csen("⚠️ Tento prohlížeč vyhazuje starý test NaN (x == x) → příčina H82 potvrzena.", "⚠️ This browser folds the old NaN test (x == x) → H82 cause confirmed.")
+              : csen("Starý test NaN funguje → H82 má jinou příčinu.", "The old NaN test works → H82 has another cause.")) +
+      "\n" + (newOk ? csen("✅ Nový test (bity) funguje.", "✅ New bit test works.") : csen("❌ Nový test (bity) NEfunguje!", "❌ New bit test FAILS!"));
+    window.__H82NAN__ = r;
+  } catch (e) { box.textContent = "H82 NaN test failed: " + e; console.log("H82NAN error " + e); }
+}
+if (new URLSearchParams(location.search).get("nantest") === "1" && navigator.gpu) void nanTest();
 /* Kick the probe off immediately and reflect it in the UI as soon as it lands. */
 gpuAck.addEventListener("change", refreshStartGate);
 probeGpu().then(applyGpuStatus).catch(() => {});
