@@ -46,10 +46,15 @@ print('JRREADY'); sys.stdout.flush()`;
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
+/* 13. 12.: live WGSL translations per path (seed holes = first-use stalls on iPad); SEEDOUT=1 exports them to out/journey_seed.json */
+const exported = new Map(); const missPer = [];
 const run = async (name, fn) => {
   const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
-  let reply = null, errs = [], gpuerrs = [], py = []; 
+  let reply = null, errs = [], gpuerrs = [], py = []; let miss = 0;
+  if (process.env.SEEDOUT) await page.addInitScript(() => { window.__CAPENV = { ...(window.__CAPENV || {}), WGPU_WGSL_EXPORT: "1" }; });
   page.on("console", (m) => { const t = m.text(); let i;
+    if (t.startsWith("WGSL_MISS ")) { miss++; return; }
+    if (t.startsWith("WGSL_EXPORT ")) { miss++; const [k, v] = JSON.parse(t.slice(12)); exported.set(k, v); return; }
     if ((i = t.indexOf("JRR ")) >= 0) reply = t.slice(i + 4);
     if (/WGPU_UNCAPTURED|PIPE_INVALID/.test(t)) gpuerrs.push(t.slice(0, 180));
     if (/Traceback|^\[err\] .*Error:|^[A-Za-z]*Error:/.test(t) && !/bl_pkg|_multiprocessing|remote_library/.test(t)) py.push(t.slice(0, 180));
@@ -82,6 +87,7 @@ const run = async (name, fn) => {
   const alive = await cmd("state"); if (!alive) { fails++; console.log(`FAIL ${name}: Blender po cestě neodpovídá`); }
   results.push([name, fails, errs.length, gpuerrs.length, py.length]);
   for (const x of [...errs, ...gpuerrs, ...py].slice(0, 8)) console.log("  ! " + x);
+  if (miss) missPer.push(name + ":" + miss);
   console.log(`CESTA ${name}: ${fails === 0 && !errs.length && !gpuerrs.length && !py.length ? "OK" : "CHYBA"} fail=${fails} err=${errs.length} gpu=${gpuerrs.length} py=${py.length}`);
   await page.context().close();
 };
@@ -1561,6 +1567,8 @@ const J = {
   },
 };
 for (const [n, f] of Object.entries(J)) if ((which === "all" && n !== "j4" && n !== "windows" && n !== "popout") || which.split(",").includes(n)) await run(n, f); /* j4 = otevřená chyba, BACKLOG J4: spouštět zvlášť; windows = ověřit (8. 11.) */
+console.log("JOURNEY_MISS " + missPer.join(" "));
+if (process.env.SEEDOUT) { (await import("node:fs")).writeFileSync("out/journey_seed.json", JSON.stringify([...exported.entries()])); console.log("JOURNEY_SEED exported " + exported.size); }
 console.log("TABULKA " + results.map((r) => `${r[0]}:${r[1] || r[2] || r[3] || r[4] ? "CHYBA" : "OK"}`).join(" "));
 await browser.close();
 process.exit(results.some((r) => r[1] || r[2] || r[3] || r[4]) ? 1 : 0);
