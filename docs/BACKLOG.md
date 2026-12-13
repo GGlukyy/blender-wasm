@@ -31,6 +31,8 @@ Spec (act as senior UX designer; keep variant a as base, remove `b`):
 
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## Hunt 13. 12. ~12:50: 5.3.1 fix 87a46a9a99f (crash: shape key Apply to Basis): new `scripts/shapekey_basis_win.sh` (in regress_all): Basis + Key1 + Key2 relative to Key1 with a driver, Apply Key1 to Basis → keys Basis,Key2, basis_z 3.6 = desktop 5.3.1 (5.3.0 desktop same in -b), PC + lean sim PASS. Also read 5.3.1 EEVEE fixes for H82: e5c8e6c5bc6 (precision of screen coords) + 4b8eadc6942 (NaN window coord) are world-shader only → not H82.
+
 ## Hunt 13. 12. ~12:40: 5.3.1 changes in our area — upstream fix 66ea4cf8a2e "out of bounds write when resizing skin vertex radius" (on wasm an OOB write = silent heap corruption, cf. H49). New `scripts/skin_resize_win.sh` (+ `skin_resize_test.py`, in regress_all): Skin modifier, Ctrl+A all, subdivide, Ctrl+A on every 3rd vertex → n=56 sumx=23.25 sumy=17.4375 eval 532 verts = desktop 5.3.1 Linux, PC AND lean sim iPad PASS.
 
 ## Hunt 13. 12. ~12:30: launcher in iPad Split View 1/3 (320×700): l6_splash view `split` added — fold, popovers, outside tap, old variant PASS; screenshots `out/launch_screen/v2_*_split.png`. No bug.
