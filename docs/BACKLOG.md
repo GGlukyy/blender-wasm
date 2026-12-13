@@ -1,3 +1,7 @@
+## T9f — "missing keys" mini bar when a hardware keyboard is used (Lukáš 13. 12. 20:50, approved idea)
+- [ ] iPad Magic Keyboard has no numpad, no Esc (on most models), no F-row, no Home/End/Del-forward. With HW keyboard detected (T9b) the ⌨ pill should open a COMPACT bar with only those keys (not the full touch bar): Esc · Home (View All) · Num . (View Selected) · Num 0 (Camera) · Num 1/3/7 (+Ctrl variant via sticky Ctrl) · Num 5 (persp/ortho) · Num / (Local View) · Num +/- · Del (forward) · F2/F3/F12 · Tab? (exists) — order by Blender usage; one row, scrollable if narrow; same collapse ▾ to pill. Full touch bar stays for no-keyboard users. Option in ⚙ settings: "Klávesnice bez numpadu: zapnout Emulate Numpad" (Blender pref `inputs.use_emulate_numpad`) with the warning that 1/2/3 then stop switching vertex/edge/face in Edit Mode.
+- Tests: t9b_hwkbd extended (HW flag → pill → compact bar shows exactly these keys, each sends the right Blender event: Num0 → camera view etc.), PC + lean sim.
+
 ## iPad feedback 13. 12. 15:10 (Lukáš, published R531 + L6b + H82 fix). H82 result not reported yet.
 ### H83 — after ⓘ Clear data → Launch: stuck on "Decompressing assets", refresh fixes it
 - [~] 13. 12. 16:05 NOT reproducible on PC (l6_clear_pages now also launches: PASS). Hardening shipped: zstd worker must answer a ping (8 s, 2 respawns) else decode on main thread (`?zstdfail=1` test hook, Blender boots). Needs iPad confirm.
