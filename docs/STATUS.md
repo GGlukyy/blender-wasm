@@ -33,6 +33,7 @@ Výsledek: ✅ L6b + R531 done and proven on PC (Chrome + lean sim iPad, full re
 - ~12:33 hunt JPEG ICC segment: new `jpeg_icc_win.sh` (regress_all) web = desktop 5.3.1 byte-identical profile, PC + lean sim PASS (parity check only). vite stopped.
 - ~12:36 hunt PLY/FBX round trip: new `import_valid_win.sh` (regress_all) = desktop 5.3.1, PC + lean sim PASS (parity only). vite stopped.
 - ~12:35–12:47 perf P-OPS (BACKLOG): remesh/boolean > 5× desktop; web `--threads N`: remesh scales OK, **exact boolean gets slower with more threads** (1: 2.5 s … 32: 5.5 s) → malloc lock suspect; mimalloc side link did not start (not diagnosed). demo/public restored to the deployed state (manifest identical, side files removed), out/pages untouched (packaged before). vite + test Chrome/node stopped.
+- 12:48–13:00 last slot (too short for a test cycle): cleanup check only — git clean + pushed (8aa840e), vite :5173 down (curl 000), WSL ps: no vite/regress/_win.sh, Windows CIM: 0 playwright/test node, no ask.txt. No code change.
 - Final 11:55: `pages_win` PASS online+offline PC AND SIM (~12:01) (seed 402 loaded both), tour 75/75 lean sim TOUR_MISS 0. out/pages rebuilt 11:55 (105 MB) — publish = Lukáš.
 *Co nefunguje*: H82 not proven (can't reproduce on PC). If the fix is right but NaNs still come from lighting, the dots turn **magenta** (upstream EEVEE paints NaN magenta, desktop too) — that is progress, not a regression (see BACKLOG H82 "Read the iPad result").
 *Co otestovat na iPadu* (in order; after publishing out/pages):
