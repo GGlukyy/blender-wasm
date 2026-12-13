@@ -11,7 +11,10 @@ page.on("console", (m) => { if (/H50E_T/.test(m.text())) console.log("BENCH " + 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 function ws(pids) {
   if (!pids.length) return {};
-  const out = execSync(`powershell -NoProfile -Command "Get-Process -Id ${pids.join(",")} -ErrorAction SilentlyContinue | % { $_.Id.ToString() + ' ' + [int]($_.PrivateMemorySize64/1MB) + ' ' + [int]($_.WorkingSet64/1MB) }"`).toString();
+  /* a pid that exited meanwhile makes Get-Process exit 1 even with SilentlyContinue → keep the stdout of the rest (13. 12.) */
+  let out;
+  try { out = execSync(`powershell -NoProfile -Command "Get-Process -Id ${pids.join(",")} -ErrorAction SilentlyContinue | % { $_.Id.ToString() + ' ' + [int]($_.PrivateMemorySize64/1MB) + ' ' + [int]($_.WorkingSet64/1MB) }"`).toString(); }
+  catch (e) { out = String(e.stdout || ""); }
   const r = {}; for (const l of out.split(/\r?\n/)) { const [id, priv, w] = l.trim().split(" "); if (id) r[id] = [+priv, +w]; } return r;
 }
 const snap = async (label) => {

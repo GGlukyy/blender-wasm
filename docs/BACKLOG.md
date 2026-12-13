@@ -31,6 +31,8 @@ Spec (act as senior UX designer; keep variant a as base, remove `b`):
 
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## RAM reference 13. 12. 10:00 (5.3.1 + 231-shader seed, `h50e_win.sh 30`, lean sim iPad, empty scene, UI up + 30 s): renderer priv 1539 MB / WS 770 (29. 11. ref 1545 / 786 → no growth), GPU process 488 / 259, JS heap 73 MB after launch (182 before), wasm heap used 157 MB, tracked tex 65 MB. `h50e_test.mjs` fixed (Get-Process exit 1 when a pid vanished → crashed).
+
 ## Perf reference 12. 12. 22:10 (`startup_win.sh`, clean profile, local dev server, PC GPU; now takes Q): PC build Launch enabled 2.2 s / first content 6.1–6.6 s; lean sim iPad (`Q=cycles=0&webkit_sim=1&ipad=1`) 2.3 s / 6.2 s. Use as baseline for start-time regressions (real iPad slower, network-bound).
 
 ## H81 — Files panel (📁) listed the shell's own control files (found 12. 12. 21:00, bug hunt as English touch user)
