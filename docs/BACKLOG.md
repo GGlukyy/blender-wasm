@@ -31,6 +31,8 @@ Spec (act as senior UX designer; keep variant a as base, remove `b`):
 
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## Perf 13. 12. 12:50: startup with the final seed (402 / 10 MB) = same as with 231: lean sim iPad first content 5.8–5.9 s (2 runs), PC 6.0 s; seed loaded 3.4 s after Launch in both.
+
 ## Hunt 13. 12. 12:40: ⓘ Clear data on the Pages build (SW isolation, no server COOP/COEP): `scripts/l6_clear_pages_win.sh` — after clearing, the page comes back crossOriginIsolated, SW controls it, cache refilled, Launch enabled → PASS. No bug.
 
 ## Hunt 13. 12. 12:30: auto-launch + M3 (two tabs, iPad lean sim): `M3AUTO=1 scripts/m3_instance_win.sh` — B not clicked, auto-launch starts it once, blocking warning shown, A saves + closes, B restores the marker → M3 PASS; plain M3 PASS too. No bug.

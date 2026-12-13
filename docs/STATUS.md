@@ -21,6 +21,7 @@ Výsledek: ✅ L6b + R531 done and proven on PC (Chrome + lean sim iPad, full re
 - 12:20 ws_sweep verify (all workspaces) 0 translations PC + lean sim iPad (ws_sweep takes Q now). vite restarted 12:05 for it, stopped 12:25 (curl 000).
 - 12:30 hunt auto-launch + M3 two tabs (`M3AUTO=1 m3_instance`): PASS (starts once, warning, restore); plain m3 PASS. vite 12:15–12:35 stopped (curl 000).
 - 12:40 hunt Clear data on the Pages build (`l6_clear_pages_win.sh`): PASS (isolated again, SW + cache back, Launch enabled). Leftover pages_server from a failed first attempt killed.
+- 12:50 perf: startup with seed 402 unchanged (lean sim 5.8–5.9 s, PC 6.0 s). vite 12:45–12:52 stopped (curl 000).
 - Final 11:55: `pages_win` PASS online+offline PC AND SIM (12:15) (seed 402 loaded both), tour 75/75 lean sim TOUR_MISS 0. out/pages rebuilt 11:55 (105 MB) — publish = Lukáš.
 *Co nefunguje*: H82 not proven (can't reproduce on PC). If the fix is right but NaNs still come from lighting, the dots turn **magenta** (upstream EEVEE paints NaN magenta, desktop too) — that is progress, not a regression (see BACKLOG H82 "Read the iPad result").
 *Co otestovat na iPadu* (in order; after publishing out/pages):
