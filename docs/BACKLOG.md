@@ -31,6 +31,10 @@ Spec (act as senior UX designer; keep variant a as base, remove `b`):
 
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## P-OPS (perf finding 13. 12. ~12:40, not started): heavy modeling ops > 5× desktop (VELKA_ZKOUSKA D rule). Suzanne, ms, desktop 5.3.1 Linux (16 cores) / web PC Chrome / lean sim iPad:
+- Remesh voxel 0.02: 96 / 554 (5.8×) / **1431 (15×)**; Boolean Exact vs UV sphere 64×32: 730 / 5511 (7.5×) / 4259 (5.8×); Boolean Manifold 15 / 79 (5.3×) / 74; subsurf 4 apply 36 / 24 / 33 (fine); hair 20k 35 / 62 / 59.
+- Odhad: threading (desktop TBB on 16 cores vs web pthread pool; iPad profile threads=4) + no SIMD paths in OpenVDB/exact boolean on wasm. Next: same script with desktop `--threads 4` (and 1) to split threading vs wasm codegen; check `threads`/pool in lean sim. Script: `/tmp`-style inline (re-create from this note: monkey, REMESH voxel, BOOLEAN EXACT/MANIFOLD, depsgraph update timing).
+
 ## Perf 13. 12. ~12:36: hair distribution (5.3.1 perf fix b739d5116a5): plane, 20000 hair particles, first eval: desktop 5.3.0/5.3.1 35 ms, web PC 62 ms, lean sim iPad 59 ms (1.7× desktop, fine). No test kept (timing only).
 
 ## Hunt 13. 12. ~12:36: PLY + FBX round trip (area of 5.3.1 fix c7d073fd025, import validation warnings): new `scripts/import_valid_win.sh` (regress_all): Suzanne auto-smooth → PLY 555/500/1968, FBX 507/500/1968 (verts/faces/loops) = desktop 5.3.1 (5.3.0 same, no warnings shown in -b) → web PC + lean sim PASS. Parity check only.
