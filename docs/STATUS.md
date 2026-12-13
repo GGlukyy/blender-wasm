@@ -1,3 +1,16 @@
+# RUN Ne 13. 12. 15:56 → (Sonnet) — H83, T9b-2, L6c, L7
+Výsledek: ✅ T9b-2, L6c, L7 on PC; 🟡 H83 = not reproducible on PC, hardening shipped, needs iPad.
+*Co jsem udělal*:
+- **H83**: `l6_clear_pages` now also presses Launch after Clear data → Blender starts on PC (no repro). Hardening: zstd worker must answer a ping (8 s, 2 respawns) before big buffers are sent, else decode on main thread (`?zstdfail=1` = test hook; Blender boots in that mode). Suspect = module worker never starting on iOS right after storage wipe (unconfirmed, odhad).
+- **T9b-2**: ✕ → ▾ "Collapse to ⌨ pill" (never removes the bar).
+- **L6c**: key bar ⋯ row "Launcher" + Blender Help ▸ "Launcher & settings…" (python op prints `WEB_LAUNCHER`, JS `__openLauncher` confirm → `?splash=1`). Hint in ⚙ auto-launch text. Help-menu entry not driven on PC (only registered; tour 75/75 shows no errors).
+- **L7**: `scripts/demo_record_win.sh` (headless CDP screencast + ffmpeg from winget) → `docs/media/demo.gif` 7.5 MB, `demo.mp4` 0.8 MB, 35 s, neutral drawn frame with Pages URL + "recorded on a PC, Chrome". README uses it (+ badge 5.3.1, iPad slot commented).
+*Důkaz*: t9b_hwkbd PASS (collapse_button + launcher step, also with zstdfail=1); l6_clear_pages PASS; tour 75/75 problem=0 lean sim iPad; package_pages + pages_win online/offline PASS. Not run: full regress_all / regress_sim (JS-only change in loader/key bar).
+*Co nefunguje*: H83 cause unconfirmed.
+*Co otestovat na iPadu*: (1) ⓘ Clear data → Launch → Blender starts without refresh (if it still hangs, tell which line shows; console `H83 zstd worker` warns?). (2) With HW keyboard: ⌨ pill → open → ▾ → pill again. (3) ⋯ ▸ Launcher and Help ▸ Launcher & settings… → launcher appears even with auto-launch on.
+*Co dál*: T9d/T9e only if Lukáš said yes (nothing in STATUS/BACKLOG) → skipped. H82 waits for iPad.
+*Pushed*: master (code 1f3b4fb + this commit). Cleanup: vite stopped (curl empty), no regress/_test processes. Home-screen icon/name note: re-add the app after L1 rename.
+
 # RUN Ne 13. 12. 00:28 → 13:00 (Opus) — L6b, R531 (Blender 5.3.1), H82 candidate fix
 Výsledek: ✅ L6b + R531 done and proven on PC (Chrome + lean sim iPad, full regress both 0 real FAIL); 🟡 H82 = candidate root cause fixed, needs iPad (`?nantest=1` + default scene Rendered). iPad not verified.
 *Co jsem udělal*:

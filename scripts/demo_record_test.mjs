@@ -20,6 +20,7 @@ const browser = await chromium.launch({ headless: false, executablePath: process
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 page.on("pageerror", (e) => console.log("PAGEERROR", String(e).slice(0, 200)));
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
+await page.addInitScript(() => { try { localStorage.setItem("ui_lang", "en"); } catch {} });
 const cdp = await page.context().newCDPSession(page);
 const frames = []; let n = 0, phase = "splash"; const marks = [];
 cdp.on("Page.screencastFrame", async (f) => {
@@ -43,14 +44,13 @@ const box = await page.locator("#canvas").boundingBox();
 const cx = box.x + box.width * 0.5, cy = box.y + box.height * 0.5;
 const py = async (code) => { await page.evaluate((c) => window.Module.FS.writeFile("/tmp/cmd.py", c), code); await wait(900); };
 await page.mouse.move(cx, cy, { steps: 6 }); await wait(500);
-/* replace the cube with Suzanne through Add menu search */
-await page.keyboard.press("a"); await wait(300); await page.keyboard.press("x"); await wait(300); await page.keyboard.press("Delete"); await wait(900);
-await page.keyboard.press("Shift+a"); await wait(1200);
-await page.keyboard.type("monkey", { delay: 140 }); await wait(1200);
-await page.keyboard.press("Enter"); await wait(2200);
+/* replace the cube with Suzanne (Python: Shift+A search was not reliable) */
+await py("bpy.data.objects.remove(bpy.data.objects['Cube'])"); await wait(1200);
+await py("bpy.ops.mesh.primitive_monkey_add(location=(0, 0, 0))"); await wait(1500);
+await page.mouse.move(cx, cy); await page.keyboard.press("NumpadDecimal"); await wait(2000);   /* View Selected */
 /* orbit with the middle mouse button */
 await page.mouse.move(cx, cy); await page.mouse.down({ button: "middle" });
-for (let i = 0; i < 40; i++) { await page.mouse.move(cx + i * 6, cy - i * 1.5); await wait(40); }
+for (let i = 0; i < 40; i++) { await page.mouse.move(cx + i * 5, cy - i * 0.3); await wait(40); }
 await page.mouse.up({ button: "middle" }); await wait(1200);
 await py("bpy.ops.object.shade_smooth()");
 await page.keyboard.press("Control+2"); await wait(2500);       /* Subdivision Surface level 2 */
@@ -58,9 +58,9 @@ await page.keyboard.press("Control+2"); await wait(2500);       /* Subdivision S
 await py(`for a in bpy.context.window.screen.areas:
     if a.type == 'VIEW_3D':
         a.spaces[0].shading.type = 'MATERIAL'`);
-await wait(3500);
+await wait(9000);
 await page.mouse.move(cx, cy); await page.mouse.down({ button: "middle" });
-for (let i = 0; i < 60; i++) { await page.mouse.move(cx - i * 5, cy + Math.sin(i / 10) * 20); await wait(40); }
+for (let i = 0; i < 60; i++) { await page.mouse.move(cx - i * 4, cy); await wait(40); }
 await page.mouse.up({ button: "middle" }); await wait(2500);
 await cdp.send("Page.stopScreencast");
 fs.writeFileSync(`${out}/frames.json`, JSON.stringify({ frames, marks }));
