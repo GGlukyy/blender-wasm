@@ -3,7 +3,7 @@
 // Output: L6 lines + "L6 DONE". Screens out/v2_<variant>_<view>.png, out/v2_pop_<name>_<view>.png. Env L6V (variants), L6VIEW (views), L6AUTO=0 skips auto-launch.
 const { chromium } = await import(process.env.PW || "playwright");
 const VARS = (process.env.L6V || "a,old").split(",");
-const VIEWS = { ipad_land: [1180, 820, 2, true], ipad_port: [820, 1180, 2, true], desktop: [1440, 900, 1, false], phone: [390, 844, 3, true] };
+const VIEWS = { ipad_land: [1180, 820, 2, true], ipad_port: [820, 1180, 2, true], desktop: [1440, 900, 1, false], phone: [390, 844, 3, true], split: [320, 700, 2, true] }; /* split = iPad Split View 1/3 */
 const pick = (process.env.L6VIEW || Object.keys(VIEWS).join(",")).split(",");
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] });
 let fail = 0;
@@ -14,7 +14,7 @@ for (const v of VARS) for (const name of pick) {
   const [w, h, dpr, touch] = VIEWS[name];
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch });
   const page = await ctx.newPage();
-  const ipad = name.startsWith("ipad") || name === "phone";
+  const ipad = name.startsWith("ipad") || name === "phone" || name === "split";
   const q = (ipad ? "ipad=1&cycles=0&" : "") + "splash=" + v;
   await page.goto("http://localhost:5173/?tel=0&" + q, { waitUntil: "load" });
   const btn = page.getByRole("button", { name: /Launch Blender/ });

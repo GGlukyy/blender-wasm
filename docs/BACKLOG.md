@@ -31,6 +31,8 @@ Spec (act as senior UX designer; keep variant a as base, remove `b`):
 
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## Hunt 13. 12. ~12:30: launcher in iPad Split View 1/3 (320×700): l6_splash view `split` added — fold, popovers, outside tap, old variant PASS; screenshots `out/launch_screen/v2_*_split.png`. No bug.
+
 ## Hunt 13. 12. ~12:25: home-screen app offline + auto-launch: `AUTOL=1 SKIP_BUILD=1 scripts/pages_win.sh` (online run turns auto-launch on, offline run does NOT click) → Blender up offline by itself, seed loaded, PASS. No bug.
 
 ## Perf 13. 12. ~12:16: startup with the final seed (402 / 10 MB) = same as with 231: lean sim iPad first content 5.8–5.9 s (2 runs), PC 6.0 s; seed loaded 3.4 s after Launch in both.
