@@ -159,7 +159,9 @@ if (AL_CRASHED) {
     if (open) { p.hidden = false; b.setAttribute("aria-expanded", "true"); if (p.id === "sp-pop-info" && window.__spStorage) window.__spStorage(); }
   });
   const onSplash = () => !splashEl.classList.contains("done") && splashShell.dataset.phase !== "console";
-  document.addEventListener("click", (e) => { if (onSplash() && !e.target.closest(".sp-pop")) close(); });
+  /* pointerdown, not click: iOS Safari sends no click to document for a tap on a non-clickable area. Icon buttons toggle
+   * on their own click (else pointerdown would close and click reopen the same popover). */
+  document.addEventListener("pointerdown", (e) => { if (onSplash() && !e.target.closest(".sp-pop, .sp-icon")) close(); });
   document.addEventListener("keydown", (e) => {
     if (!onSplash()) return;
     if (e.key === "Escape") close();

@@ -41,7 +41,12 @@ for (const v of VARS) for (const name of pick) {
     await page.screenshot({ path: `out/v2_pop_${p}_${name}.png` });
   }
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
-  pops.escape = await page.evaluate(() => [...document.querySelectorAll(".sp-pop")].every((e) => e.hidden));
+  const allClosed = () => page.evaluate(() => [...document.querySelectorAll(".sp-pop")].every((e) => e.hidden));
+  pops.escape = await allClosed();
+  /* tap/click on an empty spot closes (touch: real tap, iOS sends no document click there); the same icon again closes too */
+  const empty = async () => { if (touch) await page.touchscreen.tap(30, h - 30); else await page.mouse.click(30, h - 30); await page.waitForTimeout(250); };
+  await page.click("#sp-btn-info"); await page.waitForTimeout(200); await empty(); pops.outside = await allClosed();
+  await page.click("#sp-btn-set"); await page.waitForTimeout(200); await page.click("#sp-btn-set"); await page.waitForTimeout(250); pops.retap = await allClosed();
   chk(Object.values(pops).every(Boolean), `a ${name} popovers ${JSON.stringify(pops)}`);
   await ctx.close();
 }
