@@ -30,6 +30,7 @@ Výsledek: ✅ L6b + R531 done and proven on PC (Chrome + lean sim iPad, full re
 - ~12:26 hunt 5.3.1 GN Image Texture byte colorspace fix: new `gn_imgcs_win.sh` (regress_all) = desktop 5.3.1 (5.3.0 had the bug), PC + lean sim PASS. vite stopped (curl 000).
 - ~12:25 hunt 5.3.1 crash fixes (rotation convert + UV select): new `crash531_win.sh` (regress_all), 5.3.0 desktop crashes, 5.3.1 + web PC/lean sim OK. vite stopped (curl 000).
 - ~12:35 the 7 new regress_all lines (m3_auto, h82_isnan, h82_nantest, skin_resize, shapekey_basis, gn_imgcs, crash531) run through regress_all's own `run()` harness (PC): all PASS (`out/regress_mini_1213.log`); same under the regress_sim hook lean sim iPad: all PASS (`out/regress_mini_sim_1213.log`). vite stopped (curl 000).
+- ~12:33 hunt JPEG ICC segment: new `jpeg_icc_win.sh` (regress_all) web = desktop 5.3.1 byte-identical profile, PC + lean sim PASS (parity check only). vite stopped.
 - Final 11:55: `pages_win` PASS online+offline PC AND SIM (~12:01) (seed 402 loaded both), tour 75/75 lean sim TOUR_MISS 0. out/pages rebuilt 11:55 (105 MB) — publish = Lukáš.
 *Co nefunguje*: H82 not proven (can't reproduce on PC). If the fix is right but NaNs still come from lighting, the dots turn **magenta** (upstream EEVEE paints NaN magenta, desktop too) — that is progress, not a regression (see BACKLOG H82 "Read the iPad result").
 *Co otestovat na iPadu* (in order; after publishing out/pages):
