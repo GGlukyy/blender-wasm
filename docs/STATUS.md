@@ -12,6 +12,12 @@ Výsledek: ✅ L6b + R531 done and proven on PC (Chrome + lean sim iPad, full re
 - `h82_isnan` PASS PC + lean sim; `h82_nantest` PASS (Windows Chrome does not fold).
 - tour 75/75 PC + lean sim iPad. **`regress_sim` lean iPad 207 tests 0 real FAIL** (`out/regress_sim_lean_r531.log`, only XFAIL ui_translate; l6 failed on a test expectation in sim mode → fixed, re-run PASS); **`regress_all` PC 207 tests 0 FAIL** (`out/regress_pc_r531.log`); journey TABULKA all OK both.
 - `package_pages.sh` OK (out/pages 100 MB, 22 files), `pages_win` PASS online+offline PC AND SIM.
+*Second part 09:15–12:00 (stop-hook: continue)*:
+- **Seed holes found + filled**: the clean R531 reseed (standard walks only) missed shaders the old 416-seed had. New per-step/per-path counters: tour `TOUR_MISS`, journey `JOURNEY_MISS`. Lean sim iPad tour had **26** live translations (rigify, grease pencil, Animation Rendered), journey 110 (eevee 52, line art 27, physics 7…) = first-use freezes on iPad. New `scripts/tour_seed.sh` + `scripts/journey_seed.sh` (SEEDOUT=1 export + merge). Seed now **402 shaders, 10 MB** (old 5.3.0 seed 416 / 13 MB). After: tour TOUR_MISS 0 lean sim iPad + PC, 75/75; journey 113/113 OK both modes.
+- L6b iOS fix: tap outside a popover did nothing on iPad (iOS sends no document click for empty areas) → `pointerdown`. l6_splash checks real touch tap outside + icon re-tap.
+- `pwa_offline_test` now requires "WGSL seed loaded" online AND offline (sync XHR in the worker): PASS 402 both.
+- Startup lean sim iPad first content 5.8 s (ref 6.2), PC 6.1. RAM lean sim iPad renderer 1539 / WS 770 MB = 29. 11. level. `h50e_test` crash fixed. `mattab_seed` 0 missing. H79 unchanged on 5.3.1.
+- Final 11:55: `pages_win` PASS online+offline (seed 402 loaded both), tour 75/75 lean sim TOUR_MISS 0. out/pages rebuilt 11:55 (105 MB) — publish = Lukáš.
 *Co nefunguje*: H82 not proven (can't reproduce on PC). If the fix is right but NaNs still come from lighting, the dots turn **magenta** (upstream EEVEE paints NaN magenta, desktop too) — that is progress, not a regression (see BACKLOG H82 "Read the iPad result").
 *Co otestovat na iPadu* (in order; after publishing out/pages):
 1. **H82 step 0**: open `…/?nantest=1` → yellow/black banner at top. Send a photo. "folds the old NaN test" = cause confirmed.
