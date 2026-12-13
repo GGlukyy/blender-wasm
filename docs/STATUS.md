@@ -25,6 +25,7 @@ Výsledek: ✅ L6b + R531 done and proven on PC (Chrome + lean sim iPad, full re
 - ~12:17 (WSL `date`) `?nantest=1` banner: tap closes it, Launch removes it (it covered Blender's top bar); h82_nantest checks tap-close PASS, l6_splash PASS; out/pages rebuilt + `pages_win` PASS online+offline (final package). vite stopped (curl 000).
 - ~12:25 hunt offline + auto-launch (`AUTOL=1 pages_win`): Blender starts offline by itself, PASS.
 - ~12:30 hunt Split View 320 px launcher: PASS (new l6 view `split`). vite stopped (curl 000).
+- ~12:40 hunt 5.3.1 skin-resize OOB fix: new `skin_resize_win.sh` (regress_all) web = desktop 5.3.1, PC + lean sim PASS. vite stopped (curl 000).
 - Final 11:55: `pages_win` PASS online+offline PC AND SIM (~12:01) (seed 402 loaded both), tour 75/75 lean sim TOUR_MISS 0. out/pages rebuilt 11:55 (105 MB) — publish = Lukáš.
 *Co nefunguje*: H82 not proven (can't reproduce on PC). If the fix is right but NaNs still come from lighting, the dots turn **magenta** (upstream EEVEE paints NaN magenta, desktop too) — that is progress, not a regression (see BACKLOG H82 "Read the iPad result").
 *Co otestovat na iPadu* (in order; after publishing out/pages):
