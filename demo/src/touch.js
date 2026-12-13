@@ -729,6 +729,7 @@ export function installTouch(canvas) {
     return b;
   };
   MORE.forEach(([label, code, k]) => moreBtn(label, () => press(code, k)));
+  moreBtn("Launcher", () => window.__openLauncher && window.__openLauncher()).title = csen("Zpět do launcheru", "Back to the launcher");
   moreBtn("💾", () => chord([["ControlLeft", "Control"]], "KeyS", "s")).title = csen("Uložit (Ctrl+S)", "Save (Ctrl+S)");
   const toggleMore = btn("⋯", () => { more.style.display = more.style.display === "none" ? "flex" : "none"; });
   toggleMore.title = csen("Další klávesy (E, Space, F2, Ctrl+S…)", "More keys (E, Space, F2, Ctrl+S…)");
@@ -750,8 +751,10 @@ export function installTouch(canvas) {
     pill.style.display = c ? "block" : "none";
   };
   pill.addEventListener("click", () => { userOpened = true; setCollapsed(false); });
-  const hide = btn("✕", () => { userOpened = false; setCollapsed(true); });
-  hide.title = csen("Skrýt lištu", "Hide the bar");
+  /* T9b-2: ▾ (was ✕, which looked like "remove for good") folds the bar back into the ⌨ pill. */
+  const hide = btn("▾", () => { userOpened = false; setCollapsed(true); });
+  hide.title = csen("Sbalit lištu do ⌨", "Collapse the bar to the ⌨ pill");
+  hide.setAttribute("aria-label", hide.title);
   bar.appendChild(more);   /* last, so the 2nd row wraps below ALL first-row buttons */
   /* T9b: iPad has no API for "a keyboard is attached" → a TRUSTED keydown outside text fields (the iOS soft keyboard
    * only types into a focused input; our bar dispatches untrusted events) means a hardware keyboard: collapse the bar

@@ -3,7 +3,8 @@
 import { ZSTDDecoder } from "zstddec";
 const decoder = new ZSTDDecoder();
 self.onmessage = async (e) => {
-  const { id, buf, size } = e.data;
+  const { id, buf, size, ping } = e.data;
+  if (ping) { self.postMessage({ id, out: null }); return; }
   try {
     await decoder.init();
     const out = decoder.decode(new Uint8Array(buf), size);

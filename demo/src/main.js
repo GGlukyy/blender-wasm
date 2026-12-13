@@ -346,11 +346,33 @@ async function fetchZstOnce(url, key) {
 }
 
 /* B3j: zstd rozbalení ve workeru, který se po startu ukončí. zstddec v hlavním vlákně držel svou wasm paměť (~230 MB) navždy. */
-const zstdWorker = new Worker(new URL("./zstd_worker.js", import.meta.url), { type: "module" });
+/* H83 (Lukáš iPad 13. 12.: after Clear data + reload the start sat on "Decompressing assets" until a manual refresh): a module worker
+ * that never starts (iOS right after storage was wiped) answered nothing and nothing timed out. Now the worker must answer a ping
+ * before the big buffers are sent (8 s, 2 fresh workers), else the decode runs on the main thread (zstddec, memory not freed). */
+let zstdWorker = null;
 const zstdWait = new Map(); let zstdSeq = 0;
-zstdWorker.onmessage = (e) => { const { id, out, err } = e.data, p = zstdWait.get(id); zstdWait.delete(id); if (err) p.rej(new Error(err)); else p.res(out); };
-zstdWorker.onerror = (e) => { for (const p of zstdWait.values()) p.rej(new Error("zstd worker: " + (e.message || "error"))); zstdWait.clear(); };
-const zstdDecode = (z, size) => new Promise((res, rej) => { const id = ++zstdSeq; zstdWait.set(id, { res, rej }); zstdWorker.postMessage({ id, buf: z.buffer, size }, [z.buffer]); });
+function zstdSpawn() {
+  const w = new Worker(new URL("./zstd_worker.js", import.meta.url), { type: "module" });
+  w.onmessage = (e) => { const { id, out, err } = e.data, p = zstdWait.get(id); if (!p) return; zstdWait.delete(id); if (err) p.rej(new Error(err)); else p.res(out); };
+  w.onerror = (e) => { for (const p of zstdWait.values()) p.rej(new Error("zstd worker: " + (e.message || "error"))); zstdWait.clear(); };
+  zstdWorker = w; return w;
+}
+const zstdPing = (w) => new Promise((res) => { if (new URLSearchParams(location.search).get("zstdfail") === "1") return res(false); /* test hook: worker 'dead' */ const id = ++zstdSeq, t = setTimeout(() => { zstdWait.delete(id); res(false); }, 8000); zstdWait.set(id, { res: () => { clearTimeout(t); res(true); }, rej: () => { clearTimeout(t); res(false); } }); w.postMessage({ id, ping: 1 }); });
+let zstdReady = null, zstdMain = false;
+const zstdInit = () => zstdReady || (zstdReady = (async () => {
+  for (let i = 0; i < 2; i++) {
+    const w = zstdSpawn();
+    if (await zstdPing(w)) return;
+    console.warn("H83 zstd worker did not answer, respawn", i);
+    w.terminate(); zstdWorker = null;
+  }
+  zstdMain = true; console.warn("H83 zstd worker unavailable, decoding on the main thread");
+})());
+const zstdDecode = async (z, size) => {
+  await zstdInit();
+  if (zstdMain) { const { ZSTDDecoder } = await import("zstddec"); const d = new ZSTDDecoder(); await d.init(); return d.decode(z, size); }
+  return new Promise((res, rej) => { const id = ++zstdSeq; zstdWait.set(id, { res, rej }); zstdWorker.postMessage({ id, buf: z.buffer, size }, [z.buffer]); });
+};
 /* R2a: manifest.json is tiny but offline/killed-tab start needs it too → keep the last good copy in localStorage. */
 await window.__buildCheck; /* H77: stale bin cache gone before anything is read from it */
 const manifest = await (async () => {
@@ -715,7 +737,7 @@ await Promise.all([
   loadZst("assets.tar.zst", "assets", "Decompressing assets").then((b) => { assetsTar = b; }),
   loadZst(wasmName() + ".wasm.zst", "wasm", "Decompressing Blender").then((b) => { wasmBytes = b; }),
 ]);
-zstdWorker.terminate();
+if (zstdWorker) zstdWorker.terminate();
 window.__spStorage(); /* L6: downloads now cached */
 assetIndex = indexTar(assetsTar);
 const assetsTarMB = (assetsTar.length / 1048576) | 0;
@@ -1080,8 +1102,14 @@ const showImportBar = () => {
   }
   n.style.display = "block";
 };
+/* L6c: Help ▸ Launcher & settings… / key bar ⋯ ▸ Launcher → reload to the launch screen (?splash=1 beats auto-launch). */
+window.__openLauncher = () => {
+  if (!confirm(csen("Zpět do launcheru? Stránka se obnoví — neuložená práce se ztratí (autosave ji nabídne po startu).", "Back to the launcher? The page reloads — unsaved work is lost (autosave offers it after start)."))) return;
+  const u = new URL(location.href); u.searchParams.set("splash", "1"); u.searchParams.delete("autostart"); location.href = u.href;
+};
 const scan = (t) => {
   telLog(t);
+  if (/^WEB_LAUNCHER\b/.test(t.trim())) window.__openLauncher();
   autoScan(t);
   const sv = /Writing to (\/\S+)|^Saved "([^"]+)"/.exec(t.trim());
   if (sv) showSaved(sv[1] || sv[2]);
@@ -2555,8 +2583,17 @@ _WEB_LINKS = (
 )
 def _web_status(self, context):
     self.layout.operator("wm.url_open", text="Unofficial web port \u00b7 GGluki", emboss=False).url = _WEB_LINKS[1][1]
+class WM_OT_web_launcher(bpy.types.Operator):
+    """Back to the launch screen (settings, auto-launch, clear data). Reloads the page"""
+    bl_idname = "wm.web_launcher"
+    bl_label = "Launcher & settings\u2026"
+    def execute(self, context):
+        print("WEB_LAUNCHER", flush=True)
+        return {'FINISHED'}
+bpy.utils.register_class(WM_OT_web_launcher)
 def _web_help(self, context):
     self.layout.separator()
+    self.layout.operator("wm.web_launcher", icon='HOME')
     for t, u in _WEB_LINKS:
         self.layout.operator("wm.url_open", text=t, icon='URL').url = u
 bpy.types.STATUSBAR_HT_header.append(_web_status)

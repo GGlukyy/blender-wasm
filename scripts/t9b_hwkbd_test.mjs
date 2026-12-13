@@ -44,12 +44,22 @@ await page.locator("#touchbar-pill").tap(); await wait(600);
 await check("pill_tap", { bar: true, pill: false });
 await page.keyboard.press("Escape"); await wait(600);
 await check("hw_key_after_open", { bar: true, pill: false });
-/* ✕ collapses to the pill (used to remove the bar for good) */
-await page.locator("#touchbar button", { hasText: "✕" }).tap(); await wait(600);
-await check("x_button", { bar: false, pill: true });
+/* ▾ collapses to the pill (T9b-2; was ✕) */
+await page.locator("#touchbar button", { hasText: "▾" }).tap(); await wait(600);
+await check("collapse_button", { bar: false, pill: true });
 /* remembered after reload */
 await boot();
 await check("reload", { bar: false, pill: true });
+/* L6c: ⋯ ▸ Launcher reloads to ?splash=1 and shows the launcher even with auto-launch on */
+await page.evaluate(() => localStorage.setItem("autolaunch", "1"));
+await page.locator("#touchbar-pill").tap().catch(() => {}); await wait(400);
+await page.locator("#touchbar button", { hasText: /^⋯$/ }).tap(); await wait(300);
+page.once("dialog", (d) => d.accept());
+await Promise.all([page.waitForNavigation({ timeout: 20000 }).catch(() => {}), page.locator("#touchbar-more button", { hasText: /^Launcher$/ }).tap()]);
+await page.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {}); await wait(3000);
+const L = await page.evaluate(() => ({ url: location.search, btn: !!document.getElementById("start-btn"), started: !!window.__blenderStarted }));
+const lok = /splash=1/.test(L.url) && L.btn && !L.started; if (!lok) bad++;
+console.log(`T9B launcher url=${L.url} btn=${L.btn} started=${L.started} ${lok ? "ok" : "BAD"}`);
 if (process.env.T9BSHOT) await page.screenshot({ path: "out/t9b_pill.png" });   /* h78pill: visual check of the collapsed pill */
 console.log("T9B " + (bad ? "FAIL" : "PASS"));
 await browser.close();
