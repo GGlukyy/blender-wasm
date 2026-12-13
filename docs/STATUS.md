@@ -18,11 +18,11 @@ Výsledek: ✅ L6b + R531 done and proven on PC (Chrome + lean sim iPad, full re
 - `pwa_offline_test` now requires "WGSL seed loaded" online AND offline (sync XHR in the worker): PASS 402 both.
 - Startup lean sim iPad first content 5.8 s (ref 6.2), PC 6.1. RAM lean sim iPad renderer 1539 / WS 770 MB = 29. 11. level. `h50e_test` crash fixed. `mattab_seed` 0 missing. H79 unchanged on 5.3.1.
 - Cleanup 12:05: vite :5173 (started 09:52 by me) stopped (curl 000); WSL ps: no vite/regress/_win.sh/_seed.sh/test/pages_server; Windows CIM: 0 test node, 0 test Chrome; no ask.txt.
-- 12:20 ws_sweep verify (all workspaces) 0 translations PC + lean sim iPad (ws_sweep takes Q now). vite restarted 12:05 for it, stopped 12:25 (curl 000).
-- 12:30 hunt auto-launch + M3 two tabs (`M3AUTO=1 m3_instance`): PASS (starts once, warning, restore); plain m3 PASS. vite 12:15–12:35 stopped (curl 000).
-- 12:40 hunt Clear data on the Pages build (`l6_clear_pages_win.sh`): PASS (isolated again, SW + cache back, Launch enabled). Leftover pages_server from a failed first attempt killed.
-- 12:50 perf: startup with seed 402 unchanged (lean sim 5.8–5.9 s, PC 6.0 s). vite 12:45–12:52 stopped (curl 000).
-- Final 11:55: `pages_win` PASS online+offline PC AND SIM (12:15) (seed 402 loaded both), tour 75/75 lean sim TOUR_MISS 0. out/pages rebuilt 11:55 (105 MB) — publish = Lukáš.
+- ~12:03 ws_sweep verify (all workspaces) 0 translations PC + lean sim iPad (ws_sweep takes Q now). vite restarted ~12:02 for it, stopped ~12:05 (curl 000).
+- ~12:10 hunt auto-launch + M3 two tabs (`M3AUTO=1 m3_instance`): PASS (starts once, warning, restore); plain m3 PASS. vite ~12:05–12:11 stopped (curl 000).
+- ~12:14 hunt Clear data on the Pages build (`l6_clear_pages_win.sh`): PASS (isolated again, SW + cache back, Launch enabled). Leftover pages_server from a failed first attempt killed.
+- ~12:16 perf: startup with seed 402 unchanged (lean sim 5.8–5.9 s, PC 6.0 s). vite stopped ~12:16 (curl 000).
+- Final 11:55: `pages_win` PASS online+offline PC AND SIM (~12:01) (seed 402 loaded both), tour 75/75 lean sim TOUR_MISS 0. out/pages rebuilt 11:55 (105 MB) — publish = Lukáš.
 *Co nefunguje*: H82 not proven (can't reproduce on PC). If the fix is right but NaNs still come from lighting, the dots turn **magenta** (upstream EEVEE paints NaN magenta, desktop too) — that is progress, not a regression (see BACKLOG H82 "Read the iPad result").
 *Co otestovat na iPadu* (in order; after publishing out/pages):
 1. **H82 step 0**: open `…/?nantest=1` → yellow/black banner at top. Send a photo. "folds the old NaN test" = cause confirmed.
