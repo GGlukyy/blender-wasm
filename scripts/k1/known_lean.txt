@@ -81,3 +81,4 @@ ops	wm.xr_navigation_teleport
 ops	wm.xr_session_toggle
 render_engines	BLENDER_WORKBENCH
 render_engines	HydraRenderEngine
+ops	wm.web_launcher
