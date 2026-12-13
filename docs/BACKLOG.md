@@ -31,6 +31,8 @@ Spec (act as senior UX designer; keep variant a as base, remove `b`):
 
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## Idea 13. 12. ~12:30 (not done): 5.3.1 fix 72b91055187 (curve bevel profile point order deterministic; qsort ties differ on wasm) — a Python repro setting `bevel_profile.preset` (+ initialize/reset_view) did not change the evaluated mesh at all (all presets 700 verts, same checksum, desktop too) → find how the preset is really applied (UI path) before writing a web-vs-desktop test.
+
 ## Hunt 13. 12. ~12:28: 5.3.1 fix 4c2ce2d2a18 (crash deleting a World with an animated node tree): my repro (keyframed Background strength, remove world, frame changes, new world, remove actions) does NOT crash desktop 5.3.0 -b either → no valid repro, no test added (would prove nothing). Next try: delete via Outliner + undo (UI only).
 
 ## Hunt 13. 12. ~12:25: 5.3.1 crash fixes 001e3726368 (Convert Rotation Mode with an empty Action) + a4c52f58e08 (extend-select after removing the last UV map): new `scripts/crash531_win.sh` (regress_all): desktop 5.3.0 -b CRASHES on the rotation part, 5.3.1 OK; web PC + lean sim: rot=QUATERNION, UV part no crash → PASS. Note: `view3d.select` in desktop `-b` always crashes (no GPU select context) → UI parts are web-only (test skips them when bpy.app.background).
