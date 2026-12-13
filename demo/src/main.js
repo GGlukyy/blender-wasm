@@ -578,7 +578,8 @@ async function probeGpu() {
 async function nanTest() {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#000d;color:#fff;font:14px/1.4 monospace;padding:10px;border-radius:6px;white-space:pre-wrap";
-  box.textContent = "H82 NaN test…"; document.body.appendChild(box);
+  box.id = "h82nan"; box.textContent = "H82 NaN test…"; document.body.appendChild(box);
+  box.onclick = () => box.remove(); /* tap closes; start() removes it too (it would cover Blender's top bar) */
   try {
     const dev = await (await navigator.gpu.requestAdapter()).requestDevice();
     const code = `@group(0) @binding(0) var<storage, read> inp: array<f32>;
@@ -612,7 +613,8 @@ fn b(v: bool) -> u32 { return select(0u, 1u, v); }
     box.textContent = "H82 NaN test\n" + JSON.stringify(r) + "\n" +
       (folded ? csen("⚠️ Tento prohlížeč vyhazuje starý test NaN (x == x) → příčina H82 potvrzena.", "⚠️ This browser folds the old NaN test (x == x) → H82 cause confirmed.")
               : csen("Starý test NaN funguje → H82 má jinou příčinu.", "The old NaN test works → H82 has another cause.")) +
-      "\n" + (newOk ? csen("✅ Nový test (bity) funguje.", "✅ New bit test works.") : csen("❌ Nový test (bity) NEfunguje!", "❌ New bit test FAILS!"));
+      "\n" + (newOk ? csen("✅ Nový test (bity) funguje.", "✅ New bit test works.") : csen("❌ Nový test (bity) NEfunguje!", "❌ New bit test FAILS!")) +
+      csen("\n(klepni pro zavření)", "\n(tap to close)");
     window.__H82NAN__ = r;
   } catch (e) { box.textContent = "H82 NaN test failed: " + e; console.log("H82NAN error " + e); }
 }
@@ -1952,6 +1954,7 @@ async function start() {
   await window.__swCheck;
   startBtn.disabled = true;
   if (alChip) alChip.hidden = true;
+  document.getElementById("h82nan")?.remove();
   if (autoLaunch.auto) { /* L6b crash guard (see autoLaunch) */
     _lsSet("al_pending", true);
     addEventListener("pagehide", () => _lsSet("al_pending", false));
