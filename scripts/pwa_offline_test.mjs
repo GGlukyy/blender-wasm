@@ -21,7 +21,10 @@ if (phase === "online" && !process.env.SELF_RELOAD) {
 }
 console.log("crossOriginIsolated:", await page.evaluate(() => crossOriginIsolated));
 await page.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {});
-await page.getByRole("button", { name: /Launch Blender/ }).click({ timeout: 60000 });
+/* AUTOL=1 (L6b): online run turns auto-launch on; the offline run must start Blender WITHOUT a click */
+if (process.env.AUTOL && phase === "offline") console.log("auto-launch offline: no click");
+else await page.getByRole("button", { name: /Launch Blender/ }).click({ timeout: 60000 });
+if (process.env.AUTOL && phase === "online") await page.evaluate(() => localStorage.setItem("autolaunch", "1"));
 let up = false;
 for (let i = 0; i < 300; i++) { if ((await page.evaluate(() => window.__BGUI__ || {})).window) { up = true; break; } await wait(1000); }
 await wait(5000);
