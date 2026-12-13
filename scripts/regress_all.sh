@@ -203,6 +203,7 @@ run v2_handlers scripts/v2_handlers_win.sh # app handlers, PropertyGroup, regist
 run dropbad scripts/dropbad_win.sh # neúspěšný import přetaženého souboru (.abc/.usd) ukáže lištu
 run recent scripts/recent_win.sh # Open Recent po reloadu: OPFS soubor zůstane, žádné mrtvé položky (Safari /tmp/websave)
 run m3_instance scripts/m3_instance_win.sh # M3: 2nd tab warns, "close the other" saves autosave + restores
+run m3_auto env M3AUTO=1 WSLENV=M3AUTO scripts/m3_instance_win.sh # L6b: same with auto-launch in tab B (starts once, warning, restore)
 run h80_taa scripts/h80_taa_win.sh # H80: MP lite 16 TAA samples (lean sim iPad default Q): static noise vs 64 ref, idle after accumulation
 run h82_isnan scripts/h82_isnan_win.sh # H82: isnan/isinf emulation in the WebGPU GLSL preamble = bit tests (NaN/inf/finite, scalar + vector) on the GPU
 run h82_nantest scripts/h82_nantest_win.sh # H82: ?nantest=1 page self-test (old x==x vs bit tests); iPad shows whether WebKit folds it
