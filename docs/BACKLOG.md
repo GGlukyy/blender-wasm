@@ -31,6 +31,8 @@ Spec (act as senior UX designer; keep variant a as base, remove `b`):
 
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## Perf 13. 12. ~12:36: hair distribution (5.3.1 perf fix b739d5116a5): plane, 20000 hair particles, first eval: desktop 5.3.0/5.3.1 35 ms, web PC 62 ms, lean sim iPad 59 ms (1.7× desktop, fine). No test kept (timing only).
+
 ## Hunt 13. 12. ~12:36: PLY + FBX round trip (area of 5.3.1 fix c7d073fd025, import validation warnings): new `scripts/import_valid_win.sh` (regress_all): Suzanne auto-smooth → PLY 555/500/1968, FBX 507/500/1968 (verts/faces/loops) = desktop 5.3.1 (5.3.0 same, no warnings shown in -b) → web PC + lean sim PASS. Parity check only.
 
 ## Hunt 13. 12. ~12:33: JPEG ICC chunk (area of 5.3.1 fix 443a31c82cc): new `scripts/jpeg_icc_win.sh` (regress_all): 16×16 save_render JPEG → 1 APP2 ICC segment, 480 B profile, header size = data, same md5 as desktop 5.3.1; web PC + lean sim PASS. (5.3.0 desktop also valid for this small profile → the bug needs a bigger/multi-chunk profile; test is a parity check, not a proof of the fix. Desktop `-b` offers only display device NONE, so other profiles can only be tried in the UI.)
