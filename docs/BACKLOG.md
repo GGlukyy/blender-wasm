@@ -31,6 +31,8 @@ Spec (act as senior UX designer; keep variant a as base, remove `b`):
 
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## Hunt 13. 12. 12:30: auto-launch + M3 (two tabs, iPad lean sim): `M3AUTO=1 scripts/m3_instance_win.sh` — B not clicked, auto-launch starts it once, blocking warning shown, A saves + closes, B restores the marker → M3 PASS; plain M3 PASS too. No bug.
+
 ## Hunt 13. 12. 12:20: `ws_sweep_win.sh verify` (every workspace) with seed 402: 0 translations PC AND lean sim iPad (ws_sweep now takes Q).
 
 ## Hunt 13. 12. 10:40: WGSL seed holes after the clean R531 reseed — tour now prints `TOUR_MISS n step:k…` (live translations per step). Lean sim iPad tour: **26** live translations (ws_Animation_RENDERED 2, rigify_generate 6, rigify_pose 2, rigify_click 2, gp_template 8, gp_stroke 4, gp_WIREFRAME 2) = first-use stalls on iPad (seconds each). New `scripts/tour_seed.sh` (tour with SEEDOUT=1 → export + merge; error regex skips WGSL_EXPORT lines): +24 iPad, +4 PC → seed 261 shaders 5.7 MB. After: tour TOUR_MISS **0** lean sim iPad AND PC, 75/75. Seed workflow after a key change: wgsl_seed (both modes) + h78_seed (both) + tour_seed (both) + verify.

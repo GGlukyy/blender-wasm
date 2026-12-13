@@ -22,16 +22,18 @@ def _t():
 bpy.app.timers.register(_t, first_interval=5.0, persistent=True)`;
 async function open(tag, expr, extra) {
   const p = await ctx.newPage();
-  p.on("console", (m) => { const t = m.text(); if (/M3|RESTORE|WEB_RESTORED|AUTOSAVE|O1D|abort|Uncaught/.test(t)) lines.push(tag + ": " + t.slice(0, 200)); });
+  p.on("console", (m) => { const t = m.text(); if (/M3|RESTORE|WEB_RESTORED|AUTOSAVE|O1D|L6B|abort|Uncaught/.test(t)) lines.push(tag + ": " + t.slice(0, 200)); });
   await p.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
   await p.goto("http://localhost:5173/?" + Q + "&instguard=1" + (extra || ""), { waitUntil: "load" });
   await p.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {});
   for (let i = 0; i < 120 && !(await p.getByRole("button", { name: /Launch Blender/ }).isEnabled().catch(() => false)); i++) await sleep(500);
-  await p.getByRole("button", { name: /Launch Blender/ }).click();
+  /* M3AUTO=1 (L6b, 13. 12.): B is not clicked — auto-launch (set by A) must start it and hit the same warning */
+  if (!(tag === "B" && process.env.M3AUTO)) await p.getByRole("button", { name: /Launch Blender/ }).click();
   return p;
 }
 const pa = await open("A", exprA);
 for (let i = 0; i < 120 && !lines.some((l) => /M3A marked/.test(l)); i++) await sleep(1000);
+if (process.env.M3AUTO) await pa.evaluate(() => localStorage.setItem("autolaunch", "1"));
 const pb = await open("B", exprB, "&restore=auto");
 let warn = false;
 for (let i = 0; i < 20 && !(warn = await pb.locator("#inst-warn").isVisible().catch(() => false)); i++) await sleep(500);
@@ -46,5 +48,7 @@ await pb.screenshot({ path: "out/m3_b.png" });
 lines.forEach((l) => console.log(l));
 const restored = lines.some((l) => /M3B mark True/.test(l));
 console.log(`warn=${warn} closedA=${closedA} (${pa.url().replace(/\?.*/, "")}) restored=${restored}`);
-console.log(warn && closedA && restored ? "M3 PASS" : "M3 FAIL");
+const autoN = lines.filter((l) => /^B: L6B auto-launch$/.test(l)).length;
+if (process.env.M3AUTO) console.log(`auto-launch starts in B: ${autoN} (want 1)`);
+console.log(warn && closedA && restored && (!process.env.M3AUTO || autoN === 1) ? "M3 PASS" : "M3 FAIL");
 await br.close();
