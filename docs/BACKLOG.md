@@ -31,6 +31,8 @@ Spec (act as senior UX designer; keep variant a as base, remove `b`):
 
 ## Hunt 12. 12. 21:45–22:15 (no new bugs): splash a/b/old × cs/en × PC/iPad sim = 0 console errors, 0 page errors, 0 failed requests; English end-to-end M3 + O1d PASS; Ctrl+O on Chrome = direct system picker (U3, by design); Blender UI languages absent = known (INVENTURA).
 
+## Hunt 13. 12. ~12:36: PLY + FBX round trip (area of 5.3.1 fix c7d073fd025, import validation warnings): new `scripts/import_valid_win.sh` (regress_all): Suzanne auto-smooth → PLY 555/500/1968, FBX 507/500/1968 (verts/faces/loops) = desktop 5.3.1 (5.3.0 same, no warnings shown in -b) → web PC + lean sim PASS. Parity check only.
+
 ## Hunt 13. 12. ~12:33: JPEG ICC chunk (area of 5.3.1 fix 443a31c82cc): new `scripts/jpeg_icc_win.sh` (regress_all): 16×16 save_render JPEG → 1 APP2 ICC segment, 480 B profile, header size = data, same md5 as desktop 5.3.1; web PC + lean sim PASS. (5.3.0 desktop also valid for this small profile → the bug needs a bigger/multi-chunk profile; test is a parity check, not a proof of the fix. Desktop `-b` offers only display device NONE, so other profiles can only be tried in the UI.)
 
 ## Idea 13. 12. ~12:28 (not done): 5.3.1 fixes ee30115bd57 (Filter List crash: needs a Selection input that is not single/field/list — no quick GN construction from Python) and 6528f40bf81 (Attribute Viewer, empty edge domain: needs an active viewer path = UI). Web-side crash tests would need UI-driven journeys.

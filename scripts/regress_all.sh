@@ -212,6 +212,7 @@ run shapekey_basis scripts/shapekey_basis_win.sh # 5.3.1 fix 87a46a9a99f: shape 
 run gn_imgcs scripts/gn_imgcs_win.sh # 5.3.1 fix a8fbf5fbdb6: GN Image Texture byte image colorspace (sRGB converted) = desktop 5.3.1
 run crash531 scripts/crash531_win.sh # 5.3.1 crash fixes: Convert Rotation Mode with empty Action, UV-less edge select extend (web must not crash)
 run jpeg_icc scripts/jpeg_icc_win.sh # JPEG ICC profile segment valid + identical to desktop 5.3.1 (area of 5.3.1 fix 443a31c82cc)
+run import_valid scripts/import_valid_win.sh # PLY + FBX export/import round trip counts = desktop 5.3.1 (area of 5.3.1 fix c7d073fd025)
 run l2_lang scripts/l2_lang_win.sh # L2: web-shell UI cs/en (navigator.language, ?lang=)
 run l6_splash scripts/l6_splash_win.sh # L6b: launch screen v2 + old, popovers, language, auto-launch + crash guard, clear data (screens out/launch_screen/v2_*)
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000
