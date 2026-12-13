@@ -1,3 +1,27 @@
+# RUN Ne 13. 12. 00:28 → 13:00 (Opus) — L6b, R531 (Blender 5.3.1), H82 candidate fix
+Výsledek: ✅ L6b + R531 done and proven on PC (Chrome + lean sim iPad, full regress both 0 real FAIL); 🟡 H82 = candidate root cause fixed, needs iPad (`?nantest=1` + default scene Rendered). iPad not verified.
+*Co jsem udělal*:
+- **L6b launcher v2** (BACKLOG spec): above the fold only mark + name + pitch + one full-width 56 px "Launch Blender" + quiet line "Unofficial port of Blender 5.3 · open source · How to use". Icon row top-right (44 px, aria/title cs+en): ⚙ Settings (Launch automatically, page language cs/en/auto, iPad: Full version + CJK = old ids), ⓘ About (build/edition/network/storage, *Clear data…* with confirm = caches+IDB+OPFS+localStorage, trust lines, credits/trademark), ↗ Links. Offline badge only when offline. Colours = Blender default theme (`userdef_default_theme.c`: #1d1d1d/#303030/#545454/#181818 menus, #4772b3). Variant b removed, `?splash=old` kept. **Auto-launch**: off by default; chip "Stop" ≥3 s; `?splash=1` = launcher; GPU warning disarms it; crash guard `al_pending` (set on auto start, cleared by pagehide or 60 s) → next load turns auto-launch off + orange note. Enter = Launch. Fluid message + guides (EN/CZ) point to ⚙. Button text stays "Launch Blender" in Czech too (218 tests match it).
+- **R531**: fork `ipad-5.3.1` = merge of tag v5.3.1 into `ipad-5.3` (merge, not rebase; diff vs v5.3.1 = old diff vs v5.3.0, 193 files → every web fix kept). Old `ipad-5.3` untouched. Lean + PC rebuilt, assets.tar from 5.3.1 (bl_ui python changed). `build-5.3` = **LEAN** tree now.
+- **H82 candidate fix** (fork f67313b5521): GLSL preamble `isnan`/`isinf` = bit tests on `floatBitsToUint`. Old `!(x == x)` / `abs(x) > FLT_MAX` may be folded to false under WGSL "fast math" (WebKit/Metal) → EEVEE NaN filters dead on iPad only; Windows Chrome keeps them (why PC/sim never showed it). New `?nantest=1` page self-test (no Blender start): banner says whether this browser folds the old test. Tests `h82_isnan` (GPU check of the helpers via Python gpu module) + `h82_nantest` in regress_all.
+- WGSL seed rebuilt from scratch (all keys changed): **231 shaders, 5.2 MB** (was 416 / 13 MB with stale keys) → smaller first download.
+- H79 re-tested on 5.3.1: unchanged (web 0.13 vs desktop 0.04), parked.
+*Důkaz*:
+- `l6_splash_win.sh` all PASS (v2 + old × iPad land/port, desktop, phone: fold, popovers, Escape; language select; auto-launch default off / toggle / Stop / `?splash=1` / starts itself after 3.0 s / pagehide clears flag / crash guard; Clear data); also under the sim hook + Czech browser. `p0opts` (opens ⚙ first = spec change), `l2_lang`, `pwa_update` PASS.
+- `wgsl_seed_win.sh verify`: 0 translations PC AND lean sim iPad (231 shaders).
+- `h82_isnan` PASS PC + lean sim; `h82_nantest` PASS (Windows Chrome does not fold).
+- tour 75/75 PC + lean sim iPad. **`regress_sim` lean iPad 207 tests 0 real FAIL** (`out/regress_sim_lean_r531.log`, only XFAIL ui_translate; l6 failed on a test expectation in sim mode → fixed, re-run PASS); **`regress_all` PC 207 tests 0 FAIL** (`out/regress_pc_r531.log`); journey TABULKA all OK both.
+- `package_pages.sh` OK (out/pages 100 MB, 22 files), `pages_win` PASS online+offline PC AND SIM.
+*Co nefunguje*: H82 not proven (can't reproduce on PC). If the fix is right but NaNs still come from lighting, the dots turn **magenta** (upstream EEVEE paints NaN magenta, desktop too) — that is progress, not a regression (see BACKLOG H82 "Read the iPad result").
+*Co otestovat na iPadu* (in order; after publishing out/pages):
+1. **H82 step 0**: open `…/?nantest=1` → yellow/black banner at top. Send a photo. "folds the old NaN test" = cause confirmed.
+2. **H82**: default scene (or your Sky scene), Shading ▸ Rendered, stop moving ~2 s. Dots: gone / magenta / still dark? Same in Material Preview. Screenshot.
+3. **L6b launcher**: portrait + landscape. Tap ⚙ ⓘ ↗ (one opens at a time, tap outside closes). ⚙ → Spouštět automaticky ON → reload: Blender starts by itself after ~3 s, "Zastavit" chip stops it. Change Jazyk stránky. Say what to change. Screens: `out/launch_screen/v2_*.png` + `cs/` (Czech).
+4. Normal 5-min modeling session on 5.3.1 (anything broken vs yesterday?).
+*Co dál*: H82 by the iPad result (BACKLOG branches a/b/c), then re-decide iPad MP-lite taa (heat). L1 name waits for Lukáš. T9a waits for iPad wake numbers.
+*Pushnuto*: master 8070d5b (L6b), d86697f (H82 tests + ?nantest), 9b06b94 (LESSONS), 5384848, 9c36289 (BLENDER_REF f67313b5521 + l6 test), bff4060 (BACKLOG), this STATUS. Fork `ipad-5.3.1` aae787fd5ab (5.3.1 merge) + f67313b5521 (H82). demo/public = 5.3.1 lean + PC + assets + new seed (backup of the 5.3.0 state `out/bak_pre_r531/`, old seed `out/wgsl_416_r531_preh82.json`). `out/pages` ready — **publish = Lukáš**.
+*Úklid*: vite :5173 (started by the previous slot 12. 12. ~23:55, used all run) stopped at the end (curl 000); no regress/test/vite process in WSL ps; Windows CIM: 0 test node, 0 test Chrome; no ask.txt. No `.idle_stop` (open items wait for Lukáš: H82 iPad result, L6b review, L1 name, T9a).
+
 # RUN So 12. 12. 13:02 → 23:00 (Opus) — H80, L6, L3, L2 (+ L1 prep)
 Výsledek: ✅ H80, L2, L3 done + proven on PC (Chrome + lean sim iPad); L6 proposal ready (waits for Lukáš's pick); L1/L4/L5 rename prepared as one script. iPad not verified.
 *Co jsem udělal*:
