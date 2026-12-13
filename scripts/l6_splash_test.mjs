@@ -36,7 +36,8 @@ for (const v of VARS) for (const name of pick) {
     const r = await page.evaluate(() => [...document.querySelectorAll(".sp-pop")].filter((e) => !e.hidden).map((e) => e.id));
     pops[p] = r.length === 1 && r[0] === "sp-pop-" + p && await vis(page, "#sp-pop-" + p + " h2");
     if (p === "info") pops.build = await page.evaluate(() => document.getElementById("sp-build").textContent) !== "…" && await vis(page, "#sp-status");
-    if (p === "set") pops.exp = ipad ? await vis(page, "#exp-full") : await page.evaluate(() => document.getElementById("exp-opts").hidden);
+    /* iPad options only in iPad mode — judged from the page's real URL (regress_sim's hook adds ipad=1 to every test URL) */
+    if (p === "set") pops.exp = await page.evaluate(() => /[?&]ipad=1/.test(location.search)) ? await vis(page, "#exp-full") : await page.evaluate(() => document.getElementById("exp-opts").hidden);
     await page.screenshot({ path: `out/v2_pop_${p}_${name}.png` });
   }
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
