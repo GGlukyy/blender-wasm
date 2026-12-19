@@ -32,5 +32,5 @@ for (let i = 0; i < 25 && !obar; i++) { await wait(1000); obar = await page.eval
 const objOk = logs.some((l) => /^DROP_REQ \/uploads\/k1tri\.obj \{'FINISHED'\}/.test(l));
 for (const l of logs.filter((l) => /DROP_REQ/.test(l))) console.log("LOG " + l.slice(0, 200));
 console.log("BAR abc=" + JSON.stringify(bar) + " after_obj=" + JSON.stringify(bar2) + " bad_open=" + JSON.stringify(obar));
-console.log(bar && /USD a Alembic/.test(bar) && !bar2 && objOk && obar && /nepodařilo otevřít/.test(obar) ? "PASS dropbad" : "FAIL dropbad");
+console.log(bar && /USD and Alembic/.test(bar) /* L2b: in-Blender bars English */ && !bar2 && objOk && obar && /Could not open/.test(obar) ? "PASS dropbad" : "FAIL dropbad");
 await browser.close();

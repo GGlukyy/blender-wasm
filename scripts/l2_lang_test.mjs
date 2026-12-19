@@ -15,7 +15,7 @@ const probe = async (q, ctxOpt = {}) => {
   await ctx.close(); return r;
 };
 const cs = await probe("");
-chk(cs.lang === "cs" && /^Skutečný Blender/.test(cs.pitch) && /^Plná verze/.test(cs.full) && /^Další klávesy/.test(cs.more) && /méně paměti/.test(cs.edition) && cs.guide, "default cs-CZ browser → Czech " + JSON.stringify(cs));
+chk(cs.lang === "cs" && /^Skutečný Blender/.test(cs.pitch) && /^Plná verze/.test(cs.full) && /^More keys/.test(cs.more) /* L2b: key bar (Blender running) is English-only */ && /méně paměti/.test(cs.edition) && cs.guide, "default cs-CZ browser → Czech " + JSON.stringify(cs));
 const en = await probe("&lang=en");
 chk(en.lang === "en" && /^Real Blender/.test(en.pitch) && /^Full version/.test(en.full) && /^More keys/.test(en.more) && /low memory/.test(en.edition) && !en.guide, "?lang=en → English " + JSON.stringify(en));
 chk(en.btn === "Launch Blender" && cs.btn === "Launch Blender", "Launch button text same in both (tests match it)");

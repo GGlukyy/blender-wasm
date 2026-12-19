@@ -38,7 +38,7 @@ await page.evaluate(() => { window.__blenderFileOpenHook(); });
 await page.waitForSelector("#open-chooser", { timeout: 5000 });
 await page.screenshot({ path: `out/open_chooser.png` });
 const txt = await page.locator("#open-chooser").innerText();
-if (!/SLOŽKU/.test(txt) || !/Jen jeden soubor/.test(txt)) { console.log("FAIL dialog text: " + txt); process.exit(1); }
+if (!/FOLDER/.test(txt) || !/Just one file/.test(txt)) /* L2b: English while Blender runs */ { console.log("FAIL dialog text: " + txt); process.exit(1); }
 if (mode === "file") {
   const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.click("#oc-file")]);
   await fc.setFiles(files[0]);

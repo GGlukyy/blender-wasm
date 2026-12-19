@@ -23,7 +23,7 @@ async function others() {
 const css = "position:fixed;z-index:100001;font:16px system-ui,sans-serif;color:#fff;";
 const btn = (label, primary) => { const b = document.createElement("button"); b.textContent = label;
   b.style.cssText = "margin:6px;font:600 16px system-ui;padding:10px 16px;border-radius:8px;border:0;" + (primary ? "background:#e87d0d;color:#111" : "background:#444;color:#fff"); return b; };
-const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return t ? (m < 1 ? csen("právě teď", "just now") : csen("před " + m + " min", m + " min ago")) : "?"; };
+const ago = (t, en) => { const m = Math.round((Date.now() - t) / 60000); const cs = en ? (a, b) => b : csen; return t ? (m < 1 ? cs("právě teď", "just now") : cs("před " + m + " min", m + " min ago")) : "?"; };
 
 /* Ask the others to save + close; resolves true when their locks are gone (max 25 s). */
 async function closeOthers(list, status) {
@@ -47,7 +47,7 @@ export async function instanceGate({ blocking, tel }) {
   if (!blocking) { /* PC: bar only (plenty of RAM), start goes on; closing the other after our own start could overwrite its autosave */
     const b = document.createElement("div"); b.id = "inst-warn";
     b.style.cssText = css + "left:0;right:0;top:0;background:#8a5a00;padding:8px 14px;text-align:center";
-    b.textContent = csen("⚠️ Blender je otevřený i v jiné kartě (spuštěný ", "⚠️ Blender is also open in another tab (started ") + ago(list[0].t) + csen(") — dva Blendery = dvojnásobek paměti. ", ") — two Blenders = twice the memory. ");
+    b.textContent = "⚠️ Blender is also open in another tab (started " + ago(list[0].t, true) + ") — two Blenders = twice the memory. "; /* L2b: shows while Blender boots → English */
     const x = btn("OK"); x.style.margin = "0 0 0 8px"; x.style.padding = "4px 10px"; x.onclick = () => b.remove(); b.appendChild(x);
     document.body.appendChild(b); setTimeout(() => b.remove(), 15000);
     return;
@@ -87,7 +87,7 @@ export function instanceRunning({ version, save, tel }) {
     if (d.type === "started" && d.from !== ID && !document.getElementById("inst-bar")) {
       const b = document.createElement("div"); b.id = "inst-bar";
       b.style.cssText = css + "left:50%;top:8px;transform:translateX(-50%);background:#8a5a00;padding:8px 14px;border-radius:8px;max-width:92vw;text-align:center";
-      b.innerHTML = csen("⚠️ Blender byl spuštěn i v jiné kartě — dva = dvojnásobek paměti. ", "⚠️ Blender was started in another tab too — two = twice the memory. ");
+      b.innerHTML = "⚠️ Blender was started in another tab too — two = twice the memory. "; /* L2b: Blender runs → English */
       const x = btn("OK"); x.style.margin = "0 0 0 8px"; x.style.padding = "4px 10px"; x.onclick = () => b.remove(); b.appendChild(x);
       document.body.appendChild(b);
       tel && tel("multi_instance_peer", { from: d.from });

@@ -220,6 +220,9 @@ run crash531 scripts/crash531_win.sh # 5.3.1 crash fixes: Convert Rotation Mode 
 run jpeg_icc scripts/jpeg_icc_win.sh # JPEG ICC profile segment valid + identical to desktop 5.3.1 (area of 5.3.1 fix 443a31c82cc)
 run import_valid scripts/import_valid_win.sh # PLY + FBX export/import round trip counts = desktop 5.3.1 (area of 5.3.1 fix c7d073fd025)
 run l2_lang scripts/l2_lang_win.sh # L2: web-shell UI cs/en (navigator.language, ?lang=)
+run l2b_nocs scripts/l2b_nocs_win.sh # 19. 12. L2b: Czech browser → launcher Czech, but no Czech in the shell UI while Blender runs (key bar, bars, Files panel)
+run t9f_hwbar scripts/t9f_hwbar_win.sh # 19. 12. T9f: HW keyboard pill → compact bar (Esc/numpad/Home/Del/F-keys) each key reaches Blender; ⚙ Emulate Numpad pref
+run u4_direct scripts/u4_direct_win.sh # 19. 12. U4: import ops open the system picker at once (activation), cancel closes Blender browser, fallback bar, Append bar only
 run l6_splash scripts/l6_splash_win.sh # L6b: launch screen v2 + old, popovers, language, auto-launch + crash guard, clear data (screens out/launch_screen/v2_*)
 run l6c_help scripts/l6c_help_win.sh # L6c: Help ▸ Launcher & settings… operator → ?splash=1
 TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s nestačí (7. 11.); 22. 11.: 3600 s nestačilo (150 cest) → 6000

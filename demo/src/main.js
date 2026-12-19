@@ -80,7 +80,7 @@ if (_swWanted && "serviceWorker" in navigator && window.self === window.top) {
       const b = document.createElement("div");
       b.id = "sw-update";
       b.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2000;padding:8px 14px;border-radius:8px;background:#e87d0d;color:#111;font:600 14px system-ui;cursor:pointer";
-      b.textContent = csen("Je nová verze Blenderu — klepni pro aktualizaci (neuložená práce se ztratí)", "A new version is available — tap to update (unsaved work will be lost)");
+      b.textContent = "A new version is available — tap to update (unsaved work will be lost)";
       b.onclick = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update" });
       document.body.appendChild(b);
     } else if (e.data && e.data.type === "updated") location.reload();
@@ -169,6 +169,9 @@ if (AL_CRASHED) {
   });
   const alOn = document.getElementById("al-on");
   if (alOn) { alOn.checked = _alLs("autolaunch") === "1"; alOn.onchange = () => _alLs("autolaunch", alOn.checked); }
+  /* T9f: "emu_numpad" = "1" on / "0" turned off here / unset = leave Blender's own preference alone (EMU_NUMPAD below). */
+  const emuNp = document.getElementById("emu-numpad");
+  if (emuNp) { emuNp.checked = _alLs("emu_numpad") === "1"; emuNp.onchange = () => { try { localStorage.setItem("emu_numpad", emuNp.checked ? "1" : "0"); } catch {} }; }
   const langSel = document.getElementById("lang-sel");
   if (langSel) {
     langSel.value = LANG_PREF;
@@ -853,7 +856,7 @@ if (new URLSearchParams(location.search).get("perf") === "1") {
   note.style.cssText = "position:fixed;left:50%;bottom:48px;transform:translateX(-50%);z-index:99998;" +
     "background:rgba(20,20,20,.88);color:#fff;font:14px/1.3 system-ui,sans-serif;padding:8px 16px;" +
     "border-radius:8px;pointer-events:none;display:none";
-  note.textContent = csen("⏳ Kompiluji shadery… (jen poprvé, může to trvat několik sekund)", "⏳ Compiling shaders… (first time only, may take a few seconds)");
+  note.textContent = "⏳ Compiling shaders… (first time only, may take a few seconds)";
   const attach = () => document.body.appendChild(note);
   if (document.body) attach(); else document.addEventListener("DOMContentLoaded", attach);
   const COMPILE_TXT = note.textContent, BUSY_TXT = "⏳ Blender pracuje…";
@@ -904,7 +907,7 @@ const showGpuLost = (reason, msg) => {
   const b = document.createElement("div");
   b.id = "gpu-lost";
   b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#b3261e;color:#fff;font:16px system-ui;text-align:center";
-  b.innerHTML = csen("GPU se odpojila (", "The GPU was lost (") + reason + csen("). Obnov stránku — rozdělaná práce je v ", "). Reload the page — your unsaved work is in ") + "<code>/opfs/home/_autosave.blend</code> (📁). <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + csen("Obnovit", "Reload") + "</button>";
+  b.innerHTML = "The GPU was lost (" + reason + "). Reload the page — your unsaved work is in " + "<code>/opfs/home/_autosave.blend</code> (📁). <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + "Reload" + "</button>";
   document.body.appendChild(b);
 };
 /* File ▸ Quit / Ctrl+Q: Blender prints "Blender quit" and the runtime halts, leaving the LAST FRAME frozen
@@ -915,7 +918,7 @@ const showQuit = () => {
   const b = document.createElement("div");
   b.id = "blender-quit";
   b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#444;color:#fff;font:16px system-ui;text-align:center";
-  b.innerHTML = csen("Blender skončil (File ▸ Quit / Ctrl+Q). Uložené soubory v 📁 zůstaly; rozdělaná práce je v ", "Blender quit (File ▸ Quit / Ctrl+Q). Saved files stay in 📁; unsaved work is in ") + "<code>/opfs/home/_autosave.blend</code>. <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + csen("Spustit znovu", "Start again") + "</button>";
+  b.innerHTML = "Blender quit (File ▸ Quit / Ctrl+Q). Saved files stay in 📁; unsaved work is in " + "<code>/opfs/home/_autosave.blend</code>. <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + "Start again" + "</button>";
   document.body.appendChild(b);
 };
 /* Memory guard: the wasm heap only grows (never shrinks). Safari on iPad kills the tab somewhere around 1.5–2 GB,
@@ -940,8 +943,8 @@ const checkMem = (mb) => {
       document.body.appendChild(n);
     }
     n.style.background = level === 2 ? "rgba(179,38,30,.95)" : "rgba(160,100,0,.95)";
-    n.textContent = (level === 2 ? csen("⚠️ Paměť ", "⚠️ Memory ") + mb + csen(" MB — iPad může tab zabít! ", " MB — the iPad may kill this tab! ") : csen("Paměť ", "Memory ") + mb + csen(" MB — blíží se limit iPadu. ", " MB — close to the iPad limit. ")) +
-      csen("Ulož práci (autosave běží) a smaž těžké objekty / sniž Subdivision. ", "Save your work (autosave is on) and delete heavy objects / lower Subdivision. ");
+    n.textContent = (level === 2 ? "⚠️ Memory " + mb + " MB — the iPad may kill this tab! " : "Memory " + mb + " MB — close to the iPad limit. ") +
+      "Save your work (autosave is on) and delete heavy objects / lower Subdivision. ";
     const b = document.createElement("button"); b.textContent = "OK"; b.style.cssText = "margin-left:8px;font-size:15px";
     b.onclick = () => { n.style.display = "none"; }; n.append(b); n.style.display = "block";
   } catch (_) {}
@@ -972,13 +975,13 @@ const memHud = (d) => {
       document.body.appendChild(h);
     }
     h.style.background = ["rgba(30,110,50,.9)", "rgba(160,100,0,.95)", "rgba(179,38,30,.95)"][level];
-    h.textContent = "RAM ~" + (est / 1000).toFixed(1).replace(".", csen(",", ".")) + " / " + (MEM_LIMIT_MB / 1000).toFixed(1).replace(".", csen(",", ".")) + " GB" + (level === 1 ? csen(" · ulož, vypni Rendered", " · save, leave Rendered") : "");
+    h.textContent = "RAM ~" + (est / 1000).toFixed(1) + " / " + (MEM_LIMIT_MB / 1000).toFixed(1) + " GB" + (level === 1 ? " · save, leave Rendered" : "");
     let w = document.getElementById("mem-hud-warn");
     if (level === 2) {
       if (!w) {
         w = document.createElement("div"); w.id = "mem-hud-warn";
         w.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99995;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-        w.append(csen("⚠️ Hrozí pád — ulož práci (autosave právě proběhl) a zjednoduš scénu. ", "⚠️ Crash likely — save your work (autosave just ran) and simplify the scene. "));
+        w.append("⚠️ Crash likely — save your work (autosave just ran) and simplify the scene. ");
         const b = document.createElement("button"); b.textContent = "OK"; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => { w.style.display = "none"; };
         w.append(b); document.body.appendChild(w);
       }
@@ -995,11 +998,11 @@ if (_mq.get("memhud") === "1" && performance.measureUserAgentSpecificMemory) {
 /* "Where did my file go?": when Blender reports a written file, say where and offer the file manager. */
 /* R1a: Python opened the previous session's autosave; tell the user and let them throw it away (reload without restore). */
 const showRestored = (epoch) => {
-  const d = new Date(Number(epoch) * 1000), hm = d.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+  const d = new Date(Number(epoch) * 1000), hm = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const n = document.createElement("div"); n.id = "restored-note";
   n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(20,50,80,.94);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-  n.append(csen("↩️ Obnoveno z ", "↩️ Restored from ") + hm + csen(" (rozdělaná práce) ", " (unsaved work) "));
-  const b = document.createElement("button"); b.textContent = "Zahodit"; b.style.cssText = "margin-left:8px;font-size:15px";
+  n.append("↩️ Restored from " + hm + " (unsaved work) ");
+  const b = document.createElement("button"); b.textContent = "Discard"; b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = () => { const u = new URL(location.href); u.searchParams.set("restore", "no"); location.href = u.toString(); };
   const k = document.createElement("button"); k.textContent = "OK"; k.style.cssText = "margin-left:6px;font-size:15px"; k.onclick = () => n.remove();
   n.append(b, k); document.body.appendChild(n);
@@ -1009,8 +1012,8 @@ const showRestored = (epoch) => {
 const showRestoreCrashed = () => {
   const n = document.createElement("div"); n.id = "restore-crashed-note";
   n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(110,50,10,.95);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-  n.append(csen("⚠️ Minule to spadlo — otevřít autosave? ", "⚠️ It crashed last time — open the autosave? "));
-  const b = document.createElement("button"); b.textContent = csen("Otevřít", "Open"); b.style.cssText = "margin-left:8px;font-size:15px";
+  n.append("⚠️ It crashed last time — open the autosave? ");
+  const b = document.createElement("button"); b.textContent = "Open"; b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = () => { const u = new URL(location.href); u.searchParams.set("restore", "auto"); location.href = u.toString(); };
   const k = document.createElement("button"); k.textContent = "Ne"; k.style.cssText = "margin-left:6px;font-size:15px"; k.onclick = () => { localStorage.removeItem("restoring"); n.remove(); };
   n.append(b, k); document.body.appendChild(n);
@@ -1025,9 +1028,9 @@ const showSaved = (path) => {
     document.body.appendChild(n);
   }
   n.innerHTML = "";
-  n.append(csen("💾 Uloženo: ", "💾 Saved: ") + path + " ");
+  n.append("💾 Saved: " + path + " ");
   const b = document.createElement("button");
-  b.textContent = csen("📁 Stáhnout / složka", "📁 Download / folder");
+  b.textContent = "📁 Download / folder";
   b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = () => { n.style.display = "none"; if (window.__openFileManager) window.__openFileManager(); };
   n.append(b);
@@ -1035,7 +1038,7 @@ const showSaved = (path) => {
   clearTimeout(n._t); n._t = setTimeout(() => { n.style.display = "none"; }, 9000);
 };
 /* U1a: „z počítače“ na iPadu nesedí. */
-const FROM_DEV = navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent) ? csen("ze zařízení", "from device") : csen("z počítače", "from computer");
+const FROM_DEV = navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent) ? "from device" : "from computer";
 const showMpBlocked = () => {
   let n = document.getElementById("mp-note");
   if (!n) {
@@ -1043,7 +1046,7 @@ const showMpBlocked = () => {
     n.id = "mp-note";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(90,50,10,.95);" +
       "color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-    n.textContent = csen("Material Preview je vypnutý (?mp=0) — dostal jsi „MP Lite“ (Solid s texturami, světlem a stíny). Plný MP zapneš odebráním ?mp=0 z adresy.", "Material Preview is off (?mp=0) — you get “MP Lite” (Solid with textures, light and shadows). Remove ?mp=0 from the address for full MP.");
+    n.textContent = "Material Preview is off (?mp=0) — you get “MP Lite” (Solid with textures, light and shadows). Remove ?mp=0 from the address for full MP.";
     document.body.appendChild(n);
   }
   n.style.display = "block";
@@ -1063,7 +1066,7 @@ const showImportBar = () => {
     const inp = document.createElement("input");
     inp.type = "file"; inp.multiple = true; inp.id = "import-input"; inp.style.display = "none";
     const b = document.createElement("button");
-    b.id = "import-btn"; b.textContent = "📂 Vybrat soubory " + FROM_DEV + "…"; b.style.cssText = "margin-left:8px;font-size:15px";
+    b.id = "import-btn"; b.textContent = "📂 Pick files " + FROM_DEV + "…"; b.style.cssText = "margin-left:8px;font-size:15px";
     b.onclick = () => inp.click();
     const upload = async (files, btn, label) => {
       try {
@@ -1073,11 +1076,11 @@ const showImportBar = () => {
         let first = null;
         const MODEL = /\.(blend|obj|fbx|glb|gltf|stl|ply|usd[acz]?|abc|dae|svg|x3d|wrl)$/i;
         for (const f of files) {
-          btn.textContent = csen("Nahrávám „", "Uploading “") + f.name + csen("“…", "”…");
+          btn.textContent = "Uploading “" + f.name + "”…";
           const rel = f.webkitRelativePath || f.name;
           const path = "/uploads/" + rel;
           mk(path.slice(0, path.lastIndexOf("/")));
-          FS.writeFile(path, new Uint8Array(await f.arrayBuffer()));
+          window.__upl(FS, path, new Uint8Array(await f.arrayBuffer()));
           if (!first || (!MODEL.test(first) && MODEL.test(path))) first = path;
         }
         if (first) {
@@ -1087,24 +1090,46 @@ const showImportBar = () => {
           FS.writeFile("/tmp/web_pick.txt", new TextEncoder().encode(first.slice(0, i + 1) + "\n" + first.slice(i + 1) + (direct ? "\n" + direct : "")));
           n.style.display = "none";
         }
-      } catch (err) { btn.textContent = "Chyba: " + (err && err.message || err); return; }
+      } catch (err) { btn.textContent = "Error: " + (err && err.message || err); return; }
       btn.textContent = label;
     };
-    inp.onchange = async () => { await upload(inp.files, b, "📂 Vybrat soubory " + FROM_DEV + "…"); inp.value = ""; };
+    inp.onchange = async () => { await upload(inp.files, b, "📂 Pick files " + FROM_DEV + "…"); inp.value = ""; };
     const dinp = document.createElement("input");
     dinp.type = "file"; dinp.id = "import-dir-input"; dinp.style.display = "none"; dinp.setAttribute("webkitdirectory", "");
     const db = document.createElement("button");
-    db.id = "import-dir-btn"; db.textContent = csen("📁 Celá složka (model + textury)…", "📁 Whole folder (model + textures)…"); db.style.cssText = "margin-left:8px;font-size:15px";
+    db.id = "import-dir-btn"; db.textContent = "📁 Whole folder (model + textures)…"; db.style.cssText = "margin-left:8px;font-size:15px";
     db.onclick = () => dinp.click();
-    dinp.onchange = async () => { await upload(dinp.files, db, csen("📁 Celá složka (model + textury)…", "📁 Whole folder (model + textures)…")); dinp.value = ""; };
-    n.append("Soubor " + FROM_DEV + ": ", b, inp, db, dinp);
+    dinp.onchange = async () => { await upload(dinp.files, db, "📁 Whole folder (model + textures)…"); dinp.value = ""; };
+    n.append("File " + FROM_DEV + ": ", b, inp, db, dinp);
     document.body.appendChild(n);
   }
   n.style.display = "block";
 };
+/* U4 (Lukáš 13. 12.): "open a file from the device" operators (Import, Image ▸ Open, …) open the system picker AT ONCE, like
+ * File ▸ Open — no extra tap on the bar. Needs the menu click's transient user activation (Chrome 5 s; Safari may have dropped
+ * it by the time Blender reports the browser → the bar stays as the fallback). Cancel = cancel Blender's browser too.
+ * Not under automation unless ?u4=1 (old tests drive the bar); ?u4=0 = off. Append/Link (browse inside a .blend) keep the bar. */
+const U4 = _mq.get("u4") === "1" || (_mq.get("u4") !== "0" && !navigator.webdriver);
+const importAutoPick = (op, direct, glob) => {
+  const inp = document.getElementById("import-input");
+  if (!inp) return;
+  const ext = glob.split(";").map((g) => g.replace(/^\*/, "")).filter((g) => /^\.[a-z0-9]+$/i.test(g));
+  inp.accept = direct && !IPAD_DEVICE ? ext.join(",") : "";   /* iOS greys out files whose extension it has no type for */
+  if (!U4 || !direct) return;
+  const act = navigator.userActivation;
+  console.log("U4 auto pick " + op + " accept=" + inp.accept + " active=" + (act ? act.isActive : "n/a"));
+  if (act && !act.isActive) return;   /* activation gone → the bar's button (a fresh tap) does it */
+  if (!inp._u4) {
+    inp._u4 = true;
+    inp.addEventListener("cancel", () => {
+      try { window.Module.FS.writeFile("/tmp/web_pick.txt", new TextEncoder().encode("CANCEL\n")); console.log("U4 picker cancelled"); } catch (_) {}
+    });
+  }
+  try { inp.click(); } catch (_) {}
+};
 /* L6c: Help ▸ Launcher & settings… / key bar ⋯ ▸ Launcher → reload to the launch screen (?splash=1 beats auto-launch). */
 window.__openLauncher = () => {
-  if (!confirm(csen("Zpět do launcheru? Stránka se obnoví — neuložená práce se ztratí (autosave ji nabídne po startu).", "Back to the launcher? The page reloads — unsaved work is lost (autosave offers it after start)."))) return;
+  if (!confirm("Back to the launcher? The page reloads — unsaved work is lost (autosave offers it after start).")) return;
   const u = new URL(location.href); u.searchParams.set("splash", "1"); u.searchParams.delete("autostart"); location.href = u.href;
 };
 const scan = (t) => {
@@ -1126,7 +1151,7 @@ const scan = (t) => {
   if (/^WEB_FONT (BAD|ERR)\b/.test(t.trim()) && !document.getElementById("font-bad")) {
     const n = document.createElement("div"); n.id = "font-bad";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-    n.append(csen("⚠️ UI fonty se nenačetly (chybí text). Obnov stránku — práce je v autosave. ", "⚠️ UI fonts did not load (text missing). Reload the page — your work is in the autosave. "));
+    n.append("⚠️ UI fonts did not load (text missing). Reload the page — your work is in the autosave. ");
     const b = document.createElement("button"); b.textContent = "Obnovit"; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => location.reload();
     n.append(b); document.body.appendChild(n);
   }
@@ -1134,7 +1159,7 @@ const scan = (t) => {
     document.getElementById("movie-bad")?.remove();
     const n = document.createElement("div"); n.id = "movie-bad";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
-    n.textContent = csen("⚠️ Video se nepodařilo zapsat (soubor nevznikl). Liché rozlišení u H.264 (i v desktopu) nebo kodek, který web nemá (WebM, AV1…)? Zkus sudé rozlišení a MP4/Matroska s H.264.", "⚠️ The video could not be written (no file). Odd resolution with H.264 (desktop too) or a codec the web build lacks (WebM, AV1…)? Try an even resolution and MP4/Matroska with H.264.");
+    n.textContent = "⚠️ The video could not be written (no file). Odd resolution with H.264 (desktop too) or a codec the web build lacks (WebM, AV1…)? Try an even resolution and MP4/Matroska with H.264.";
     document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
   }
   /* 4. 12.: import přetaženého souboru selhal (např. .usd/.abc — web build je bez USD/Alembic) — dřív jen řádek v konzoli. */
@@ -1143,7 +1168,7 @@ const scan = (t) => {
       const n = document.createElement("div"); n.id = "drop-bad";
       n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
       const name = m[1].split("/").pop(), ext = (name.split(".").pop() || "").toLowerCase();
-      n.textContent = csen("⚠️ Soubor ", "⚠️ Could not import ") + name + csen(" se nepodařilo importovat.", ".") + (/^(usd|usda|usdc|usdz|abc)$/.test(ext) ? csen(" USD a Alembic web zatím neumí — exportuj z jiného programu jako FBX, glTF nebo OBJ.", " The web build cannot read USD and Alembic yet — export as FBX, glTF or OBJ from the other app.") : "");
+      n.textContent = "⚠️ Could not import " + name + "." + (/^(usd|usda|usdc|usdz|abc)$/.test(ext) ? " The web build cannot read USD and Alembic yet — export as FBX, glTF or OBJ from the other app." : "");
       console.log("WEB_DROP_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
@@ -1152,7 +1177,7 @@ const scan = (t) => {
     if (m && !document.getElementById("open-bad")) {
       const n = document.createElement("div"); n.id = "open-bad";
       n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
-      n.textContent = "⚠️ " + (m[1] === "OPEN_REQ" ? csen("Soubor se nepodařilo otevřít", "Could not open the file") : csen("Import se nepodařil", "Import failed")) + ": " + m[2].replace(/^Error:\s*/, "").slice(0, 200);
+      n.textContent = "⚠️ " + (m[1] === "OPEN_REQ" ? "Could not open the file" : "Import failed") + ": " + m[2].replace(/^Error:\s*/, "").slice(0, 200);
       console.log("WEB_OPEN_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
@@ -1163,7 +1188,7 @@ const scan = (t) => {
       const n = document.createElement("div"); n.id = "write-bad";
       n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
       const ext = (m[1].split(".").pop() || "").toUpperCase();
-      n.textContent = csen("⚠️ Obrázek se nepodařilo uložit (", "⚠️ Could not save the image (") + m[1] + ")." + (ext === "AVIF" ? csen(" AVIF web neumí zapsat.", " The web build cannot write AVIF.") : "") + csen(" Zkus PNG, JPEG, WebP nebo OpenEXR.", " Try PNG, JPEG, WebP or OpenEXR.");
+      n.textContent = "⚠️ Could not save the image (" + m[1] + ")." + (ext === "AVIF" ? " The web build cannot write AVIF." : "") + " Try PNG, JPEG, WebP or OpenEXR.";
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
   if (/^RESTORE_AUTO\b/.test(t.trim())) { localStorage.setItem("restoring", "1"); setTimeout(() => localStorage.removeItem("restoring"), 60000); }
@@ -1171,7 +1196,7 @@ const scan = (t) => {
   if (t.includes("WEB_MP_BLOCKED")) showMpBlocked();
   if (t.startsWith("WEB_EXPORT /")) noteExport(t.slice(11).trim());
   if (t.includes("WEB_FILE_IMPORT_END")) hideImportBar();
-  else if (t.includes("WEB_FILE_IMPORT")) showImportBar();
+  else if (t.includes("WEB_FILE_IMPORT")) { showImportBar(); const m = /WEB_FILE_IMPORT (\S+) ([01]) ?(\S*)/.exec(t); if (m) importAutoPick(m[1], m[2] === "1", m[3]); }
   if (t.startsWith("WEB_OPEN_URL ")) {
     const u = t.slice(13).trim();
     if (/^https?:\/\//.test(u)) { window.__LAST_OPEN_URL__ = u; window.open(u, "_blank", "noopener"); }
@@ -1526,7 +1551,7 @@ if (IS_FRAMED) {
   const b = document.createElement("a");
   b.id = "open-new-window";
   b.href = location.href; b.target = "_blank"; b.rel = "noopener";
-  b.textContent = csen("↗ Otevřít v novém okně", "↗ Open in a new window");
+  b.textContent = "↗ Open in a new window";
   b.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:900;padding:6px 10px;border-radius:6px;" +
     "background:#222c;color:#ddd;font:13px system-ui,sans-serif;text-decoration:none;";
   document.addEventListener("DOMContentLoaded", () => document.body.appendChild(b));
@@ -1604,7 +1629,7 @@ function dropModalPick() {
         try { FS.mkdir("/uploads"); } catch (e) { /* exists */ }
         for (const f of list) {
           statusEl.textContent = "Loading “" + f.name + "”…";
-          FS.writeFile("/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
+          window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
         }
         const fl = [...list];
         if (fl.length === 1 && /\.blend$/i.test(fl[0].name)) finish("file:/uploads/" + fl[0].name);
@@ -1748,7 +1773,12 @@ window.__blenderSaveDownload = (path) => {
  * WASMFS bypasses the JS FS, so Python (_export_watch) polls /uploads, /tmp, /opfs/home and prints WEB_EXPORT <path> for every new/changed
  * file; after a short quiet period we offer "⬇ Stáhnout" for each. */
 const exportPending = new Map();
+/* G8: files the PAGE wrote (uploads for import/open/drop, Files panel) are not exports → no "Export done" bar for them
+ * (the watcher sees every new file in /uploads). Path → size; Blender rewriting the file (other size) still counts. */
+const pageWrote = new Map();
+window.__upl = (FS, path, bytes) => { FS.writeFile(path, bytes); pageWrote.set(path, bytes.length); };
 const noteExport = (path) => {
+  try { if (pageWrote.get(path) === window.Module.FS.stat(path).size) return; } catch (_) {}
   exportPending.set(path, Date.now());
   clearTimeout(exportPending._t); exportPending._t = setTimeout(showExportBar, 800);
 };
@@ -1774,15 +1804,15 @@ const showExportBar = () => {
   const FS = window.Module.FS;
   const files = [...exportPending.keys()].filter((p) => { try { return FS.stat(p).size > 0; } catch (e) { return false; } });
   if (!files.length) { n.style.display = "none"; return; }
-  n.append(csen("💾 Export hotový: ", "💾 Export done: "));
+  n.append("💾 Export done: ");
   for (const p of files.slice(0, 6)) {
     const b = document.createElement("button");
-    b.className = "export-dl"; b.dataset.path = p; b.textContent = csen("⬇ Stáhnout ", "⬇ Download ") + p.split("/").pop();
+    b.className = "export-dl"; b.dataset.path = p; b.textContent = "⬇ Download " + p.split("/").pop();
     b.style.cssText = "margin:0 4px;font-size:15px";
     b.onclick = () => { try { downloadFSFile(p); } catch (e) { b.textContent = "Chyba: " + (e && e.message || e); } };
     n.append(b);
   }
-  if (files.length > 6) n.append("+" + (files.length - 6) + csen(" dalších ", " more "));
+  if (files.length > 6) n.append("+" + (files.length - 6) + " more ");
   const x = document.createElement("button");
   x.textContent = "✕"; x.style.cssText = "margin-left:8px;font-size:15px";
   x.onclick = () => { exportPending.clear(); n.style.display = "none"; };
@@ -1798,13 +1828,13 @@ function openChooser() {
     ov.style.cssText = "position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;" +
       "background:rgba(0,0,0,.6);font:14px system-ui,sans-serif;color:#ddd;";
     ov.innerHTML = "<div style='width:460px;max-width:88vw;padding:24px;border-radius:10px;background:#1c1c1c;text-align:center'>" +
-      "<div style='font-size:17px;font-weight:600;margin-bottom:10px'>" + csen("Otevřít .blend", "Open .blend") + "</div>" +
-      "<div style='color:#aaa;line-height:1.5'>" + csen("Vyber <b>SLOŽKU</b>, ve které je tvůj .blend (Blender pak uvidí celou složku i s texturami).", "Pick the <b>FOLDER</b> that contains your .blend (Blender then sees the whole folder, textures included).") + "</div>" +
-      "<button id='oc-folder' style='margin-top:16px;padding:12px 22px;border:0;border-radius:8px;background:#e87d0d;color:#111;font:600 16px system-ui;cursor:pointer'>" + csen("Vybrat složku…", "Choose folder…") + "</button>" +
-      "<div style='margin-top:14px;color:#aaa'>" + csen("nebo", "or") + "</div>" +
-      "<button id='oc-file' style='margin-top:10px;padding:10px 20px;border:0;border-radius:8px;background:#333;color:#ddd;font:15px system-ui;cursor:pointer'>" + csen("Jen jeden soubor…", "Just one file…") + "</button>" +
-      "<div style='margin-top:6px;color:#888;font-size:12px'>" + csen("(textury vedle souboru se nenačtou)", "(textures next to the file will not load)") + "</div>" +
-      "<div><button id='oc-cancel' style='margin-top:16px;padding:6px 16px;border:0;border-radius:5px;background:#2a2a2a;color:#ddd;cursor:pointer'>" + csen("Zrušit", "Cancel") + "</button></div></div>";
+      "<div style='font-size:17px;font-weight:600;margin-bottom:10px'>" + "Open .blend" + "</div>" +
+      "<div style='color:#aaa;line-height:1.5'>" + "Pick the <b>FOLDER</b> that contains your .blend (Blender then sees the whole folder, textures included)." + "</div>" +
+      "<button id='oc-folder' style='margin-top:16px;padding:12px 22px;border:0;border-radius:8px;background:#e87d0d;color:#111;font:600 16px system-ui;cursor:pointer'>" + "Choose folder…" + "</button>" +
+      "<div style='margin-top:14px;color:#aaa'>" + "or" + "</div>" +
+      "<button id='oc-file' style='margin-top:10px;padding:10px 20px;border:0;border-radius:8px;background:#333;color:#ddd;font:15px system-ui;cursor:pointer'>" + "Just one file…" + "</button>" +
+      "<div style='margin-top:6px;color:#888;font-size:12px'>" + "(textures next to the file will not load)" + "</div>" +
+      "<div><button id='oc-cancel' style='margin-top:16px;padding:6px 16px;border:0;border-radius:5px;background:#2a2a2a;color:#ddd;cursor:pointer'>" + "Cancel" + "</button></div></div>";
     document.body.appendChild(ov);
     const done = (v) => { ov.remove(); resolve(v); };
     ov.querySelector("#oc-folder").onclick = () => done("folder");
@@ -1826,7 +1856,7 @@ function pickSingleBlend() {
       if (!f) return resolve(null);
       const FS = window.Module.FS;
       try { FS.mkdir("/uploads"); } catch (e) { /* exists */ }
-      FS.writeFile("/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
+      window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
       resolve("file:/uploads/" + f.name);
     };
     inp.click();
@@ -1841,7 +1871,7 @@ async function pickSingleBlendFS() {
     const f = await h.getFile();
     const FS = window.Module.FS;
     try { FS.mkdir("/uploads"); } catch (e) { /* exists */ }
-    FS.writeFile("/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
+    window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
     return "file:/uploads/" + f.name;
   } catch (e) {
     if (e && e.name === "AbortError") return null;
@@ -1855,8 +1885,8 @@ function offerOpenFolder() {
   if (n) n.remove();
   n = document.createElement("div"); n.id = "open-folder-offer";
   n.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99997;background:rgba(20,50,90,.95);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-  n.append(csen("Chybí textury? ", "Textures missing? "));
-  const b = document.createElement("button"); b.id = "open-folder-btn"; b.textContent = csen("📁 Otevřít celou složku…", "📁 Open the whole folder…"); b.style.cssText = "margin-left:8px;font-size:15px";
+  n.append("Textures missing? ");
+  const b = document.createElement("button"); b.id = "open-folder-btn"; b.textContent = "📁 Open the whole folder…"; b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = async () => {
     n.remove();
     try {
@@ -1872,7 +1902,7 @@ function offerOpenFolder() {
 function openBlendDirect(path) {
   const FS = window.Module.FS;
   let dirty = "0"; try { dirty = new TextDecoder().decode(FS.readFile("/tmp/dirty.txt")); } catch (e) { /* none yet */ }
-  if (dirty === "1" && !window.confirm(csen("Aktuální scéna má neuložené změny. Otevřít soubor a změny zahodit?", "The current scene has unsaved changes. Open the file and discard them?"))) return;
+  if (dirty === "1" && !window.confirm("The current scene has unsaved changes. Open the file and discard them?")) return;
   FS.writeFile("/tmp/open_req.txt", path);
   log("open .blend directly: " + path);
 }
@@ -1884,7 +1914,7 @@ try {
   window.addEventListener("popstate", () => {
     let dirty = "0";
     try { dirty = new TextDecoder().decode(window.Module.FS.readFile("/tmp/dirty.txt")); } catch (_) { /* not started */ }
-    if (dirty !== "1" || window.confirm(csen("Odejít z Blenderu? Neuložené změny se ztratí.", "Leave Blender? Unsaved changes will be lost."))) history.back();
+    if (dirty !== "1" || window.confirm("Leave Blender? Unsaved changes will be lost.")) history.back();
     else history.pushState({ blender: 1 }, "");
   });
 } catch (_) { /* sandboxed iframe without history */ }
@@ -1901,7 +1931,7 @@ window.addEventListener("drop", async (e) => {
   if (!files.length || !window.Module || !window.Module.FS) return;
   const FS = window.Module.FS;
   try { FS.mkdir("/uploads"); } catch (_) { /* exists */ }
-  for (const f of files) FS.writeFile("/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
+  for (const f of files) window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
   log("dropped " + files.map((f) => f.name).join(", "));
   if (files.length === 1 && /\.blend$/i.test(files[0].name)) openBlendDirect("/uploads/" + files[0].name);
   else FS.writeFile("/tmp/drop_req.txt", files.map((f) => "/uploads/" + f.name).join("\n"));
@@ -1999,7 +2029,7 @@ async function start() {
   { const un = sessionStorage.getItem("upd_note"); if (un) { sessionStorage.removeItem("upd_note");
     const n = document.createElement("div"); n.id = "upd-note";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99996;background:rgba(20,60,20,.94);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-    n.textContent = csen("✅ Aktualizováno", "✅ Updated") + ((document.getElementById("build-version") || {}).textContent ? csen(" na ", " to ") + document.getElementById("build-version").textContent : "") + (un === "saved" ? csen(" · práce se obnoví", " · your work will be restored") : "");
+    n.textContent = "✅ Updated" + ((document.getElementById("build-version") || {}).textContent ? " to " + document.getElementById("build-version").textContent : "") + (un === "saved" ? " · your work will be restored" : "");
     document.body.appendChild(n); setTimeout(() => n.remove(), 4000); } }
   /* WebGPU availability + software-renderer state were already probed and
    * surfaced (probeGpu / the Launch gate); a fatal GPU state keeps the button
@@ -2032,6 +2062,7 @@ const _undoIpad = (navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigat
 const UNDO_MB = (new URLSearchParams(location.search).get("undomem") || (_undoIpad ? "256" : "300")).replace(/[^0-9]/g, "") || "300"; // ?undomem=N limit paměti undo v MB (0 = bez limitu)
 const UNDO_STEPS = (new URLSearchParams(location.search).get("undosteps") || (_undoIpad ? "16" : "")).replace(/[^0-9]/g, "");
 const RESET_PREFS = new URLSearchParams(location.search).get("resetprefs") === "1" ? "1" : "0"; // ?resetprefs=1 smaže uložené Preferences
+const EMU_NUMPAD = (new URLSearchParams(location.search).get("emunumpad") || _alLs("emu_numpad") || "").replace(/[^01]/g, ""); // T9f: ⚙ Keyboard without numpad
 const UI_SCALE = (new URLSearchParams(location.search).get("uiscale") || "").replace(/[^0-9.]/g, ""); // ?uiscale=1.3 → větší UI pro prsty (uloží se do Preferences)
 /* H7: Material Preview/Rendered crashes the iPad GPU process (790 MB textures, H6). iPad = touch + Macintosh/iPad UA
  * (iPadOS Safari sends a Mac UA). ?mp=1 opts out, ?ipad=1 forces the guard on (PC test). */
@@ -2071,6 +2102,9 @@ except Exception as e: print('USERPREF load ERR', e)
 try:
     if '${UI_SCALE}': bpy.context.preferences.view.ui_scale = max(0.5, min(3.0, float('${UI_SCALE}'))); print('UISCALE set ${UI_SCALE}', flush=True)
 except Exception as e: print('UISCALE ERR', e)
+try:
+    if '${EMU_NUMPAD}': bpy.context.preferences.inputs.use_emulate_numpad = '${EMU_NUMPAD}' == '1'; print('EMUNUMPAD ${EMU_NUMPAD}', flush=True)
+except Exception as e: print('EMUNUMPAD ERR', e)
 # Undo paměť: každý undo krok s velkou změnou meshe drží plnou kopii (fuzz: halda 1→3,7 GB za 40 těžkých kroků).
 # iPad to nepřežije → výchozí limit ${UNDO_MB} MB (Preferences ▸ System ▸ Undo Memory Limit; ?undomem=0 = bez limitu).
 try:
@@ -2210,7 +2244,19 @@ def _import_assist():
                     if sp.type != 'FILE_BROWSER' or sp.active_operator is None or not _is_import_op(sp.active_operator.bl_idname): continue
                     key = sp.as_pointer(); cur.add(key)
                     if key not in _imp['seen']:
-                        _imp['seen'].add(key); print('WEB_FILE_IMPORT ' + sp.active_operator.bl_idname.lower().replace('_ot_', '.'), flush=True)
+                        _imp['seen'].add(key)
+                        # U4: + direct flag + filter (*.obj;*.mtl) → the page opens the system picker at once for direct ops
+                        _fg = getattr(sp.params, 'filter_glob', '') or ''
+                        print('WEB_FILE_IMPORT ' + sp.active_operator.bl_idname.lower().replace('_ot_', '.') + ' ' + ('1' if _direct_ok(sp.active_operator.bl_idname) else '0') + ' ' + _fg.replace(' ', ''), flush=True)
+                    if pick and pick[0] == 'CANCEL':
+                        # U4: the user cancelled the system picker → cancel Blender's browser too (like a desktop OS dialog)
+                        # (an immediate file.cancel from a timer often leaves the browser up → also the U3 cleanup, next tick)
+                        try:
+                            with bpy.context.temp_override(window=win, area=a, region=[r for r in a.regions if r.type == 'WINDOW'][0]):
+                                bpy.ops.file.cancel()
+                        except Exception as e: print('U4_CANCEL failed', e, flush=True)
+                        _u3['close'] = (a.as_pointer(), 4); print('U4_CANCELLED', flush=True)
+                        continue
                     if pick and len(pick) > 1:
                         sp.params.directory = pick[0].encode(); sp.params.filename = pick[1]
                         print('WEB_FILE_IMPORT_PICKED ' + pick[0] + ' ' + str(len(pick) - 1), flush=True)
@@ -2350,17 +2396,17 @@ def _offer_restore():
             bpy.ops.wm.open_mainfile(filepath=_PREV)
             print('WEB_RESTORED', mt, flush=True); return None
         def _draw(self, ctx):
-            op = self.layout.operator('wm.open_mainfile', text='${csen("Obnovit poslední práci", "Restore last work")}', icon='FILE_REFRESH')
+            op = self.layout.operator('wm.open_mainfile', text='Restore last work', icon='FILE_REFRESH')
             op.filepath = _PREV
-            self.layout.label(text='${csen("Soubor: _autosave_prev.blend (též v 📁)", "File: _autosave_prev.blend (also in 📁)")}')
+            self.layout.label(text='File: _autosave_prev.blend (also in 📁)')
         print('RESTORE_OFFER', os.path.getsize(_PREV), flush=True)
-        wm.popup_menu(_draw, title='${csen("Našel jsem rozdělanou práci", "Found unsaved work")}', icon='INFO')
+        wm.popup_menu(_draw, title='Found unsaved work', icon='INFO')
     except Exception as e: print('RESTORE_OFFER ERR', e)
     return None
 def _file_menu_restore(self, ctx):
     if os.path.exists(_PREV) and os.path.getsize(_PREV) > 1000:
         self.layout.separator()
-        self.layout.operator('wm.open_mainfile', text='${csen("Obnovit poslední práci (autosave)", "Restore last work (autosave)")}', icon='FILE_REFRESH').filepath = _PREV
+        self.layout.operator('wm.open_mainfile', text='Restore last work (autosave)', icon='FILE_REFRESH').filepath = _PREV
 try: bpy.types.TOPBAR_MT_file.append(_file_menu_restore)
 except Exception as e: print('RESTORE menu ERR', e)
 bpy.app.timers.register(_offer_restore, first_interval=5.0, persistent=True)
@@ -2473,7 +2519,7 @@ def _drop_one(fp):
         elif ext in ('.png', '.jpg', '.jpeg', '.exr', '.hdr', '.tif', '.tiff', '.bmp', '.tga', '.webp'):
             r = bpy.data.images.load(fp, check_existing=True).name
         else:
-            r = 'jen nahráno do /uploads'
+            r = 'only uploaded to /uploads'
         print('DROP_REQ', fp, r)
     except Exception as e: print('DROP_REQ failed', fp, e)
 _packed_try = set()
@@ -2550,11 +2596,11 @@ def _cjk_tick():
 bpy.app.timers.register(_cjk_tick, first_interval=2.0, persistent=True)
 # P0: iPad (lean) build je bez Mantaflow → srozumitelná hláška místo „Built without Fluid modifier“ / tichého nic.
 if not bpy.app.build_options.fluid:
-    _FLUID_MSG = '${csen("Simulace kapalin je jen v plné verzi (experimentální)", "Fluid simulation is only in the full version (experimental)")}'
+    _FLUID_MSG = 'Fluid simulation is only in the full version (experimental)'
     def _fluid_draw(self, ctx):
         col = self.layout.column(align=True)
         col.label(text=_FLUID_MSG, icon='INFO')
-        col.label(text='${csen("Zapni ji na úvodní obrazovce: ⚙ Nastavení ▸ „Plná verze (experimentální)“", "Turn it on on the launch screen: ⚙ Settings ▸ “Full version (experimental)”")}')
+        col.label(text='Turn it on on the launch screen: ⚙ Settings ▸ “Full version (experimental)”')
     try: bpy.types.PHYSICS_PT_fluid.draw = _fluid_draw
     except Exception as e: print('FLUID msg ERR', e)
     try:

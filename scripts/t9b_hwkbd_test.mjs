@@ -41,7 +41,9 @@ await page.mouse.move(600, 400); await page.keyboard.press("Escape"); await wait
 await check("hw_key", { bar: false, pill: true });
 /* pill → open again, further hardware keys keep it open */
 await page.locator("#touchbar-pill").tap(); await wait(600);
-await check("pill_tap", { bar: true, pill: false });
+await check("pill_tap_compact", { bar: false, pill: false });   /* T9f: hardware keyboard known → compact bar (t9f_hwbar checks it) */
+await page.locator("#touchbar-hw button", { hasText: "⌨…" }).tap(); await wait(600);
+await check("compact_to_full", { bar: true, pill: false });
 await page.keyboard.press("Escape"); await wait(600);
 await check("hw_key_after_open", { bar: true, pill: false });
 /* ▾ collapses to the pill (T9b-2; was ✕) */
@@ -53,6 +55,7 @@ await check("reload", { bar: false, pill: true });
 /* L6c: ⋯ ▸ Launcher reloads to ?splash=1 and shows the launcher even with auto-launch on */
 await page.evaluate(() => localStorage.setItem("autolaunch", "1"));
 await page.locator("#touchbar-pill").tap().catch(() => {}); await wait(400);
+await page.locator("#touchbar-hw button", { hasText: "⌨…" }).tap().catch(() => {}); await wait(400);
 await page.locator("#touchbar button", { hasText: /^⋯$/ }).tap(); await wait(300);
 page.once("dialog", (d) => d.accept());
 await Promise.all([page.waitForNavigation({ timeout: 20000 }).catch(() => {}), page.locator("#touchbar-more button", { hasText: /^Launcher$/ }).tap()]);

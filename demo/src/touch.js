@@ -17,7 +17,6 @@
  */
 
 import { telEvent } from "./telemetry.js";
-import { csen } from "./i18n.js";
 
 const TAP_MAX_MS = 350;
 const TAP_MAX_PX = 8;
@@ -619,25 +618,25 @@ export function installTouch(canvas) {
       const files = [];
       for (const root of ["/uploads", "/opfs/home", "/home", "/tmp", "/exports"]) fsWalk(M.FS, root, 4, files);
       files.sort((a, b) => b.mtime - a.mtime);   /* newest first */
-      box.innerHTML = "<div style='font-size:18px;font-weight:600;margin-bottom:10px'>" + csen("Soubory", "Files") + "</div>" +
-        "<div style='color:#aaa;margin-bottom:12px;line-height:1.4'>" + csen("Nahraj soubory pro File ▸ Import (jsou v /uploads) a stáhni to, co Blender uložil/exportoval.", "Upload files for File ▸ Import (they go to /uploads) and download what Blender saved/exported.") + "</div>";
+      box.innerHTML = "<div style='font-size:18px;font-weight:600;margin-bottom:10px'>" + "Files" + "</div>" +
+        "<div style='color:#aaa;margin-bottom:12px;line-height:1.4'>" + "Upload files for File ▸ Import (they go to /uploads) and download what Blender saved/exported." + "</div>";
       const up = document.createElement("button");
-      up.textContent = csen("⬆ Nahrát soubory…", "⬆ Upload files…");
+      up.textContent = "⬆ Upload files…";
       up.style.cssText = "padding:10px 16px;border:0;border-radius:8px;background:#e87d0d;color:#111;font:600 15px system-ui;margin-right:8px";
       const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.style.display = "none";
       up.onclick = () => inp.click();
       inp.onchange = async () => {
         try { M.FS.mkdir("/uploads"); } catch (e) { /* exists */ }
-        for (const f of inp.files) M.FS.writeFile("/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
+        for (const f of inp.files) (window.__upl ? window.__upl(M.FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer())) : M.FS.writeFile("/uploads/" + f.name, new Uint8Array(await f.arrayBuffer())));
         render();
       };
       const close = document.createElement("button");
-      close.textContent = csen("Zavřít", "Close");
+      close.textContent = "Close";
       close.style.cssText = "padding:10px 16px;border:0;border-radius:8px;background:#333;color:#ddd;font:15px system-ui";
       close.onclick = () => ov.remove();
       box.append(up, inp, close);
       const list = document.createElement("div"); list.style.marginTop = "14px";
-      if (!files.length) list.innerHTML = "<div style='color:#888'>" + csen("Zatím žádné soubory (ulož/exportuj něco v Blenderu).", "No files yet (save/export something in Blender).") + "</div>";
+      if (!files.length) list.innerHTML = "<div style='color:#888'>" + "No files yet (save/export something in Blender)." + "</div>";
       for (const f of files) {
         const row = document.createElement("div");
         row.style.cssText = "display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #333";
@@ -653,6 +652,7 @@ export function installTouch(canvas) {
           a.href = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
           a.download = f.path.split("/").pop();
           document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 15000); /* G7: the Blob (whole file) stayed alive until reload */
         };
         row.append(name, dl); list.appendChild(row);
       }
@@ -741,17 +741,17 @@ export function installTouch(canvas) {
     return b;
   };
   MORE.forEach(([label, code, k]) => moreBtn(label, () => press(code, k)));
-  moreBtn("Launcher", () => window.__openLauncher && window.__openLauncher()).title = csen("Zpět do launcheru", "Back to the launcher");
-  moreBtn("💾", () => chord([["ControlLeft", "Control"]], "KeyS", "s")).title = csen("Uložit (Ctrl+S)", "Save (Ctrl+S)");
+  moreBtn("Launcher", () => window.__openLauncher && window.__openLauncher()).title = "Back to the launcher";
+  moreBtn("💾", () => chord([["ControlLeft", "Control"]], "KeyS", "s")).title = "Save (Ctrl+S)";
   const toggleMore = btn("⋯", () => { more.style.display = more.style.display === "none" ? "flex" : "none"; });
-  toggleMore.title = csen("Další klávesy (E, Space, F2, Ctrl+S…)", "More keys (E, Space, F2, Ctrl+S…)");
-  btn("📁", openFiles).title = csen("Soubory: nahrát / stáhnout", "Files: upload / download");
-  btn("⌨", showKeyboard).title = csen("Klávesnice (psaní do polí, přejmenování)", "Keyboard (typing into fields, renaming)");
+  toggleMore.title = "More keys (E, Space, F2, Ctrl+S…)";
+  btn("📁", openFiles).title = "Files: upload / download";
+  btn("⌨", showKeyboard).title = "Keyboard (typing into fields, renaming)";
   /* T9b: collapsed = only a small ⌨ pill at the bar's place; tap it to open the bar again. */
   const pill = document.createElement("button");
   pill.id = "touchbar-pill";
   pill.textContent = "⌨ ▴";
-  pill.title = csen("Ukázat lištu kláves", "Show the key bar");
+  pill.title = "Show the key bar";
   pill.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:30px;z-index:90;display:none;height:30px;padding:0 12px;" +
     "border-radius:15px;border:1px solid #555;background:rgba(28,28,28,.75);color:#ccc;font:600 14px system-ui,sans-serif;touch-action:manipulation";
   pill.addEventListener("pointerdown", (e) => e.preventDefault());
@@ -762,10 +762,50 @@ export function installTouch(canvas) {
     bar.style.display = c ? "none" : "flex";
     pill.style.display = c ? "block" : "none";
   };
-  pill.addEventListener("click", () => { userOpened = true; setCollapsed(false); });
+  /* T9f: with a hardware keyboard (T9b flag) the pill opens a COMPACT bar with only the keys an iPad keyboard lacks
+   * (Esc, numpad views, Home, forward Del, F-keys); "⌨…" in it switches to the full bar. Without the flag: full bar. */
+  const hwbar = document.createElement("div");
+  hwbar.id = "touchbar-hw";
+  hwbar.style.cssText = "position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:30px;z-index:90;display:none;" +
+    "gap:4px;padding:4px;background:rgba(28,28,28,.88);border:1px solid #555;border-radius:10px;" +
+    "font:600 14px system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;" +
+    "flex-wrap:nowrap;overflow-x:auto;max-width:98vw";
+  const hwBtn = (label, title, onTap) => {
+    const b = btn(label, onTap); b.title = title; b.style.flex = "0 0 auto"; hwbar.appendChild(b); return b;
+  };
+  const num = (d, code, k, title) => hwBtn(d, title, () => press(code, k));
+  hwBtn("Esc", "Esc (cancel)", () => press("Escape", "Escape"));
+  hwBtn("⌂", "Home: View All", () => press("Home", "Home"));
+  num("N.", "NumpadDecimal", ".", "Numpad . : View Selected");
+  num("N0", "Numpad0", "0", "Numpad 0: Camera view");
+  num("N1", "Numpad1", "1", "Numpad 1: Front (Ctrl: Back)");
+  num("N3", "Numpad3", "3", "Numpad 3: Right (Ctrl: Left)");
+  num("N7", "Numpad7", "7", "Numpad 7: Top (Ctrl: Bottom)");
+  num("N5", "Numpad5", "5", "Numpad 5: Perspective / Orthographic");
+  num("N/", "NumpadDivide", "/", "Numpad /: Local View");
+  num("N+", "NumpadAdd", "+", "Numpad +: Zoom in");
+  num("N−", "NumpadSubtract", "-", "Numpad -: Zoom out");
+  hwBtn("Del", "Delete (forward)", () => press("Delete", "Delete"));
+  hwBtn("F2", "F2: Rename", () => press("F2", "F2"));
+  hwBtn("F3", "F3: Search", () => press("F3", "F3"));
+  hwBtn("F12", "F12: Render", () => press("F12", "F12"));
+  const hwCtrl = hwBtn("Ctrl", "Sticky Ctrl (Ctrl+Numpad = opposite view)", () => {
+    sticky.ctrl = !sticky.ctrl;
+    hwCtrl.style.background = sticky.ctrl ? "#2a6fd6" : "#3a3a3a";
+    key(sticky.ctrl ? "keydown" : "keyup", "ControlLeft", "Ctrl");
+  });
+  hwBtn("⌨…", "All keys (full key bar)", () => { userOpened = true; hwbar.style.display = "none"; setCollapsed(false); });
+  const hwHide = hwBtn("▾", "Collapse to the ⌨ pill", () => { hwbar.style.display = "none"; userOpened = false; setCollapsed(true); });
+  hwHide.setAttribute("aria-label", hwHide.title);
+  let hwKbd = false;
+  try { hwKbd = localStorage.getItem("hwkbd") === "1"; } catch {}
+  pill.addEventListener("click", () => {
+    if (hwKbd && autoHide) { pill.style.display = "none"; hwbar.style.display = "flex"; return; }
+    userOpened = true; setCollapsed(false);
+  });
   /* T9b-2: ▾ (was ✕, which looked like "remove for good") folds the bar back into the ⌨ pill. */
   const hide = btn("▾", () => { userOpened = false; setCollapsed(true); });
-  hide.title = csen("Sbalit lištu do ⌨", "Collapse the bar to the ⌨ pill");
+  hide.title = "Collapse the bar to the ⌨ pill";
   hide.setAttribute("aria-label", hide.title);
   bar.appendChild(more);   /* last, so the 2nd row wraps below ALL first-row buttons */
   /* T9b: iPad has no API for "a keyboard is attached" → a TRUSTED keydown outside text fields (the iOS soft keyboard
@@ -779,12 +819,15 @@ export function installTouch(canvas) {
     const a = document.activeElement;
     if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable)) return;
     try { localStorage.setItem("hwkbd", "1"); } catch {}
+    hwKbd = true;
+    if (hwbar.style.display !== "none") return;   /* T9f: the compact bar is meant for keyboard users → stays */
     setCollapsed(true);
   }, true);
   /* M6: the bar used to sit on top of the splash / "Launch Blender" screen; show it only once Blender draws. */
   bar.style.display = "none";
   document.body.appendChild(bar);
   document.body.appendChild(pill);
+  document.body.appendChild(hwbar);
   const showWhenReady = setInterval(() => {
     if (window.__BGUI__ && window.__BGUI__.window) { ready = true; setCollapsed(collapsed); clearInterval(showWhenReady); }
   }, 300);
