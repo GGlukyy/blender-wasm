@@ -1244,6 +1244,19 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 installTouch(canvas);
 const eatGesture = (e) => e.preventDefault();
 canvas.addEventListener("wheel", eatGesture, { passive: false });
+/* G8 probe (19. 12.): GHOST web turns EVERY wheel event into one full Blender step and ignores deltaX — a trackpad
+ * (Mac, iPad Magic Keyboard) may zoom far too fast / not pan. Before changing that, record what the device sends:
+ * first 40 wheel events → window.__WHEEL__ + telemetry "wheel" (?tel=1), once per session. */
+{
+  const W = (window.__WHEEL__ = []); let t0 = 0, sent = false, tq = 0;
+  canvas.addEventListener("wheel", (e) => {
+    if (sent) return;
+    if (!t0) t0 = performance.now();
+    if (W.length < 40) W.push([Math.round(performance.now() - t0), +e.deltaY.toFixed(2), +e.deltaX.toFixed(2), e.deltaMode, e.wheelDeltaY || 0, e.ctrlKey ? 1 : 0]);
+    clearTimeout(tq);
+    tq = setTimeout(() => { if (W.length >= 5 && !sent) { sent = true; try { telEvent("wheel", { ev: W }); } catch (_) {} } }, 1500);
+  }, { passive: true });
+}
 /* H43: wheel anywhere on the page (overlays, bars, gaps around the canvas) must not scroll the host page of an iframe (itch.io): eat it unless
  * the target sits inside one of our own scrollable panels. The canvas listener above still lets Blender see the event. */
 document.addEventListener("wheel", (e) => {
