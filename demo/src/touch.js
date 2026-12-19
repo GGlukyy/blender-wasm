@@ -228,9 +228,10 @@ export function installTouch(canvas) {
     clearTimeout(t.__h); t.__h = setTimeout(() => { t.style.opacity = "0"; }, 500);
   };
   let lastPen = -1e9;   /* palm resting while drawing with the Pencil must not undo */
+  const blenderModal = () => (window.Module && window.Module._blender_web_modal_running ? window.Module._blender_web_modal_running() : 0);   /* G4 */
   const multiTap = (n) => {
     const a = document.activeElement;
-    if (modalArmed || (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"))) return;
+    if (modalArmed || blenderModal() || (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"))) return;
     if (performance.now() - lastPen < 1000 || [...pointers.values()].some((q) => q.type === "pen")) return;
     const k = (type, code, key) => window.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
     const mods = n === 2 ? [["ControlLeft", "Control"]] : [["ControlLeft", "Control"], ["ShiftLeft", "Shift"]];
@@ -266,7 +267,7 @@ export function installTouch(canvas) {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, x0: e.clientX, y0: e.clientY, t0: performance.now() });
 
-    if (e.pointerType === "pen" && (penModal || modalArmed) && !modalDrag && inViewport(e.clientX, e.clientY)) {
+    if (e.pointerType === "pen" && (penModal || modalArmed || blenderModal() === 1) && !modalDrag && inViewport(e.clientX, e.clientY)) {
       mode = "penmodal"; penData(true, e);
       mouse("mousemove", e.clientX, e.clientY, 0, 0);
       return;
@@ -282,7 +283,11 @@ export function installTouch(canvas) {
     const touches = [...pointers.values()].filter((p) => p.type === "touch");
     if (touches.length === 1 || !tapG) tapG = { t0: performance.now(), n: 0, moved: false };
     tapG.n = Math.max(tapG.n, touches.length);
-    if (touches.length === 1 && mode === "idle" && modalArmed && inViewport(e.clientX, e.clientY)) {
+    /* G4: Blender reports a running modal operator, however it was started (menu, hardware keyboard,
+     * tool): 1 = transform-like (finger moves the cursor, tap confirms), 2 = box/lasso gesture (drag). */
+    const cppModal = !modalArmed && touches.length === 1 && mode === "idle" ? blenderModal() : 0;
+    if (cppModal) { modalTaps = 1; modalDrag = cppModal === 2; }
+    if (touches.length === 1 && mode === "idle" && (modalArmed || cppModal) && inViewport(e.clientX, e.clientY)) {
       mode = "pad"; padNoMods = true;
       padBase = { bx: curX, by: curY, px: e.clientX, py: e.clientY, down: false };
       if (modalDrag) { mouse("mousemove", curX, curY, 0, 0); padBase.down = true; setTimeout(() => { if (mode === "pad") mouse("mousedown", curX, curY, 0, 1); }, 20); }

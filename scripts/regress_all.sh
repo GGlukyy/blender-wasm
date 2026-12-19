@@ -15,6 +15,7 @@ run sculpt scripts/sculpt_win.sh
 run touch scripts/touch_win.sh
 run t8_twofinger scripts/t8_twofinger_win.sh
 run t8_modal scripts/t8_modal_win.sh # 11. 12.: 2-finger gesture during keyboard G: modal survives, Esc cancels, no stuck Shift
+run g4_modal scripts/g4_modal_win.sh # 19. 12. G4: 1 finger drives ANY running modal operator (hardware G/Shift+D/Ctrl+B, box select gesture) — C++ blender_web_modal_running
 TAILN=16 run t8_editors scripts/t8_editors_win.sh # 11. 12.: 2-finger pan/pinch in 12 other editors (lists 1:1, timelines/node/clip pan + exact pinch)
 TAILN=9 run t8_modes scripts/t8_modes_win.sh # 11. 12.: 2-finger pan/pinch in Edit/Sculpt/Vertex/Weight/Texture Paint/GP Draw: view moves, no stray stroke, Pencil stroke still works
 run cgrab scripts/cgrab_win.sh # 11. 12. (Q1): continuous grab = real Pointer Lock also in headless Chrome (drag past the edge, released after)
