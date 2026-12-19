@@ -130,6 +130,9 @@ zstd -f --ultra -21 -T0 "$OUT/assets.tar" -o "$OUT/assets.tar.zst"
 rm -f "$OUT/assets.tar"
 
 # --- link without preload ----------------------------------------------------
+# G2 (19. 12.): -sASSERTIONS=0 by default (ASSERT=1 = old debug link). ASSERTIONS also picks the debug system libs
+# (malloc, pthreads): PC build, same wasm-opt -O2: boolean 1357 → 1142 ms, voxel remesh 444 → 282, subsurf apply 144 → 113
+# (scripts/g2_bench_test.py), launch → window 4.2 → ~3.9 s. wasm-opt -O3 on top: no gain, zst +0.25 MB.
 raw=$(ninja -C "$BUILD" -t commands blender | grep -- "-o bin/blender.js" | tail -1)
 cmd=${raw#*&& }
 cmd=${cmd%% && cd *}
@@ -163,7 +166,7 @@ WEB_FLAGS="-pthread \
   --js-library $ROOT/demo/localdir_lib.js \
   --js-library $ROOT/demo/provider-fs.js \
   -sEXPORTED_RUNTIME_METHODS=FS,callMain,ccall,cwrap,ENV,HEAPU8,HEAPU16,HEAPF32 \
-  -sENVIRONMENT=web,worker -sASSERTIONS=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 ${EXTRA_LINK:-}"
+  -sENVIRONMENT=web,worker -sASSERTIONS=${ASSERT:-0} -sERROR_ON_UNDEFINED_SYMBOLS=0 ${EXTRA_LINK:-}"
 
 echo ">> relinking blender → $OUT/blender.js (release, no preload)"
 ( cd "$BUILD" && eval "$cmd $WEB_FLAGS" )
