@@ -10,7 +10,10 @@
 //
 // Each file stores its path relative to the mount root; the JS read/getSize
 // hooks fetch that path via _wasmfs_localdir_get_file_path and navigate the
-// directory handle to the file. Read-only for now (write/setSize are refused).
+// directory handle to the file. Writes, truncation, rename and unlink go to the
+// real folder too (G1: Blender saves to `x.blend@` then renames it over `x.blend`;
+// a rename only in the in-memory tree left the folder with `x.blend@` and no
+// `x.blend`).
 
 #include <cstdio>
 #include <cstring>
@@ -30,21 +33,36 @@
 extern "C" {
 // Implemented in localdir_lib.js (see _wasmfs_create_localdir_backend_js).
 void _wasmfs_create_localdir_backend_js(wasmfs::backend_t);
+// Async hooks on the backend's proxy worker; each writes 0 or -errno to *err.
+void _wasmfs_localdir_set_size(em_proxying_ctx* ctx, void* backend, void* file, off_t size, int* err);
+void _wasmfs_localdir_move(em_proxying_ctx* ctx, void* backend, const char* from, const char* to, int* err);
+void _wasmfs_localdir_remove(em_proxying_ctx* ctx, void* backend, const char* path, int* err);
 }
 
 namespace wasmfs {
 
 class LocalDirFile : public ProxiedAsyncJSImplFile {
   std::string filePath;
+  emscripten::ProxyWorker& proxy;
+
+  // ProxiedAsyncJSImplFile traps here; open(O_TRUNC) of an existing file needs it.
+  int setSize(off_t size) override {
+    int err = 0;
+    proxy([&](auto ctx) {
+      _wasmfs_localdir_set_size(ctx.ctx, getBackend(), static_cast<ProxiedAsyncJSImplFile*>(this), size, &err);
+    });
+    return err;
+  }
 
 public:
   LocalDirFile(const std::string& path,
                mode_t mode,
                backend_t backend,
                emscripten::ProxyWorker& proxy)
-    : ProxiedAsyncJSImplFile(mode, backend, proxy), filePath(path) {}
+    : ProxiedAsyncJSImplFile(mode, backend, proxy), filePath(path), proxy(proxy) {}
 
   const std::string& getPath() const { return filePath; }
+  void setPath(const std::string& path) { filePath = path; }
 };
 
 class LocalDirDirectory : public MemoryDirectory {
@@ -77,6 +95,48 @@ public:
     insertChild(name, child);
     return child;
   }
+
+  // rename(): move on disk first, then in the tree. Files only (the save path);
+  // a directory rename would have to re-path every child.
+  int insertMove(const std::string& name, std::shared_ptr<File> file) override {
+    if (!file->is<DataFile>()) {
+      return -EBUSY;
+    }
+    auto ldFile = std::static_pointer_cast<LocalDirFile>(file); // same backend (EXDEV checked)
+    const std::string to = getChildPath(name);
+    int err = 0;
+    proxy([&](auto ctx) {
+      _wasmfs_localdir_move(ctx.ctx, getBackend(), ldFile->getPath().c_str(), to.c_str(), &err);
+    });
+    if (err) {
+      return err;
+    }
+    ldFile->setPath(to);
+    // The base removes an existing `name` via removeChild(): that file was just
+    // replaced on disk, so it must leave the tree only.
+    treeOnly = true;
+    err = MemoryDirectory::insertMove(name, file);
+    treeOnly = false;
+    return err;
+  }
+
+  // unlink()/rmdir() (wasmfs only rmdirs empty directories).
+  int removeChild(const std::string& name) override {
+    if (!treeOnly && getChild(name)) {
+      const std::string path = getChildPath(name);
+      int err = 0;
+      proxy([&](auto ctx) {
+        _wasmfs_localdir_remove(ctx.ctx, getBackend(), path.c_str(), &err);
+      });
+      if (err) {
+        return err;
+      }
+    }
+    return MemoryDirectory::removeChild(name);
+  }
+
+private:
+  bool treeOnly = false;
 };
 
 class LocalDirBackend : public ProxiedAsyncJSBackend {

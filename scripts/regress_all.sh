@@ -62,6 +62,7 @@ run memstop env Q="ipad=1&webkit_sim=1&cycles=0&membase=3500" scripts/memstop_wi
 run h54 env Q="ipad=1&webkit_sim=1&cycles=0" scripts/h54_win.sh
 run u3_import env Q="ipad=1&webkit_sim=1&cycles=0" scripts/u3_win.sh
 run u3_open scripts/u3_open_win.sh
+run g1_localdir scripts/g1_localdir_win.sh # 19. 12. G1 (data loss): save into a picked local folder writes the REAL folder (rename x.blend@ → x.blend, .blend1 backup, overwrite, unlink); desktop opens the last save
 run restore_auto scripts/restore_auto_win.sh
 run wheel_iframe scripts/wheel_iframe_win.sh
 run h42 scripts/h42_win.sh

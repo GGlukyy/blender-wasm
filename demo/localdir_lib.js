@@ -16,8 +16,34 @@
  * .blend save is many sequential chunks, and reopening (copying existing data)
  * per chunk would be O(n^2). getSize/read of a file with a pending stream flush
  * it first so reads observe fresh bytes.
+ *
+ * RENAME / UNLINK (G1): Blender saves to `x.blend@` and renames it over `x.blend`
+ * (an older `x.blend` becomes `x.blend1` the same way). move/remove below apply
+ * that to the real folder; before, only wasmfs' in-memory tree changed.
  */
 addToLibrary({
+  /* Proxy-worker hooks called from localdir_backend.cpp; each stores 0/-errno. */
+  _wasmfs_localdir_set_size__i53abi: true,
+  _wasmfs_localdir_set_size__sig: 'vpppjp',
+  _wasmfs_localdir_set_size__deps: ['$wasmFS$backends', 'emscripten_proxy_finish'],
+  _wasmfs_localdir_set_size: async function (ctx, backend, file, size, errPtr) {
+    var err = await wasmFS$backends[backend].setSize(file, size);
+    {{{ makeSetValue('errPtr', 0, 'err', 'i32') }}};
+    _emscripten_proxy_finish(ctx);
+  },
+  _wasmfs_localdir_move__deps: ['$wasmFS$backends', 'emscripten_proxy_finish'],
+  _wasmfs_localdir_move: async function (ctx, backend, fromPtr, toPtr, errPtr) {
+    var err = await wasmFS$backends[backend].move(UTF8ToString(fromPtr), UTF8ToString(toPtr));
+    {{{ makeSetValue('errPtr', 0, 'err', 'i32') }}};
+    _emscripten_proxy_finish(ctx);
+  },
+  _wasmfs_localdir_remove__deps: ['$wasmFS$backends', 'emscripten_proxy_finish'],
+  _wasmfs_localdir_remove: async function (ctx, backend, pathPtr, errPtr) {
+    var err = await wasmFS$backends[backend].remove(UTF8ToString(pathPtr));
+    {{{ makeSetValue('errPtr', 0, 'err', 'i32') }}};
+    _emscripten_proxy_finish(ctx);
+  },
+
   _wasmfs_create_localdir_backend_js__deps: [
     '$wasmFS$backends',
     '_wasmfs_localdir_get_file_path',
@@ -138,7 +164,76 @@ addToLibrary({
       try { await s.stream.close(); } catch (e) {}
     };
 
+    // Parent directory handle + leaf name of a relative path.
+    const parentOf = async (dir, path, create) => {
+      const parts = path.split('/').filter(Boolean);
+      let d = dir;
+      for (let i = 0; i < parts.length - 1; i++) {
+        d = await d.getDirectoryHandle(parts[i], { create: !!create });
+      }
+      return { d, name: parts[parts.length - 1] };
+    };
+    const forget = (path) => {
+      for (const k of [...handleCache.keys()]) {
+        if (k === path || k.startsWith(path + '/')) handleCache.delete(k);
+      }
+    };
+
     wasmFS$backends[backend] = {
+      move: async (from, to) => {
+        try {
+          const dir = await getDir();
+          if (!dir) return -{{{ cDefs.EBADF }}};
+          if (!(await ensureWritable(dir))) return -{{{ cDefs.EACCES }}};
+          if (streams.has(from)) await flushStream(from);
+          if (streams.has(to)) await flushStream(to);
+          const dst = await parentOf(dir, to, /*create=*/ true);
+          let src;
+          try { src = await resolve(dir, from); } catch (e) {
+            if (!e || e.name !== 'NotFoundError') throw e;
+            /* Created but never written (not on disk yet): the target becomes empty. */
+            forget(from); forget(to);
+            await (await (await dst.d.getFileHandle(dst.name, { create: true })).createWritable()).close();
+            return 0;
+          }
+          forget(from); forget(to);
+          /* FileSystemHandle.move() replaces an existing target in Chromium; if it is
+           * missing or refuses, copy + delete (same end state, not atomic). */
+          let moved = false;
+          if (src.move) {
+            try { await src.move(dst.d, dst.name); moved = true; } catch (e) {}
+          }
+          if (!moved) {
+            const data = await src.getFile();
+            const out = await (await dst.d.getFileHandle(dst.name, { create: true })).createWritable();
+            await out.write(data);
+            await out.close();
+            const sp = await parentOf(dir, from);
+            await sp.d.removeEntry(sp.name);
+          }
+          return 0;
+        } catch (e) {
+          return -{{{ cDefs.EIO }}};
+        }
+      },
+
+      remove: async (path) => {
+        try {
+          const dir = await getDir();
+          if (!dir) return -{{{ cDefs.EBADF }}};
+          if (!(await ensureWritable(dir))) return -{{{ cDefs.EACCES }}};
+          if (streams.has(path)) await flushStream(path);
+          forget(path);
+          const p = await parentOf(dir, path);
+          try { await p.d.removeEntry(p.name); } catch (e) {
+            if (!e || e.name !== 'NotFoundError') throw e; // created, never written: not on disk
+          }
+          return 0;
+        } catch (e) {
+          return -{{{ cDefs.EIO }}};
+        }
+      },
+
       allocFile: async () => {},
       freeFile: async (file) => {
         // File node going away: commit any pending stream.
