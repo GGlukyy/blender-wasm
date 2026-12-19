@@ -534,6 +534,13 @@ export function installTouch(canvas) {
        * the character (GHOST takes it as text). Characters already seen as keydown are skipped. */
       window.addEventListener("keydown", (e) => { if (document.activeElement === inp && e.key && [...e.key].length === 1) kbdSeen.push(e.key); }, true);
       inp.addEventListener("input", (e) => {
+        /* G5: paste from the iOS callout / Edit menu has no keydown. The paste event before it already put
+         * the text on Blender's clipboard (main.js bridge) → paste it with Ctrl+V (not after a Cmd+V chord). */
+        if (e.inputType === "insertFromPaste" && !(performance.now() - (window.__lastCtrlV || -1e9) < 800)) {
+          const k = (t, code, key, ctrlKey) => window.dispatchEvent(new KeyboardEvent(t, { code, key, ctrlKey, bubbles: true, cancelable: true }));
+          k("keydown", "ControlLeft", "Control", true); k("keydown", "KeyV", "v", true);
+          setTimeout(() => { k("keyup", "KeyV", "v", true); k("keyup", "ControlLeft", "Control", false); }, 40);
+        }
         const d = e.inputType === "insertText" || e.inputType === "insertReplacementText" ? e.data || "" : "";
         for (const ch of d) {
           const i = kbdSeen.indexOf(ch);

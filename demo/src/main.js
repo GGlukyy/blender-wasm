@@ -1267,8 +1267,10 @@ canvas.addEventListener("dragstart", eatGesture);
  * keys have no meaningful browser default over the canvas, so they're left
  * alone. Browser-reserved combos (Ctrl+W/T/N, Ctrl+Shift+I) ignore
  * preventDefault anyway, so eating them is a harmless no-op. */
+/* G5: #kbd-input (touch.js) is only the soft-keyboard sink for Blender's own text fields, so it is NOT
+ * an editable target: Cmd+A/C/V/Z → Ctrl, the paste bridge and Tab must behave as over the canvas. */
 const isEditableTarget = (el) =>
-  !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" ||
+  !!el && el.id !== "kbd-input" && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" ||
            el.tagName === "SELECT" || el.isContentEditable);
 /* Keys whose STANDALONE (no-modifier) browser default we must also cancel:
  * Tab moves focus off the canvas (after which no key reaches Blender at all),
@@ -1309,6 +1311,7 @@ window.addEventListener(
       window.dispatchEvent(new KeyboardEvent("keydown", { code: "ControlLeft", key: "Control", ctrlKey: true, bubbles: true, cancelable: true }));
     }
     const fc = fixCode(e);
+    if (fc === "KeyV") window.__lastCtrlV = performance.now(); /* G5: touch.js must not paste a 2nd time */
     cmdKey("keydown", fc, e.key, e.shiftKey, e.altKey, e.repeat);
     setTimeout(() => cmdKey("keyup", fc, e.key, e.shiftKey, e.altKey), 40);
   },
