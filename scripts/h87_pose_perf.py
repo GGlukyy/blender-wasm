@@ -32,6 +32,8 @@ def setup():
     t = time.perf_counter(); bpy.ops.object.parent_set(type='ARMATURE_AUTO'); tw = (time.perf_counter() - t) * 1000
     if SUB:   # character-like: Subdivision Surface (viewport 1) after the Armature
         sm = m.modifiers.new('sub', 'SUBSURF'); sm.levels = 1
+    if str(G.get('H87SIMP', '0')) == '1':   # workaround check: Scene > Simplify > Max Subdivision 0 (viewport)
+        bpy.context.scene.render.use_simplify = True; bpy.context.scene.render.simplify_subdivision = 0
     bpy.ops.object.mode_set(mode='POSE')
     tris = sum(len(p.vertices) - 2 for p in m.data.polygons)
     if not DESK:

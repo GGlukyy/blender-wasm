@@ -6,11 +6,11 @@ NOTE: STATUS top was not updated by runs 16.–19. 12.; their results are in BAC
 - **H85**: touch.js `#soft-cursor` arrow while pointer lock + editing modal (G4 flag) → cursor visible at end of the bevel dashed line like desktop (out/h85_bevel.png). Value drags stay hidden.
 - **H86**: parity test 36 cases vs desktop 5.3.1 GUI. Only diff: front ortho Solid box select picked 8 face-interior verts of edge-on faces. Fork a7504de90fe (WebOccl nudge against normal) → 36/36.
 - Deployed new **lean** build from fork HEAD a7504de90fe (= also G3 steps 0+3 and G5 text-area from 19. 12., which were only side-built before). BLENDER_REF → a7504de90fe. PC build: see below.
-*Důkaz*: h86_select PASS PC lean + lean sim (old build FAIL 1/36); h85_cursor PASS PC + lean sim (old JS FAIL); g4_modal PASS; g6_thin PASS PC + sim; g5_textarea PASS lean; tour 75/75 problem=0 lean sim iPad (03:52). Not run: full regress_all / regress_sim.
+*Důkaz*: web2desk PASS lean sim (new lean, desktop Linux + Win = web); h86_select PASS PC lean + lean sim (old build FAIL 1/36); h85_cursor PASS PC + lean sim (old JS FAIL); g4_modal PASS; g6_thin PASS PC + sim; g5_textarea PASS lean; tour 75/75 problem=0 lean sim iPad (03:52). Not run: full regress_all / regress_sim.
 *Pushed*: master (H85, H86 test, H87 tools, BLENDER_REF), fork `ipad-5.3.1` a7504de90fe.
 *Co nefunguje*: H87 GPU subdivision still CPU (see BACKLOG). PC_BUILD_LINE
 *Co otestovat na iPadu* (Lukáš):
-1. Rig: posing with Subdivision on the body still slow → workaround: Scene properties ▸ Simplify ▸ on, Viewport Max Subdivision 0 while posing (or monitor icon of the Subdivision modifier off). Tell me fps feel with it.
+1. Rig: posing with Subdivision on the body still slow → workaround (PC measured 17 → 58 fps): Scene properties ▸ Simplify ▸ on, Viewport Max Subdivision 0 while posing (or monitor icon of the Subdivision modifier off). Tell me fps feel with it.
 2. Bluetooth mouse/trackpad (if any): Edit Mode Ctrl+B bevel → arrow cursor visible at the end of the dashed line.
 3. Front view (numpad 1, ortho), Solid, box select a subdivided cube → only the front verts get selected (like desktop).
 4. Close tab with unsaved work → "Leave site?" (U5, Safari may ignore).
