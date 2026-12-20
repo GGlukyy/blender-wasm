@@ -83,6 +83,19 @@ def scene_character():
     pb = arm.pose.bones['Head']; pb.rotation_mode = 'XYZ'; pb.rotation_euler = (0.2, 0, 0); pb.keyframe_insert('rotation_euler', frame=1)
     pb.rotation_euler = (-0.3, 0, 0.1); pb.keyframe_insert('rotation_euler', frame=24)
 
+def scene_rich():
+    """A1: shape keys + driver + Geometry Nodes modifier + custom properties."""
+    clear(); bpy.ops.mesh.primitive_cube_add(); o = bpy.context.view_layer.objects.active; o.name = 'Rich'
+    o.shape_key_add(name='Basis'); k = o.shape_key_add(name='Tall'); k.data[0].co.z += 1.0; k.value = 0.4
+    o['web_prop'] = 7; o.data['mesh_prop'] = 'hello'; bpy.context.scene['scene_prop'] = 2.5
+    fc = o.driver_add('location', 2); fc.driver.expression = 'frame * 0.1'
+    g = bpy.data.node_groups.new('GNweb', 'GeometryNodeTree')
+    g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
+    g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    i = g.nodes.new('NodeGroupInput'); oo = g.nodes.new('NodeGroupOutput'); t = g.nodes.new('GeometryNodeTransform')
+    g.links.new(i.outputs[0], t.inputs[0]); g.links.new(t.outputs[0], oo.inputs[0])
+    o.modifiers.new('GN', 'NODES').node_group = g
+
 def report(tag):
     d = bpy.data; sc = bpy.context.scene
     cnt = ' '.join('%s=%d' % (n, len(getattr(d, n))) for n in ('objects', 'meshes', 'materials', 'images', 'armatures', 'actions', 'curves', 'cameras', 'lights', 'node_groups', 'collections', 'grease_pencils', 'scenes', 'worlds'))
@@ -105,6 +118,10 @@ def report(tag):
     out('OPS w2d', tag, 'loc', loc)
     out('OPS w2d', tag, 'img', px, [o.data.body for o in d.objects if o.type == 'FONT'])
     out('OPS w2d', tag, 'scene', st)
+    sk = sorted('%s:%s' % (o.name, ','.join('%s=%.2f' % (b.name, b.value) for b in o.data.shape_keys.key_blocks)) for o in d.objects if o.type == 'MESH' and o.data.shape_keys)
+    dr = sorted('%s:%s' % (o.name, ','.join('%s[%d]=%s' % (f.data_path, f.array_index, f.driver.expression) for f in o.animation_data.drivers)) for o in d.objects if o.animation_data and o.animation_data.drivers)
+    cp = sorted('%s:%s' % (x.name, {k: (x[k] if isinstance(x[k], (int, float, str)) else '?') for k in x.keys()}) for x in list(d.objects) + list(d.meshes) + list(d.scenes) if x.keys())
+    out('OPS w2d', tag, 'extra', sk, dr, cp)
 
 def dump(tag, p):
     b = base64.b64encode(open(p, 'rb').read()).decode(); n = 30000
@@ -117,7 +134,8 @@ def run():
     V = [('default', None, dict(compress=False)), ('default_z', None, dict(compress=True)),
          ('all', scene_all, dict(compress=False)), ('all_z', None, dict(compress=True)),
          ('character', scene_character, dict(compress=True)),
-         ('char_copy', None, dict(copy=True)), ('char_resave', None, dict(resave=True))]
+         ('char_copy', None, dict(copy=True)), ('char_resave', None, dict(resave=True)),
+         ('rich', scene_rich, dict(compress=True))]
     for tag, build, kw in V:
         try:
             if build: build()
