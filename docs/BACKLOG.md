@@ -1,3 +1,6 @@
+## U5 — confirm before closing the tab with unsaved work (Lukáš 20. 12. 02:45)
+- [ ] `beforeunload` → `e.preventDefault(); e.returnValue = ""` ONLY when Blender has unsaved changes (`bpy.data.is_dirty`, published to JS like other flags; skip during our own reloads: update/O1d, Launcher, Clear data, M3 close). Browsers show their own generic "Leave site?" dialog (text can't be custom). iPad Safari often ignores beforeunload → autosave/restore (R1) stays the safety net; say so in the guide. Test: dirty → close/reload asks (CDP dialog event), clean → no dialog, our reload paths → no dialog.
+
 ## Lukáš 19. 12. 23:00 (PC + iPad use before release)
 ### H87 — HIGH: rigging/posing is slow even on PC: 63k-tri character + armature, Solid, low FPS, manipulation not smooth
 - Lukáš 23:11 precision: **orbiting/navigating the scene is smooth; only moving/rotating a BONE (G/R in Pose Mode) is slow** → GPU draw is fine, the cost is the per-frame re-evaluation (armature deform of 63k verts + normals + depsgraph + VBO re-upload), not rendering. Measure exactly that path.

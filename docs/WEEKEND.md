@@ -1,3 +1,4 @@
+## ALSO (Lukáš 20. 12.): U5 confirm-before-close when unsaved (quick JS).
 ## AFTER the 19. 12. order (Lukáš 23:00): **H87 pose/rig perf** (high), **A1 data-safety matrix**, H85 bevel cursor, H86 select parity check.
 ## RUN 19. 12. (Opus) ORDER: **H84** (web .blend → desktop, release blocker; Gemini lead: dna_genfile.cc / makesdna.cc sdna_align_up) → **G1** (PC local-folder save rename = data loss) → **G2** (production link -O1/ASSERTIONS → -O2/-O3, measure + full regress) → **G4** (touch modal arming from C++) → G3/G5/G6 verify-then-fix → L2b, U4, T9f (JS, if time). Verify every Gemini claim with a test first (docs/REVIEW_GEMINI.md is unverified).
 ## NEXT RUN FIRST (Lukáš 16. 12.): **H84 release blocker — web-saved .blend does not open on desktop ("Invalid struct size in SDNA file")**. Opus + architect. Nothing else before it is fixed and tested web→desktop.
