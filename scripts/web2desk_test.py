@@ -116,12 +116,18 @@ def run():
     os.makedirs(D, exist_ok=True)
     V = [('default', None, dict(compress=False)), ('default_z', None, dict(compress=True)),
          ('all', scene_all, dict(compress=False)), ('all_z', None, dict(compress=True)),
-         ('character', scene_character, dict(compress=True))]
+         ('character', scene_character, dict(compress=True)),
+         ('char_copy', None, dict(copy=True)), ('char_resave', None, dict(resave=True))]
     for tag, build, kw in V:
         try:
             if build: build()
             p = '%s/%s.blend' % (D, tag)
-            bpy.ops.wm.save_as_mainfile(filepath=p, **kw)
+            if kw.get('copy'):   # A1: File > Save Copy (current file stays the old one)
+                bpy.ops.wm.save_as_mainfile(filepath=p, **kw)
+            elif kw.get('resave'):   # A1: Ctrl+S on an already saved file after an edit (writes x.blend@ → rename, keeps .blend1)
+                bpy.ops.wm.save_as_mainfile(filepath=p); bpy.data.objects[0].location.x += 1.5; bpy.ops.wm.save_mainfile()
+            else:
+                bpy.ops.wm.save_as_mainfile(filepath=p, **kw)
             bpy.ops.wm.open_mainfile(filepath=p); report(tag); dump(tag, p)
         except Exception as e: out('OPS w2d', tag, 'ERR', str(e).strip()[:120])
     out('OPS_DONE')
