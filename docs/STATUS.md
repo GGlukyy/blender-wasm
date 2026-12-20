@@ -14,7 +14,7 @@ NOTE: STATUS top was not updated by runs 16.–19. 12.; their results are in BAC
 2. Bluetooth mouse/trackpad (if any): Edit Mode Ctrl+B bevel → arrow cursor visible at the end of the dashed line.
 3. Front view (numpad 1, ortho), Solid, box select a subdivided cube → only the front verts get selected (like desktop).
 4. Close tab with unsaved work → "Leave site?" (U5, Safari may ignore).
-- A1 start: web2desk +Save Copy +Ctrl+S re-save +rich (shape keys, driver, GN, custom props) rows → PASS 8 files lean sim + PC (desktop Linux + Win = web).
+- A1 start: web2desk +Save Copy +Ctrl+S re-save +rich (shape keys, driver, GN, custom props) rows → PASS 8 files lean sim + PC (desktop Linux + Win = web). Reverse: `desk2web_win.sh` desktop 5.3.1 files → web identical report, PASS PC + lean sim.
 *Co dál*: H87 GPU subdiv (link WASM_KEEP_NAMES=1, print ensure_subdivision stack; architect); A1 data-safety matrix; full regress_all + regress_sim on the new builds.
 
 # RUN Ne 13. 12. 15:56 → (Sonnet) — H83, T9b-2, L6c, L7

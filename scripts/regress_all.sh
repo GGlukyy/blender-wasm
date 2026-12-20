@@ -177,6 +177,7 @@ run v2_font scripts/v2_font_win.sh # F7: 3D text s fonty → mesh = desktop
 run v2_save scripts/v2_save_win.sh # F10: .blend uložit ve variantách → otevřít = desktop
 run web2desk scripts/web2desk_win.sh # 19. 12. H84 RELEASE BLOCKER: web-saved .blend (default, all ID types, character; plain + zstd) opens in desktop 5.3.1 Linux + Windows with the same data
 run web2desk_old scripts/web2desk_old_win.sh # 19. 12. H84: .blend saved by the pre-H84 web build still opens on the web with the same data
+run desk2web scripts/desk2web_win.sh # 20. 12. A1: desktop 5.3.1 saved .blend (8 files incl. Save Copy, Ctrl+S, shape keys/driver/GN/custom props) opens on the web with the same data
 run v2_link scripts/v2_link_win.sh # F11: Append/Link/Override/Reload/Make Local = desktop
 RUN_TIMEOUT=1200 run k1 scripts/k1_win.sh # K1: inventory + 276 GN nodes smoke = desktop 5.3.0 (docs/INVENTURA.md)
 run v2_gp scripts/v2_gp_win.sh # H60: F12 Grease Pencil = desktop
