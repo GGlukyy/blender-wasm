@@ -1,3 +1,21 @@
+# RUN Ne 20. 12. 03:09 → 05:00 (Opus) — H87 rig perf, H85 bevel cursor, H86 select parity
+Výsledek: ✅ H85, H86 fixed + proven PC; 🟡 H87 root cause found, fix not working yet (workaround below).
+NOTE: STATUS top was not updated by runs 16.–19. 12.; their results are in BACKLOG proof lines (H84, G1–G8, L2b, U4, U5).
+*Co jsem udělal*:
+- **H87** (pose drag slow): `scripts/h87_drag_win.sh` (real mouse R/G on bone, MMB orbit, G mesh; draw-handler frame stamps). Slowness needs **Subdivision Surface after Armature**: bone R/G 17 fps PC lean, 8 fps lean sim iPad, orbit 58 (no subsurf: 58 everywhere). Cause: web forces GPU subdivision off (`wm_files.cc`) → CPU subdiv each frame (eval 42 ms, threads scale t1 84 → t8 43 ms; desktop CPU ~26 ms; desktop default GPU subdiv). Tried cap fix (`out/h87_gpu_cap.patch`): gate passes but tessellation still forced on CPU (stack unresolved). Parked after 2 tries → architect next run. Details BACKLOG H87.
+- **H85**: touch.js `#soft-cursor` arrow while pointer lock + editing modal (G4 flag) → cursor visible at end of the bevel dashed line like desktop (out/h85_bevel.png). Value drags stay hidden.
+- **H86**: parity test 36 cases vs desktop 5.3.1 GUI. Only diff: front ortho Solid box select picked 8 face-interior verts of edge-on faces. Fork a7504de90fe (WebOccl nudge against normal) → 36/36.
+- Deployed new **lean** build from fork HEAD a7504de90fe (= also G3 steps 0+3 and G5 text-area from 19. 12., which were only side-built before). BLENDER_REF → a7504de90fe. PC build: see below.
+*Důkaz*: h86_select PASS PC lean + lean sim (old build FAIL 1/36); h85_cursor PASS PC + lean sim (old JS FAIL); g4_modal PASS; g6_thin PASS PC + sim; g5_textarea PASS lean; tour 75/75 problem=0 lean sim iPad (03:52). Not run: full regress_all / regress_sim.
+*Pushed*: master (H85, H86 test, H87 tools, BLENDER_REF), fork `ipad-5.3.1` a7504de90fe.
+*Co nefunguje*: H87 GPU subdivision still CPU (see BACKLOG). PC_BUILD_LINE
+*Co otestovat na iPadu* (Lukáš):
+1. Rig: posing with Subdivision on the body still slow → workaround: Scene properties ▸ Simplify ▸ on, Viewport Max Subdivision 0 while posing (or monitor icon of the Subdivision modifier off). Tell me fps feel with it.
+2. Bluetooth mouse/trackpad (if any): Edit Mode Ctrl+B bevel → arrow cursor visible at the end of the dashed line.
+3. Front view (numpad 1, ortho), Solid, box select a subdivided cube → only the front verts get selected (like desktop).
+4. Close tab with unsaved work → "Leave site?" (U5, Safari may ignore).
+*Co dál*: H87 GPU subdiv (link WASM_KEEP_NAMES=1, print ensure_subdivision stack; architect); A1 data-safety matrix; full regress_all + regress_sim on the new builds.
+
 # RUN Ne 13. 12. 15:56 → (Sonnet) — H83, T9b-2, L6c, L7
 Výsledek: ✅ T9b-2, L6c, L7 on PC; 🟡 H83 = not reproducible on PC, hardening shipped, needs iPad.
 *Co jsem udělal*:
