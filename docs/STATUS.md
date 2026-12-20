@@ -1,5 +1,5 @@
 # RUN Ne 20. 12. 04:49 → 05:00 (Opus) — slot too short (11 min)
-Výsledek: 🟡 no work done (no time for build/test). Repo clean, master = origin. No test/build processes left (vite dev server from earlier session left running, 1 node.exe on Windows untouched).
+Výsledek: 🟡 small: A1 undo-after-reopen 'odd web result' checked on desktop Linux 5.3.1 GUI → identical log (loc 0 / 26 verts after 1st undo, then ed.undo poll fails in timer) → not a web bug, script invalid (BACKLOG A1). Repo clean, master = origin. No test/build processes left (vite dev server from earlier session left running, 1 node.exe on Windows untouched).
 *Co dál*: unchanged — see run below (H87 GPU subdiv via architect, A1 undo-after-reopen script, full regress_all + regress_sim on new builds).
 
 # RUN Ne 20. 12. 03:09 → 05:00 (Opus) — H87 rig perf, H85 bevel cursor, H86 select parity
