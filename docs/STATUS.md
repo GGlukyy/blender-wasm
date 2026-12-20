@@ -1,3 +1,7 @@
+# RUN Ne 20. 12. 04:49 → 05:00 (Opus) — slot too short (11 min)
+Výsledek: 🟡 no work done (no time for build/test). Repo clean, master = origin. No test/build processes left (vite dev server from earlier session left running, 1 node.exe on Windows untouched).
+*Co dál*: unchanged — see run below (H87 GPU subdiv via architect, A1 undo-after-reopen script, full regress_all + regress_sim on new builds).
+
 # RUN Ne 20. 12. 03:09 → 05:00 (Opus) — H87 rig perf, H85 bevel cursor, H86 select parity
 Výsledek: ✅ H85, H86 fixed + proven PC; 🟡 H87 root cause found, fix not working yet (workaround below).
 NOTE: STATUS top was not updated by runs 16.–19. 12.; their results are in BACKLOG proof lines (H84, G1–G8, L2b, U4, U5).
