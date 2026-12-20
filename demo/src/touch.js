@@ -93,6 +93,30 @@ export function installTouch(canvas) {
       } catch (_) { return undefined; }
     };
   }
+  /* H85: a pointer lock hides the OS cursor, but desktop Blender keeps it visible (warped at the
+   * edges) during editing modals (Bevel, Inset, G/R/S…). Draw a software arrow there: lock-start
+   * position + movement, wrapped inside the canvas. Value drags (no modal operator) stay hidden. */
+  const softCursor = document.createElement("div");
+  softCursor.id = "soft-cursor";
+  softCursor.style.cssText = "position:fixed;left:0;top:0;width:12px;height:19px;pointer-events:none;z-index:50;display:none;" +
+    "background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='19'%3E%3Cpath d='M.5.5v16l4-4 3 6 2.5-1-3-6h5.5z' fill='%23fff' stroke='%23000'/%3E%3C/svg%3E\")";
+  document.body.appendChild(softCursor);
+  let mouseX = 0, mouseY = 0, softX = 0, softY = 0;
+  const placeSoft = () => {
+    const r = canvas.getBoundingClientRect();
+    const wrap = (v, a, n) => a + ((((v - a) % n) + n) % n);
+    softX = wrap(softX, r.left, r.width); softY = wrap(softY, r.top, r.height);
+    softCursor.style.transform = `translate(${softX}px,${softY}px)`;
+    softCursor.style.display = document.pointerLockElement === canvas && blenderModal() === 1 ? "block" : "none";
+  };
+  addEventListener("mousemove", (e) => {
+    if (document.pointerLockElement === canvas) { softX += e.movementX; softY += e.movementY; placeSoft(); }
+    else { mouseX = e.clientX; mouseY = e.clientY; softCursor.style.display = "none"; }
+  }, true);
+  document.addEventListener("pointerlockchange", () => {
+    if (document.pointerLockElement === canvas) { softX = mouseX; softY = mouseY; }
+    placeSoft();
+  });
   /* Modal operators started from the key bar (G/R/S/E…): a finger would orbit instead of moving the
    * cursor, so while "armed" one finger is a TRACKPAD (relative cursor move, tap = confirm click). */
   let modalArmed = false;
