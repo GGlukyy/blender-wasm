@@ -30,6 +30,7 @@ run t9b_hwkbd scripts/t9b_hwkbd_win.sh # 12. 12.: hardware keyboard collapses th
 run t9c_taps scripts/t9c_taps_win.sh # 12. 12.: 2-finger tap = Undo, 3-finger tap = Redo; not after pinch, hold, modal G
 run occl scripts/p2_occl_check.sh
 run g6_thin scripts/g6_thin_win.sh # 19. 12. G6: Solid box select in ortho/thin parts selects only visible verts (cube/5 cm/1 cm top ortho = 4, sphere front = all facing, no back)
+run h86_select scripts/h86_select_win.sh # 20. 12. H86: Edit Mode vertex select (box/circle/click, own/other-object occlusion, X-ray, ortho/persp) = desktop 5.3.1 (opens desktop GUI; DESKTOP=0 reuses out/win/h86_desktop.txt)
 TAILN=20 run h67_points scripts/h67_points_win.sh
 run ovl_desk scripts/ovl_desk_win.sh # 8. 12.: 23 modeling overlays + Solid options (edit select, statvis, retopology, normals, xray, cavity, shadow, matcap…) = desktop
 run mp_desk scripts/mp_desk_win.sh # 8. 12.: Material Preview (default, red, metal, glass, emission, noise, scene world) + Rendered viewport = desktop (PC only)

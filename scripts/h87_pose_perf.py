@@ -10,6 +10,7 @@ G = globals()   # web: OPS_PRE sets H87N / H87SUB / H87DRAG as globals (browser 
 N = int(G.get('H87N', os.environ.get('H87N', '40')))
 SUB = str(G.get('H87SUB', os.environ.get('H87SUB', '0'))) == '1'
 DRAG = str(G.get('H87DRAG', '0')) == '1'
+if str(G.get('H87GPU', '0')) == '1': bpy.context.preferences.system.use_gpu_subdivision = True   # A/B: web forces it off at startup
 def setup():
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     bpy.ops.mesh.primitive_monkey_add(); m = bpy.context.view_layer.objects.active; m.name = 'Body'
@@ -33,6 +34,9 @@ def setup():
         sm = m.modifiers.new('sub', 'SUBSURF'); sm.levels = 1
     bpy.ops.object.mode_set(mode='POSE')
     tris = sum(len(p.vertices) - 2 for p in m.data.polygons)
+    if not DESK:
+        import gpu; c = gpu.capabilities
+        out('OPS h87 caps ' + ' '.join('%s=%s' % (k, getattr(c, k)()) for k in dir(c) if k.endswith('_get') and ('compute' in k or 'storage' in k or 'ssbo' in k)))
     out('OPS h87 setup tris=%d verts=%d bones=%d autoweight_ms=%.0f sub=%d gpu_subdiv_pref=%d' % (tris, len(m.data.vertices), len(a.data.bones), tw, len(m.modifiers) > 1, bpy.context.preferences.system.use_gpu_subdivision))
     return a
 def ctx():
