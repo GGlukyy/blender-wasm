@@ -32,6 +32,9 @@ while (( $(date +%s) < WEEKEND_DEADLINE - 600 )); do
   tail -3 "$log" | sed 's/^/    /'
   if grep -qiE 'Failed to authenticate|OAuth session expired|Invalid API key|Please run /login|not logged in' "$log"; then
     echo "!!! Claude neni prihlaseny. Spust v tomto terminalu:  claude  → napis /login → prihlas se → /exit. Pak loop spust znovu. Konec smycky."; break; fi
+  if (( dur < 180 )) && [ "$model" != "opus" ] && grep -qiE "issue with the selected model|model.*(not found|not exist|may not exist|not available)|unknown model|invalid model" "$log"; then
+    echo "!!! Model $model tahle verze Claude Code nezna -> pokracuji s aliasem opus (zkus: claude update)."
+    MODEL=opus; MODEL_SCHEDULE=""; sleep 5; continue; fi
   if grep -qiE 'usage limit|limit reached|rate.?limit|resets' "$log" || (( dur < 180 )); then
     reset=$(grep -oE '\|[0-9]{10}' "$log" | tail -1 | tr -d '|')
     if [[ -n "$reset" ]] && (( reset > $(date +%s) )); then wait_s=$(( reset - $(date +%s) + 120 ));
