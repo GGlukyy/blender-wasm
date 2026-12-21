@@ -5,6 +5,7 @@ All Gemini docs (`docs/*_AUDIT.md`, `docs/H87_ANALYSIS.md`, `docs/REVIEW_GEMINI.
 - [ ] Stage 1: **G10 P0 #1–#6** data safety (release blockers; #6 = U5 beforeunload, not implemented in demo/src), then G10 P1.
 - [ ] Stage 2: **H87 + G9** (backend type, real device limits, GPU subdivision). Respect the DANGER table in GPU_CAPS_AUDIT.md. WGSL reseed + seed_verify 0 translations when shader keys change.
 - [ ] Stage 3: **G11** performance, cheap wins first (P5, P10, P14/P13/P7/P17, P20), then P2 mimalloc, P4/P21 build flags, then hot path.
+  Start Stage 3 with **H88** (iPad pinch zoom stutter in Rendered, measure orbit vs pan vs pinch).
 - [ ] Stage 4: **G12** RAM, cheap wins first.
 H82 (iPad dots): NOT fixed by the isnan change (BACKLOG H82, 22. 12.). Waits for Lukas's render-pass screenshots; when they are in BACKLOG, do it before Stage 3. No blind fixes.
 After each stage: full regress both modes, web2desk + desk2web PASS, `package_pages.sh` + `pages_win` PASS, STATUS with before/after numbers + iPad test steps. Keep the previous builds in `out/bak_*` so any stage can be rolled back alone. One fix per commit. Do NOT publish Pages (Lukáš does).
