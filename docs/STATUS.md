@@ -1,3 +1,29 @@
+# RUN Tue 22. 12. 08:22 → 20:00 (Opus 5.6, QUIET) — P4 deployed; P8/P9/P15 + G12 RAM built and tested, NOT deployed
+Výsledek: 🟡 P4 ✅ (PC + sim, iPad pending). New builds: 0 FAIL in everything that ran, but most of the PC regress and 63 sim journeys are missing, so they are not deployed.
+*Co jsem udělal*:
+- **P4** (no exception landing pads): full regress on the P4 builds, then deployed. `BLENDER_REF` = `7fe064c334c`.
+- **P8/P9/P15** (fork e8e3c400c2b, 9ad298833a0): less work per draw, fewer render passes and uploads. **P6** measured and dropped (no speed gain, GPU process +30 MB in one run). P11 low value.
+- **G12 RAM** (fork up to ca4f3523d06 + `demo/provider_backend.cpp`): #3 storage buffers without CPU copy, #4 volume buffers freed, #7 asset files leave the heap on close, #8 shader text freed, #9 pipelines of deleted shaders freed, #14 HDRI float image freed. #6 not confirmed. Details + open items in BACKLOG G12.
+- `q1_adapter_probe.mjs` is headless by default (`HEADED=1` = both), it opened a window on Lukáš's desktop.
+*Čísla* (lean sim iPad, P4 -> new, default cube, 3 rounds, first one on the PC build):
+
+| | Solid | Material Preview |
+|---|---|---|
+| window redraw, ms (best 4 of 8) | 3.2-3.7 -> 2.9-3.1 | 3.7-4.1 -> 3.4-3.8 |
+| render passes per redraw | 68 -> 55 | 52 -> 41 |
+| touched wasm memory, MB | 155-157 -> 134-141 | 197-199 -> 162-163 |
+| renderer process, MB | -13 to -49 | -19 to -48 |
+
+GPU process: no clear change (noise +-30 MB). Volume scene (1 round): touched 218 -> 175 MB.
+*Důkaz*:
+- GPU check: nvidia blackwell. P4: `out/regress_sim_lean_1222p4.log`, `out/regress_pc_1222p4.log`: 0 FAIL (only the known XFAIL ui_translate), journeys 113/113 both, seed_verify 0, web2desk + desk2web PASS, `package_pages` + `pages_win` PASS online + offline.
+- New builds: sim lean: all other regress tests incl. 3 fuzz + seed_verify (0 translations) 0 FAIL (`out/rg_new_gpu.log`, `out/rg_new_rest.log`; `ops_sweeps_extra` not run), 50 of 113 journeys OK. PC: 19 regress tests (`out/rg_new_pc.log`: parity, undo, overlays, MP, paint, H86, EEVEE, Cycles, compositor, GP, fluid, h87, web2desk, desk2web...) + v2_nodesc, v2_bake2, sculpt, interactive PASS.
+*Stav buildů*: `demo/public` + `out/pages` = P4 (fully regressed; Lukáš may publish). P4 copy `out/bak_1222_p4/`, before P4 `out/bak_1222_s3/`. New: `out/pubnew` (lean), `out/pubnewpc` (PC).
+*Co nefunguje*: nothing new known. iPad: nothing from 22. 12. confirmed yet.
+*Co otestovat na iPadu* (Lukáš, after publishing): the list in the run below (H82 dots, data safety, H87 posing, H88 pinch, P5 orbit, P2 Boolean). P4 adds: 10 min normal modeling, open + save a file, import OBJ/FBX, File ▸ Open on a broken file → message, no crash.
+*Co dál*: 1. On `out/pubnew` + `out/pubnewpc`: full PC regress, sim `ops_sweeps_extra` + the other 63 journeys (stage with `scripts/.deploy_public.sh out/pubnew` and `out/pubnewpc pc`). Green → keep, `BLENDER_REF` -> ca4f3523d06, package_pages + pages_win. 2. G12 open items (BACKLOG). 3. Question for Lukáš: iPad undo limit 256 MB/16 steps -> lower? (saves RAM, fewer undo steps).
+*Pushed*: master, fork `ipad-5.3.1` ca4f3523d06 (`BLENDER_REF` stays on P4). Cleanup: vite (started by me) stopped (curl 000), no regress/test/ninja process, 0 test node/Chrome on Windows.
+
 # RUN Tue 22. 12. 00:41 → 07:00 (Opus 5.6) — Stage 0, 1, 1b, 2 done, Stage 3 most of the cheap part
 Výsledek: 🟡 (Stage 0-2 full regress green on PC + sim; Stage 3 only targeted tests, full regress missing; nothing confirmed on the iPad)
 *Co jsem udělal* (details + numbers in BACKLOG G10, H82, H87, G9, H88, G11):
