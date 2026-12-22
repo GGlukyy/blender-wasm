@@ -85,7 +85,7 @@ const kd = async (code, kk, vk, mods = 0) => { for (const type of ["keyDown", "k
 await kd("KeyG", "g", 71); await wait(300); await kd("KeyX", "x", 88); await kd("Slash", "-", 189); await kd("Digit2", "2", 50); await page.keyboard.press("Enter"); await wait(400);
 let v = await t.py("r = [round(x, 3) for x in bpy.context.view_layer.objects.active.location]"); check("#11 G X -2 on a Czech keyboard", !!v && v[0] === -2, v);
 const xray = () => t.py("r = [a for a in bpy.context.window_manager.windows[0].screen.areas if a.type == 'VIEW_3D'][0].spaces[0].shading.show_xray"); const x0 = await xray();
-await kd("KeyY", "z", 90); await page.keyboard.press("Escape"); await wait(400); await page.mouse.move(X, Y); await kd("KeyY", "z", 90, 1); await wait(500); check("#11 Alt+Z on a Czech keyboard = X-Ray", (await xray()) !== x0);
+await kd("KeyY", "z", 90); await page.keyboard.press("Escape"); await wait(400); await page.mouse.move(X, Y); await page.keyboard.down("Alt"); await kd("KeyY", "z", 90, 1); await page.keyboard.up("Alt"); await wait(500); check("#11 Alt+Z on a Czech keyboard = X-Ray", (await xray()) !== x0);
 /* #10 dead key */
 l = await log(`window.dispatchEvent(new KeyboardEvent("keydown", { code: "Equal", key: "Dead", bubbles: true }));`); check("#10 a dead key is not '='", !l.some((e) => e[0] === "EQUAL"), l);
 await finish("g14_input");
