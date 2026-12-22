@@ -94,3 +94,8 @@
 - 22. 12.: WasmFS `FS.writeFile` over a longer file does not truncate (old tail stays) → unlink first.
 - 22. 12.: lean and PC builds share `build-5.3`; switch = `cmake -DWITH_CYCLES=OFF -DWITH_CODEC_FFMPEG=OFF build-5.3` (lean) and ~1300 files recompile (8 min) → collect C++ changes, then build both once.
 - 22. 12.: `pgrep -f X` in a wait loop matches the loop's own command line (endless wait), also with the `[x]` trick when the plain name appears elsewhere in the same command. Use a `.done` marker file.
+- 22. 12.: `libpython3.13.a` (obmalloc.o) bundles its own mimalloc, 284 `mi_*` symbols clash with `-sMALLOC=mimalloc` -> OOB at the first malloc. The missing `mallinfo` was not the cause.
+- 22. 12.: named profile build: `WASM_OPT="O2 -g" WASM_KEEP_NAMES=1 EXTRA_LINK=--profiling-funcs OUT=... bash scripts/.link53.sh` (wasm-opt drops names without `-g`). Attach the CDP profiler before the busy work starts.
+- 22. 12.: touch deltas passed as integers = stutter in slow gestures (most events round to 0) -> keep the fraction.
+- 22. 12.: CDP touch right after a real mouse click lands at the mouse position; `drag_touch_win.sh` is stale because of it.
+- 22. 12.: cache keys built from a pointer (pipeline key with a shader address) hit stale entries when the address is reused -> use a unique id.
