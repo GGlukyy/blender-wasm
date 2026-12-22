@@ -1126,7 +1126,7 @@ const showImportBar = () => {
           const i = first.lastIndexOf("/");
           /* U3: ze souborů přímo (ne složka) spusť operátor rovnou, bez druhého kliknutí v Blenderově prohlížeči: 3. řádek = jména všech souborů */
           const direct = btn === b ? [...files].map((f) => f.name).join("\t") : "";
-          FS.writeFile("/tmp/web_pick.txt", new TextEncoder().encode(first.slice(0, i + 1) + "\n" + first.slice(i + 1) + (direct ? "\n" + direct : "")));
+          window.__fsw("/tmp/web_pick.txt", new TextEncoder().encode(first.slice(0, i + 1) + "\n" + first.slice(i + 1) + (direct ? "\n" + direct : "")));
           n.style.display = "none";
         }
       } catch (err) { btn.textContent = "Error: " + (err && err.message || err); return; }
@@ -1161,7 +1161,7 @@ const importAutoPick = (op, direct, glob) => {
   if (!inp._u4) {
     inp._u4 = true;
     inp.addEventListener("cancel", () => {
-      try { window.Module.FS.writeFile("/tmp/web_pick.txt", new TextEncoder().encode("CANCEL\n")); console.log("U4 picker cancelled"); } catch (_) {}
+      try { window.__fsw("/tmp/web_pick.txt", new TextEncoder().encode("CANCEL\n")); console.log("U4 picker cancelled"); } catch (_) {}
     });
   }
   try { inp.click(); } catch (_) {}
