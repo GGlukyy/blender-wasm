@@ -4,6 +4,19 @@
 - [ ] When desktop GUI must run: Linux Blender in Xvfb if the result is the same, else Windows on a separate hidden desktop (CreateDesktop + STARTUPINFO.lpDesktop: a process there cannot move the user's cursor or take focus). Not possible -> only between 01:00 and 06:00.
 - [ ] Proof: passive cursor + foreground window sampler (like q1_focus) over the whole regress.
 
+## G14 - Input audit touch / Pencil / keyboard (Gemini Carbon 22. 12., `docs/INPUT_AUDIT.md`, 12 findings) - after G13
+Supervisor read the code: #1 #2 #3 #5 #6 #7 #8 and the Shift part of #4 hold in touch.js / main.js / GHOST_SystemWeb.cc. #9-#12 not checked, verify first. Failing synthetic test first for each (the audit gives the sequences), then all touch tests (touch, touch_modal, t8_*, t9*, g4_modal, g5_*, brush_pen, touch_sculpt).
+- [ ] **#1 Pencil pressure** (worst for drawing): pressure/tilt/active are global atomics written by the page thread, read when Blender handles the queued mouse event -> all moves of one frame share the last pressure, the tail of a stroke and quick dabs run with pen inactive = full pressure 1.0. Fix = sample travels WITH its event (queue).
+- [ ] **#3 stuck MMB/LMB**: finger orbit, then Pencil down -> MMB never released; 3 touches during a Pencil stroke -> LMB never released; no reset on blur.
+- [ ] **#7 stale `penModal`**: hardware G/S/F/R/E without a modal (picking a Sculpt brush!) -> the next Pencil stroke does not draw. Use `blenderModal()` instead.
+- [ ] **#2 pointercancel = click** (palm rejection confirms G/R/S, deselects, can trigger 2-finger Undo).
+- [ ] **#8 click timers** (20/90 ms) fire into the next stroke: a stroke started < 90 ms after a tap is cut.
+- [ ] **#5 second finger during a modal** makes the cursor jump and confirms the operator.
+- [ ] **#6 Ctrl stuck after Cmd+Tab** (`cmdRelease` / `heldRemap` missing in `releaseHeldKeys`).
+- [ ] **#4 hardware Shift/Ctrl + finger or Pencil** is ignored (no multi-select, no Shift-smooth).
+- [ ] #11 (Czech Alt+Z, numeric minus), #10 (dead keys), #9 (last point), #12 (soft keyboard offset, needs the iPad): verify, then fix.
+One `resetGesture()` helper probably covers #2 #3 #5 #8 together; do not patch them one by one.
+
 ## G13 - Fresh-eyes review of save / restore / update (supervisor in the cloud, code READING of master 22. 12. 20:30, no Blender run) - do first in Stage 5
 Every item: failing test first. Severity = my estimate.
 - [ ] **G13.1 (high) auto-update throws away finished renders and undelivered exports.** `_upd_tick` (main.js ~2670) only checks RUNNING jobs, `bpy.data.is_dirty` stays False after a render -> state "clean" -> reload 2 s after the last input. Lost: Render Result, exports waiting in /uploads and /tmp behind the "Download" bar, `diskPending` saves (red bar), undo history. Typical victim: user renders 10 min, walks away, a new build gets published. Fix idea: while running never reload by itself if a Render Result exists, `diskPending.size`, or an export was not downloaded yet -> show the bar "new version, tap to update" instead (`#sw-update` exists). Consider: running session = always ask, automatic only before Launch.
