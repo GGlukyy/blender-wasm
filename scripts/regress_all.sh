@@ -223,6 +223,8 @@ run g10_disk scripts/g10_disk_win.sh # G10: picked folder, failing close() never
 run g10_files scripts/g10_files_win.sh # G10: painted image + sound in the autosave, relative paths, iPad limits not saved, unreadable pick
 run g10_bhead scripts/g10_bhead_win.sh # G10: unique 32-bit block addresses in a big .blend
 run h87_subdiv scripts/h87_subdiv_win.sh # H87: GPU subdivision (OpenSubdiv compute) = CPU subdivision, 29 scenes; WGSL seed has its shaders
+run p2_boolean scripts/p2_boolean_win.sh # P2: exact boolean (per-thread GMP cache) = desktop 5.3.1
+run p4_errpath scripts/p4_errpath_win.sh # P4: bad EXR/VDB/OBJ/PLY/STL files = same answers as desktop 5.3.1 (library exceptions still caught)
 run skin_resize scripts/skin_resize_win.sh # 5.3.1 fix 66ea4cf8a2e (skin resize OOB write): Ctrl+A radii + eval verts = desktop 5.3.1
 run shapekey_basis scripts/shapekey_basis_win.sh # 5.3.1 fix 87a46a9a99f: shape key Apply to Basis (driver on a dependent key) = desktop 5.3.1
 run gn_imgcs scripts/gn_imgcs_win.sh # 5.3.1 fix a8fbf5fbdb6: GN Image Texture byte image colorspace (sRGB converted) = desktop 5.3.1

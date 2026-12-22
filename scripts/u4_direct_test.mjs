@@ -5,7 +5,7 @@
 const { chromium } = await import(process.env.PW || "playwright");
 const fs = await import("node:fs");
 const Q = process.env.Q || "";
-const IPAD = /ipad=1/.test(Q);
+const IPAD = /ipad=1/.test(Q + (process.env.SIM_Q || ""));
 fs.mkdirSync("out", { recursive: true });
 fs.writeFileSync("out/u4_tri.obj", "o U4Tri\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nf 1 2 3\nf 1 3 4\nf 1 2 4\nf 2 3 4\n");
 const PY = `import bpy, os, sys

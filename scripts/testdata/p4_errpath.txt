@@ -1,0 +1,27 @@
+OPS P4 exr_ok 64x64 data=True px=16384
+OPS P4 exr_trunc_half 0x0 data=False px=0
+OPS P4 exr_trunc_header 0x0 data=False px=0
+OPS P4 exr_magic_only 0x0 data=False px=0
+OPS P4 exr_garbage_data 0x0 data=False px=0
+OPS P4 png_trunc 0x0 data=False px=0
+OPS P4 jpg_trunc 0x0 data=False px=0
+OPS P4 hdr_trunc 0x0 data=False px=0
+OPS P4 tif_trunc 0x0 data=False px=0
+OPS P4 vdb_missing load=False n=0 err=True
+OPS P4 vdb_trunc load=True n=0 err=False
+OPS P4 vdb_text load=False n=0 err=True
+OPS P4 remesh_ok {'FINISHED'} v=536
+OPS P4 remesh_empty {'CANCELLED'} v=0
+OPS P4 mod_remesh_voxel v=428
+OPS P4 obj_bad {'FINISHED'} new=1
+OPS P4 obj_empty RuntimeError new=0
+OPS P4 stl_trunc {'FINISHED'} new=1
+OPS P4 stl_empty RuntimeError new=0
+OPS P4 ply_bad RuntimeError new=0
+OPS P4 ply_noheader RuntimeError new=0
+OPS P4 ply_huge RuntimeError new=0
+OPS P4 svg_bad {'FINISHED'} new=1
+OPS P4 wav_bad ch=INVALID
+OPS P4 blend_bad OSError
+OPS P4 ocio_bad_space TypeError
+OPS P4 still_alive {'FINISHED'} v=536
