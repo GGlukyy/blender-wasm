@@ -28,6 +28,9 @@ await wait(5000); await t.ctx.setOffline(true); await t.p.locator("#start-btn").
 /* #9 worker that dies while decoding */
 t = await open({}, () => { const W = window.Worker; let n = 0; window.Worker = class extends W { postMessage(m, x) { if (m && m.buf && n++ < 1) { setTimeout(() => this.onerror && this.onerror({ message: "killed" }), 50); return; } super.postMessage(m, x); } }; });
 check("#9 the unpacking worker dies: goes on without a new download", !!(await until(() => ready(t.p), 60)) && t.urls.filter((u) => u === "assets.tar.zst").length <= 4, t.urls.filter((u) => /\.zst$/.test(u)).length); await t.ctx.close();
+/* private window: no OPFS */
+t = await open({}, () => { StorageManager.prototype.getDirectory = async () => { throw new DOMException("private", "UnknownError"); }; }); await until(() => ready(t.p), 60); await t.p.locator("#start-btn").click({ timeout: 3000 }).catch(() => {});
+check("private window (no OPFS): Blender starts and says there is no autosave", !!(await until(() => t.p.evaluate(() => { const e = document.getElementById("autosave-bad"); return e && e.innerText; }), 60)), await t.p.evaluate(() => document.getElementById("start-hang")?.innerText || document.getElementById("autosave-bad")?.innerText)); await t.ctx.close();
 /* #2 hard reload */
 t = await open(); await until(() => ready(t.p), 60); const cdp = await t.ctx.newCDPSession(t.p); await cdp.send("Page.reload", { ignoreCache: true }); await wait(1500);
 check("#2 hard reload recovers", !!(await until(() => t.p.evaluate(() => crossOriginIsolated && !document.getElementById("start-btn").disabled), 60)), await panel(t.p)); await t.ctx.close();

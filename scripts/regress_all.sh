@@ -249,6 +249,7 @@ run fuzz scripts/fuzz_win.sh
 run ui_fuzz scripts/ui_fuzz_win.sh
 run fuzz_obj scripts/fuzz_obj_win.sh
 run s1_links scripts/s1_links_win.sh # 22. 12. S1: published build: a link / file name / script in a .blend cannot run Python, delete data, connect a relay
+run wk_shell env SKIP_BUILD=1 scripts/wk_shell_win.sh # 23. 12.: launcher, service worker, offline, Pencil layer in a REAL WebKit engine (no WebGPU there)
 run g15_boot env SKIP_BUILD=1 scripts/g15_boot_win.sh # 22. 12. G15: bad network, no isolation, no WebGPU, phones, offline before Launch
 TAILN=24 run g14_input scripts/g14_input_win.sh # 22. 12. G14: Pencil pressure per event, palm, stuck buttons, tap + stroke, hardware modifiers, Czech keyboard
 run s1_mcp_link node scripts/s1_mcp_link_test.mjs # 22. 12. S1: a ?mcp= LINK may not connect Blender to a remote relay (remote Python)

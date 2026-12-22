@@ -86,6 +86,29 @@ def reopen():
     base()()
     with ov(): O.object.modifier_add(type='SUBSURF'); O.wm.save_as_mainfile(filepath=TMP + '/r.blend')
     O.wm.open_mainfile(filepath=TMP + '/r.blend')
+def uvs():
+    base('TOP', 'grid', 'EDIT')(); win().scene.tool_settings.use_uv_select_sync = False; big('UV')()
+def uview():
+    with ov('IMAGE_EDITOR'): O.image.view_all(fit_view=True)
+def dope(): keys(); area('GRAPH_EDITOR').ui_type = 'DOPESHEET'
+def dview():
+    with ov('DOPESHEET_EDITOR'): O.action.view_all()
+def seqs():
+    base()(); sc = win().scene; se = sc.sequence_editor_create(); win().workspace.sequencer_scene = sc
+    for i in range(3): se.strips.new_effect('S%d' % i, 'COLOR', i + 1, 1 + i * 20, length=30).color = (1, 0, 0)
+    for x in se.strips: x.select = False
+    sc.frame_current = 12; big('SEQUENCE_EDITOR')()
+def sview():
+    with ov('SEQUENCE_EDITOR'): O.sequencer.view_all()
+def outl(row):   # n-th object row of the outliner, from the top (Scene Collection, Collection, objects…)
+    a = area('OUTLINER'); r = reg(a); h = 20 * bpy.context.preferences.system.ui_scale
+    return lambda: (int(r.x + r.width * .45), int(r.y + r.height - 4 - h * (row + .5)))
+def txt():
+    base()(); t = D.texts.new('T'); big('TEXT_EDITOR', lambda a: setattr(a.spaces.active, 'text', t))()
+VL = []
+def viewline(): rv = area().spaces[0].region_3d; VL[:] = ['view %s rot=%s loc=%s dist=%.3f cursor=%s local=%s' % (rv.view_perspective, r3(rv.view_rotation), r3(rv.view_location), rv.view_distance, r3(win().scene.cursor.location), area().spaces[0].local_view is not None)]
+def O_tool(n):
+    with ov(): O.wm.tool_set_by_id(name=n)
 c0 = P(0, 0, 0)
 CASES = {
  # object mode
@@ -113,6 +136,14 @@ CASES = {
  # editors
  'n_move': (nodes, PY(nview) + WAIT + C(N('Noise Texture')) + K('G') + M(off(N('Noise Texture'), 40, 30)) + K('RET')), 'n_dup': (nodes, PY(nview) + WAIT + C(N('Noise Texture')) + K('s.D') + M(off(N('Noise Texture'), 40, 30)) + K('RET')), 'n_del': (nodes, PY(nview) + WAIT + C(N('Principled BSDF')) + K('X') + WAIT), 'n_mute': (nodes, PY(nview) + WAIT + C(N('Principled BSDF')) + K('M', 'H') + WAIT), 'n_group': (nodes, PY(nview) + WAIT + C(N('Noise Texture')) + K('c.G') + WAIT + K('TAB') + WAIT), 'n_box': (nodes, PY(nview) + WAIT + M(F(.02, .98, 'NODE_EDITOR')) + K('B') + DR([F(.02, .98, 'NODE_EDITOR'), F(.98, .02, 'NODE_EDITOR')])),
  'gr_g': (keys, PY(gview) + WAIT + M(F(.5, .5, 'GRAPH_EDITOR')) + K('A', 'G', 'X', 'FIVE', 'RET')), 'gr_s': (keys, PY(gview) + WAIT + M(F(.5, .5, 'GRAPH_EDITOR')) + K('A', 'S', 'Y', 'TWO', 'RET')), 'gr_click': (keys, PY(gview) + WAIT + C(V('GRAPH_EDITOR', 20, 2)) + K('G', 'Y', 'ONE', 'RET')), 'gr_t': (keys, PY(gview) + WAIT + M(F(.5, .5, 'GRAPH_EDITOR')) + K('A', 'T') + WAIT + K('L') + WAIT), 'gr_del': (keys, PY(gview) + WAIT + C(V('GRAPH_EDITOR', 20, 2)) + K('X') + WAIT + K('RET') + WAIT),
+ # second batch: UV, dope sheet, NLA, sequencer, outliner, text editor, menus, view keys
+ 'uv_g': (uvs, PY(uview) + WAIT + M(F(.5, .5, 'IMAGE_EDITOR')) + K('A', 'G', 'X', 'PERIOD', 'TWO', 'RET')), 'uv_r': (uvs, PY(uview) + WAIT + M(F(.5, .5, 'IMAGE_EDITOR')) + K('A', 'R', 'NINE', 'ZERO', 'RET')), 'uv_box': (uvs, PY(uview) + WAIT + M(V('IMAGE_EDITOR', .1, .1)) + K('a.A', 'B') + DR([V('IMAGE_EDITOR', .1, .1), V('IMAGE_EDITOR', .6, .6)]) + K('G', 'Y', 'PERIOD', 'ONE', 'RET')), 'uv_click': (uvs, PY(uview) + WAIT + K('a.A') + C(V('IMAGE_EDITOR', .5, .5)) + K('G', 'X', 'PERIOD', 'ONE', 'RET')), 'uv_pin': (uvs, PY(uview) + WAIT + M(F(.5, .5, 'IMAGE_EDITOR')) + K('A', 'P', 'W') + WAIT + K('ESC')),
+ 'ds_g': (dope, PY(dview) + WAIT + M(F(.5, .5, 'DOPESHEET_EDITOR')) + K('A', 'G', 'FIVE', 'RET')), 'ds_dup': (dope, PY(dview) + WAIT + M(F(.5, .5, 'DOPESHEET_EDITOR')) + K('A', 's.D', 'NINE', 'RET')), 'ds_click': (dope, PY(dview) + WAIT + C(lambda: V('DOPESHEET_EDITOR', 20, -10)()) + K('X') + WAIT + K('RET') + WAIT), 'ds_frame': (dope, PY(dview) + WAIT + M(F(.5, .5, 'DOPESHEET_EDITOR')) + K('RIGHT_ARROW', 'RIGHT_ARROW', 'UP_ARROW', 's.LEFT_ARROW')),
+ 'sq_g': (seqs, PY(sview) + WAIT + C(V('SEQUENCE_EDITOR', 15, 1.5)) + K('G', 'ONE', 'ZERO', 'RET')), 'sq_cut': (seqs, PY(sview) + WAIT + C(V('SEQUENCE_EDITOR', 15, 1.5)) + K('K')), 'sq_dup': (seqs, PY(sview) + WAIT + C(V('SEQUENCE_EDITOR', 45, 2.5)) + K('s.D', 'FIVE', 'RET')), 'sq_del': (seqs, PY(sview) + WAIT + C(V('SEQUENCE_EDITOR', 45, 2.5)) + K('X') + WAIT), 'sq_mute': (seqs, PY(sview) + WAIT + C(V('SEQUENCE_EDITOR', 15, 1.5)) + K('H')), 'sq_handle': (seqs, PY(sview) + WAIT + C(V('SEQUENCE_EDITOR', 30.6, 1.5)) + K('G', 'FIVE', 'RET')),
+ 'ol_click': (base('FRONT', 'two'), C(lambda: outl(1)())), 'ol_click2': (base('FRONT', 'two'), C(lambda: outl(1)()) + C(lambda: outl(2)(), 'c')), 'ol_hide': (base('FRONT', 'two'), C(lambda: outl(1)()) + K('H') + WAIT), 'ol_del': (base('FRONT', 'two'), C(lambda: outl(2)()) + K('X') + WAIT), 'ol_parent': (base('FRONT', 'two'), DR([lambda: outl(2)(), lambda: outl(1)()], 's', n=10) + WAIT), 'ol_rename': (base('FRONT', 'two'), C(lambda: outl(1)()) + K('F2') + WAIT + K('A', 'B', 'RET') + WAIT),
+ 'tx_type': (txt, C(F(.4, .5, 'TEXT_EDITOR')) + K('A', 'B', 'RET', 'TAB', 'ONE') + K('c.A', 'c.C', 'RIGHT_ARROW', 'c.V')), 'tx_undo': (txt, C(F(.4, .5, 'TEXT_EDITOR')) + K('A', 'B', 'RET', 'C', 'c.Z', 'c.Z')), 'tx_comment': (txt, C(F(.4, .5, 'TEXT_EDITOR')) + K('A', 'RET', 'B', 'c.A', 'c.SLASH')),
+ 'mn_search': (base('TQ', mode='EDIT'), M(c0) + K('F3') + WAIT + K('T', 'R', 'I', 'A', 'N', 'G', 'U', 'L', 'A', 'T') + WAIT + K('RET') + WAIT), 'mn_subsurf': (base(), M(c0) + K('c.TWO')), 'mn_apply': (base(), M(c0) + K('S', 'TWO', 'RET', 'c.A') + WAIT + K('S') + WAIT), 'mn_context': (base('TQ', mode='EDIT'), M(c0) + C(c0, b='RIGHTMOUSE') + WAIT + K('S') + WAIT + K('ESC')), 'mn_shade': (base(), M(c0) + C(c0, b='RIGHTMOUSE') + WAIT + K('S') + WAIT), 'mn_origin': (base('FRONT', mode='EDIT'), M(c0) + K('G', 'X', 'TWO', 'RET', 'TAB') + C(c0, b='RIGHTMOUSE') + WAIT + K('T') + WAIT + K('G') + WAIT + K('ESC')),
+ 'an_insert': (base(), M(c0) + K('I') + WAIT + K('RIGHT_ARROW', 'G', 'X', 'TWO', 'RET', 'I') + WAIT), 'vw_numpad': (base('TQ', persp=True), M(c0) + K('NUMPAD_1', 'NUMPAD_5') + WAIT * 3 + PY(viewline)), 'vw_top': (base('TQ', persp=True), M(c0) + K('NUMPAD_7', 'NUMPAD_4', 'NUMPAD_4', 'NUMPAD_8') + WAIT * 3 + PY(viewline)), 'vw_orbit': (base('TQ', persp=True), DR([c0, P(1, 0, 1)], b='MIDDLEMOUSE') + PY(viewline)), 'vw_pan': (base('TQ', persp=True), DR([c0, off(c0, 120, 60)], 's', 'MIDDLEMOUSE') + PY(viewline)), 'vw_zoom': (base('TQ', persp=True), M(c0) + W(1, 3) + WAIT + PY(viewline)), 'vw_frame': (base('FRONT', 'two'), C(P(2, 0, 0)) + K('NUMPAD_PERIOD') + WAIT * 3 + PY(viewline)), 'vw_local': (base('FRONT', 'two'), C(P(2, 0, 0)) + K('NUMPAD_SLASH') + WAIT * 3 + PY(viewline)), 'vw_cursor': (base('FRONT', 'two'), C(P(1, 0, 1), 's', 'RIGHTMOUSE') + PY(viewline)), 'gz_move': (base('FRONT'), PY(lambda: O_tool('builtin.move')) + WAIT * 2 + M(P(.8, 0, 0), P(.85, 0, 0)) + WAIT + DR([P(.85, 0, 0), P(2, 0, 0)]) + WAIT), 'tl_extrude': (base('TOP', 'grid', 'EDIT', 'DESELECT', (False, False, True)), C(P(.25, .25, 0)) + PY(lambda: O_tool('builtin.inset_faces')) + WAIT * 2 + DR([P(1.5, .25, 0), P(1.3, .25, 0)]) + WAIT), 'tl_box': (base('TOP', 'grid', 'EDIT', 'DESELECT'), DR([P(-1.7, -1.7, 0), P(.2, .2, 0)])),
  # undo after reopening a file (A1)
  'reopen_undo': (reopen, M(c0) + K('G', 'X', 'TWO', 'RET', 'TAB', 'c.B', 'PERIOD', 'TWO', 'RET', 'TAB', 'c.Z', 'c.Z', 'c.Z', 'cs.Z')), 'reopen_undo_all': (reopen, M(c0) + K('G', 'X', 'TWO', 'RET', 'S', 'TWO', 'RET', 'c.Z', 'c.Z', 'c.Z', 'c.Z')),
 }
@@ -149,6 +180,11 @@ def canon():
         if m.node_tree:
             for n in sorted(m.node_tree.nodes, key=lambda n: n.name): L.append('node %s %s sel=%s mute=%s hide=%s (%.0f,%.0f)' % (n.bl_idname, n.name, n.select, n.mute, n.hide, *n.location))
             L += sorted('link %s.%s -> %s.%s' % (l.from_node.name, l.from_socket.name, l.to_node.name, l.to_socket.name) for l in m.node_tree.links)
+    for t in D.texts: L.append('text ' + repr(t.as_string()))
+    if win().scene.sequence_editor: L += ['strip %s ch=%d %d..%d sel=%s mute=%s' % (x.name, x.channel, x.left_handle, x.right_handle, x.select, x.mute) for x in sorted(win().scene.sequence_editor.strips, key=lambda x: x.name)]
+    for m in D.meshes:
+        for u in m.uv_layers: L.append('uv %s %s pin=%d' % (m.name, r3((sum(x.vector.x for x in u.uv), sum(x.vector.y for x in u.uv), sum(x.vector.x ** 2 for x in u.uv), sum(x.vector.y ** 2 for x in u.uv))), sum(p.value for p in u.pin) if u.pin else 0))
+    L.append('frame %d smooth=%d' % (win().scene.frame_current, sum(p.use_smooth for m in D.meshes for p in m.polygons))); L += VL; VL.clear()
     for g in D.node_groups: L.append('group %s %d nodes' % (g.name, len(g.nodes)))
     return L
 ONLY = [x for x in os.environ.get('EV_ONLY', globals().get('EV_ONLY_', '')).split(',') if x]

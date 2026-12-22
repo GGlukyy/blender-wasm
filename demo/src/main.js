@@ -2323,7 +2323,9 @@ window.__blenderFileOpenHook = async () => {
 /* M6: after a GPU loss / killed tab iOS can keep the dead page's OPFS file locks, so the next start hangs
  * on "Loading Blender…" with no explanation. If no frame arrives in time, say what to do and offer a
  * start without persistent storage (?safe=1: HOME in memory, no OPFS). */
-const SAFE_MODE = new URLSearchParams(location.search).get("safe") === "1";
+let SAFE_MODE = new URLSearchParams(location.search).get("safe") === "1";
+/* A private window (Safari) or blocked site data has no OPFS: Blender would wait for it for ever → start without it and say so. */
+const opfsWorks = () => Promise.race([(async () => { try { const d = await navigator.storage.getDirectory(); await d.getDirectoryHandle("home", { create: true }); return true; } catch (e) { console.warn("no browser storage (OPFS):", String(e)); return false; } })(), new Promise((r) => setTimeout(() => r(true), 5000))]); /* no answer in 5 s = locked after a crash, the watchdog handles it */
 function startWatchdog() {
   const ms = +(window.__WATCHDOG_MS || 45000);
   setTimeout(() => {
@@ -2418,6 +2420,7 @@ async function start() {
 // iPad Safari má malý limit na tab → pro nové soubory / startup scénu 128 MB (-380 MB). Přepsat: ?shadowpool=512 (hodnoty enumu v MB).
 const SHADOW_POOL = (new URLSearchParams(location.search).get("shadowpool") || "128").replace(/[^0-9]/g, "") || "128";
 const AUTOSAVE_S = (new URLSearchParams(location.search).get("autosave") || "30").replace(/[^0-9]/g, "") || "30";
+if (!SAFE_MODE && !(await opfsWorks())) { SAFE_MODE = true; const t = setInterval(() => { if ((window.__BGUI__ || {}).window) { clearInterval(t); showAutosaveFail("no opfs"); } }, 1000); }
 const AS = await autosaveSlot(); /* G13.5 */
 /* R1a: after a killed tab the autosave of the last session opens by itself (banner "Obnoveno z HH:MM · Zahodit"). ?restore=ask = old popup,
  * ?restore=no = nothing. Automation (?auto=, __BARGS) keeps the popup so tests stay deterministic. */
