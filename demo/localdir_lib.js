@@ -31,6 +31,12 @@ addToLibrary({
     {{{ makeSetValue('errPtr', 0, 'err', 'i32') }}};
     _emscripten_proxy_finish(ctx);
   },
+  _wasmfs_localdir_commit__deps: ['$wasmFS$backends', 'emscripten_proxy_finish'],
+  _wasmfs_localdir_commit: async function (ctx, backend, file, errPtr) {
+    var err = await wasmFS$backends[backend].commit(file);
+    {{{ makeSetValue('errPtr', 0, 'err', 'i32') }}};
+    _emscripten_proxy_finish(ctx);
+  },
   _wasmfs_localdir_move__deps: ['$wasmFS$backends', 'emscripten_proxy_finish'],
   _wasmfs_localdir_move: async function (ctx, backend, fromPtr, toPtr, errPtr) {
     var err = await wasmFS$backends[backend].move(UTF8ToString(fromPtr), UTF8ToString(toPtr));
@@ -138,8 +144,15 @@ addToLibrary({
 
     // Per-path pending writable stream + debounced flush. Closing a
     // FileSystemWritableFileStream is what actually commits to disk.
+    // G10 #5: a failed close() (disk full, permission revoked) means the file on
+    // disk is NOT what was written; the error must reach the writer.
     const streams = new Map(); // path -> { stream, timer }
+    const closing = new Map(); // path -> Promise of the close() in progress
+    const failed = new Map();  // path -> -errno of a failed commit, until the file is rewritten
+    const errnoOf = (e) => (e && e.name === 'QuotaExceededError') ? -{{{ cDefs.ENOSPC }}} :
+      (e && e.name === 'NotAllowedError') ? -{{{ cDefs.EACCES }}} : -{{{ cDefs.EIO }}};
     const openStream = async (fh, path) => {
+      if (closing.has(path)) await closing.get(path);
       let s = streams.get(path);
       if (s) {
         if (s.timer) { clearTimeout(s.timer); s.timer = null; }
@@ -156,12 +169,22 @@ addToLibrary({
       if (s.timer) clearTimeout(s.timer);
       s.timer = setTimeout(() => { flushStream(path); }, 250);
     };
+    // Commit pending writes of `path`; 0 or the -errno of this or an earlier failed commit.
     const flushStream = async (path) => {
+      if (closing.has(path)) await closing.get(path);
       const s = streams.get(path);
-      if (!s) return;
-      streams.delete(path);
-      if (s.timer) { clearTimeout(s.timer); s.timer = null; }
-      try { await s.stream.close(); } catch (e) {}
+      if (s) {
+        streams.delete(path);
+        if (s.timer) { clearTimeout(s.timer); s.timer = null; }
+        const p = s.stream.close().catch((e) => {
+          console.error('localdir: writing ' + path + ' failed: ' + (e && e.message || e));
+          failed.set(path, errnoOf(e));
+        });
+        closing.set(path, p);
+        await p;
+        closing.delete(path);
+      }
+      return failed.get(path) || 0;
     };
 
     // Parent directory handle + leaf name of a relative path.
@@ -185,8 +208,11 @@ addToLibrary({
           const dir = await getDir();
           if (!dir) return -{{{ cDefs.EBADF }}};
           if (!(await ensureWritable(dir))) return -{{{ cDefs.EACCES }}};
-          if (streams.has(from)) await flushStream(from);
-          if (streams.has(to)) await flushStream(to);
+          /* Never replace a good file with one that did not reach the disk. */
+          const err = await flushStream(from);
+          if (err) return err;
+          await flushStream(to);
+          failed.delete(to);
           const dst = await parentOf(dir, to, /*create=*/ true);
           let src;
           try { src = await resolve(dir, from); } catch (e) {
@@ -222,7 +248,8 @@ addToLibrary({
           const dir = await getDir();
           if (!dir) return -{{{ cDefs.EBADF }}};
           if (!(await ensureWritable(dir))) return -{{{ cDefs.EACCES }}};
-          if (streams.has(path)) await flushStream(path);
+          await flushStream(path);
+          failed.delete(path);
           forget(path);
           const p = await parentOf(dir, path);
           try { await p.d.removeEntry(p.name); } catch (e) {
@@ -234,12 +261,20 @@ addToLibrary({
         }
       },
 
+      commit: async (file) => {
+        try {
+          return await flushStream(UTF8ToString(__wasmfs_localdir_get_file_path(file)));
+        } catch (e) {
+          return errnoOf(e);
+        }
+      },
+
       allocFile: async () => {},
       freeFile: async (file) => {
         // File node going away: commit any pending stream.
         try {
           const path = UTF8ToString(__wasmfs_localdir_get_file_path(file));
-          if (streams.has(path)) await flushStream(path);
+          await flushStream(path);
         } catch (e) {}
       },
 
@@ -251,6 +286,7 @@ addToLibrary({
           if (!(await ensureWritable(dir))) return -{{{ cDefs.EACCES }}};
           const path = UTF8ToString(__wasmfs_localdir_get_file_path(file));
           const fh = await resolve(dir, path, /*create=*/ true);
+          if (offset === 0) failed.delete(path); // rewritten from scratch
           const stream = await openStream(fh, path);
           // Copy out of the wasm heap: the stream write is async and the heap
           // view may be detached/reused by then.
@@ -259,7 +295,7 @@ addToLibrary({
           scheduleFlush(path);
           return length;
         } catch (e) {
-          return -{{{ cDefs.EIO }}};
+          return errnoOf(e);
         }
       },
 
@@ -268,7 +304,7 @@ addToLibrary({
           const dir = await getDir();
           if (!dir) return 0;
           const path = UTF8ToString(__wasmfs_localdir_get_file_path(file));
-          if (streams.has(path)) await flushStream(path); // fresh size
+          await flushStream(path); // fresh size
           const fh = await resolve(dir, path);
           return (await fh.getFile()).size;
         } catch (e) {
@@ -283,6 +319,7 @@ addToLibrary({
           if (!(await ensureWritable(dir))) return -{{{ cDefs.EACCES }}};
           const path = UTF8ToString(__wasmfs_localdir_get_file_path(file));
           const fh = await resolve(dir, path, /*create=*/ true);
+          if (size === 0) failed.delete(path); // rewritten from scratch
           const stream = await openStream(fh, path);
           await stream.truncate(size);
           scheduleFlush(path);
@@ -298,7 +335,7 @@ addToLibrary({
           const dir = await getDir();
           if (!dir) return -{{{ cDefs.EBADF }}};
           const path = UTF8ToString(__wasmfs_localdir_get_file_path(file));
-          if (streams.has(path)) await flushStream(path); // see our own writes
+          await flushStream(path); // see our own writes
           const fh = await resolve(dir, path);
           const f = await fh.getFile();
           if (offset >= f.size) return 0;

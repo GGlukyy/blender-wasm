@@ -35,6 +35,7 @@ extern "C" {
 void _wasmfs_create_localdir_backend_js(wasmfs::backend_t);
 // Async hooks on the backend's proxy worker; each writes 0 or -errno to *err.
 void _wasmfs_localdir_set_size(em_proxying_ctx* ctx, void* backend, void* file, off_t size, int* err);
+void _wasmfs_localdir_commit(em_proxying_ctx* ctx, void* backend, void* file, int* err);
 void _wasmfs_localdir_move(em_proxying_ctx* ctx, void* backend, const char* from, const char* to, int* err);
 void _wasmfs_localdir_remove(em_proxying_ctx* ctx, void* backend, const char* path, int* err);
 }
@@ -45,9 +46,40 @@ class LocalDirFile : public ProxiedAsyncJSImplFile {
   std::string filePath;
   emscripten::ProxyWorker& proxy;
 
+  bool written = false; // since the last close()
+
+  // close() commits the pending stream, so a full disk / revoked permission is reported to the writer (G10 #5).
+  int close() override {
+    if (!written) {
+      return 0;
+    }
+    written = false;
+    int err = 0;
+    proxy([&](auto ctx) {
+      _wasmfs_localdir_commit(ctx.ctx, getBackend(), static_cast<ProxiedAsyncJSImplFile*>(this), &err);
+    });
+    return err;
+  }
+
+  ssize_t write(const uint8_t* buf, size_t len, off_t offset) override {
+    ssize_t result;
+    written = true;
+    proxy([&](auto ctx) {
+      _wasmfs_jsimpl_async_write(ctx.ctx,
+                                 js_index_t(getBackend()),
+                                 js_index_t(static_cast<ProxiedAsyncJSImplFile*>(this)),
+                                 buf,
+                                 len,
+                                 offset,
+                                 &result);
+    });
+    return result;
+  }
+
   // ProxiedAsyncJSImplFile traps here; open(O_TRUNC) of an existing file needs it.
   int setSize(off_t size) override {
     int err = 0;
+    written = true;
     proxy([&](auto ctx) {
       _wasmfs_localdir_set_size(ctx.ctx, getBackend(), static_cast<ProxiedAsyncJSImplFile*>(this), size, &err);
     });
