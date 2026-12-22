@@ -4,6 +4,18 @@
 - [ ] When desktop GUI must run: Linux Blender in Xvfb if the result is the same, else Windows on a separate hidden desktop (CreateDesktop + STARTUPINFO.lpDesktop: a process there cannot move the user's cursor or take focus). Not possible -> only between 01:00 and 06:00.
 - [ ] Proof: passive cursor + foreground window sampler (like q1_focus) over the whole regress.
 
+## G15 - Boot audit, first visit (Gemini Carbon 22. 12., `docs/BOOT_AUDIT.md`, 10 findings) - release relevant, after G14
+Supervisor read the code: #1 #2 #4 #6 #7 #8 #9 hold in main.js. #3 #5 #10 plausible, not checked.
+- [ ] **#1 errors before Launch are invisible**: top-level await fails (manifest / 4x download / OOM while decompressing) -> splash stays on "loading" for ever; fatal panel and error listeners exist only inside start(). Move them up + Reload button.
+- [ ] **#4 stalled download never ends**: no inactivity timeout on `reader.read()`, version.json, manifest.json (school / hotel wifi). Abort after ~20 s without data -> existing retry.
+- [ ] **#2 no `crossOriginIsolated` gate** (private window, SW blocked, hard reload): downloads everything, then hangs and blames an "iPad file lock".
+- [ ] **#6 blender.js: no onerror, not precached** -> offline between "Ready" and Launch = 45 s silence. Also the wrong iPad text on desktop.
+- [ ] **#7 iPhone / Android get the heavy PC build** (`IPAD_DEVICE` only). Lean build + honest note "made for iPad and computer".
+- [ ] **#8 no WebGPU: still downloads 50-80 MB**; message does not name Mac Safari / Firefox versions (check current support before writing numbers).
+- [ ] **#3 captive portal HTML gets into the SW cache** and stays. CAREFUL with the proposed `.zst` SKIP in sw.js: PREV rollback (G10 #16) restores the old build from the SW cache while H77 wipes BIN_CACHE -> skipping .zst would break the offline rollback. Prefer: never cache redirected responses / text/html for .js .json .wasm .zst .woff2.
+- [ ] #9 zstd worker failure deletes a good cache, #5 mix of two builds, #10 progress bar.
+Test with Playwright route mocking, one test file `g15_boot`.
+
 ## G14 - Input audit touch / Pencil / keyboard (Gemini Carbon 22. 12., `docs/INPUT_AUDIT.md`, 12 findings) - after G13
 Supervisor read the code: #1 #2 #3 #5 #6 #7 #8 and the Shift part of #4 hold in touch.js / main.js / GHOST_SystemWeb.cc. #9-#12 not checked, verify first. Failing synthetic test first for each (the audit gives the sequences), then all touch tests (touch, touch_modal, t8_*, t9*, g4_modal, g5_*, brush_pen, touch_sculpt).
 - [ ] **#1 Pencil pressure** (worst for drawing): pressure/tilt/active are global atomics written by the page thread, read when Blender handles the queued mouse event -> all moves of one frame share the last pressure, the tail of a stroke and quick dabs run with pen inactive = full pressure 1.0. Fix = sample travels WITH its event (queue).
