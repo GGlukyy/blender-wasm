@@ -2891,6 +2891,7 @@ window.Module = {
       if (new URLSearchParams(location.search).get("nocompute") === "1") ENV.WGPU_NO_COMPUTE = "1";
       { const _nd = new URLSearchParams(location.search).get("nodualsrc"); if (_nd === "1" || (_nd !== "0" && (_isIpadUA || _isWebKit || window.__noDualSrc))) ENV.WGPU_NO_DUALSRC = "1"; } /* H26-B: Safari neumí pipeline s dual-source blendem (GP kompozice) */
       console.log("WEB_FLAGS " + JSON.stringify({ nodualsrc: ENV.WGPU_NO_DUALSRC || "0", mp_lite: MP_LITE, pool: POOL_N, bp: ENV.WGPU_BP || "0", webkit: _isWebKit, ipad_ua: _isIpadUA }));
+      { const _db = new URLSearchParams(location.search).get("depthbias"); if (_db === "1" || (_db !== "0" && (_isIpadUA || _isWebKit || new URLSearchParams(location.search).get("ipad") === "1"))) ENV.BLENDER_WEB_DEPTH_BIAS = "1"; } /* H82: dark dots, WebKit loses "depth equal" samples; ?depthbias=0/1 to compare */
       if (new URLSearchParams(location.search).get("compilelog") === "1") ENV.WGPU_LOG_COMPILE = "1";
       if (new URLSearchParams(location.search).get("drawlog") === "1") ENV.WGPU_LOG_DRAWS = "1";
       if (new URLSearchParams(location.search).get("iconprev") === "1") ENV.BLENDER_WEB_ICON_PREVIEWS = "1";

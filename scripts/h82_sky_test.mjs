@@ -35,10 +35,10 @@ const browser = await chromium.launch({ headless: false, executablePath: process
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
 let ready = false;
 page.on("console", (m) => { const t = m.text().trim(); if (t === "H82READY") ready = true;
-  if (/^H82 |MPLITE_EEVEE|RuntimeError|abort\(|Error/.test(t)) console.log("H82LOG " + t.slice(0, 200)); });
+  if (/^H82 |WGPU_DEPTH_BIAS|MPLITE_EEVEE|RuntimeError|abort\(|Error/.test(t)) console.log("H82LOG " + t.slice(0, 200)); });
 page.on("pageerror", (e) => console.log("PAGEERROR", String(e).slice(0, 200)));
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
-await page.goto("http://localhost:5173/?perf=1&tel=0&" + Q, { waitUntil: "load" });
+await page.goto((process.env.BASE || "http://localhost:5173/") + "?perf=1&tel=0&" + Q, { waitUntil: "load" });
 await page.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {});
 await page.getByRole("button", { name: /Launch Blender|Spustit/ }).click();
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
