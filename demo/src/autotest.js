@@ -8,6 +8,7 @@ import { TOUR_PY, tourRun, tourReply } from "./tour.js";
 const telEvent = (k, d) => { if (k === "auto_done") window.__AUTO_DONE = d.name; _telEvent(k, d); };
 
 const _q = new URLSearchParams(location.search);
+const _word = (k, d) => (_q.get(k) || d).replace(/[^\w-]/g, ""); /* goes into Python source */
 export const AUTO = _q.get("auto") || "";
 
 const PY_HEAD = `import bpy, sys, os
@@ -94,7 +95,7 @@ if 'SOAK_SCENE' == 'vol':      # H50: kostka s Principled Volume + 4 barevná sv
     for i, c in enumerate([(1, 0, 0), (0, 1, 0), (0, 0, 1)]):
         ld = bpy.data.lights.new('VL%d' % i, 'POINT'); ld.color = c; ld.energy = 800
         lo = bpy.data.objects.new('VL%d' % i, ld); lo.location = (3 * (i - 1), -3, 3); bpy.context.scene.collection.objects.link(lo)
-_gated(lambda: (_mp(), bpy.app.timers.register(_soak, first_interval=4.0)))`.replace('SOAK_SEC', String(+_q.get("soaksec") || 600)).replace('SOAK_MODE', _q.get("soakmode") || "lmo").replace('SOAK_SCENE', _q.get("soakscene") || ""),
+_gated(lambda: (_mp(), bpy.app.timers.register(_soak, first_interval=4.0)))`.replace('SOAK_SEC', String(+_q.get("soaksec") || 600)).replace('SOAK_MODE', _word("soakmode", "lmo")).replace('SOAK_SCENE', _word("soakscene", "")),
   ws: PY_HEAD + `
 _ws = [None, 0]
 def _next():
@@ -113,7 +114,7 @@ def _load():
     _say('AUTO_STEP tmpl_loaded')
     bpy.app.timers.register(lambda: (_say('AUTO_DONE tmpl'), None)[1], first_interval=30.0, persistent=True)
     return None
-_gated(lambda: bpy.app.timers.register(_load, first_interval=2.0))`.replace('TMPL_NAME', _q.get("tmpl") || "2D_Animation").replace('TMPL_NAME', _q.get("tmpl") || "2D_Animation"),
+_gated(lambda: bpy.app.timers.register(_load, first_interval=2.0))`.replace('TMPL_NAME', _word("tmpl", "2D_Animation")).replace('TMPL_NAME', _word("tmpl", "2D_Animation")),
   rendered: PY_HEAD + `
 _r = [0]
 def _sw():

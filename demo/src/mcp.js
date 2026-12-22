@@ -171,7 +171,7 @@ export function startMcp(cfg0, canvas, log) {
       res({ png_base64: c.toDataURL("image/png").split(",")[1], width: c.width, height: c.height });
     } catch (e) { rej(e); }
   }));
-  let cfg = null, ws = null, timer = null;
+  let cfg = null, ws = null, timer = null; const approved = new Set();
   /* unlink first: wasmfs writeFile does not truncate, a shorter status would keep the old tail and break json.load */
   const setStatus = (state, msg = "") => { try { try { FS().unlink(STATUS); } catch {} FS().writeFile(STATUS, JSON.stringify({ state, msg })); } catch {} };
   const open = () => {
@@ -205,6 +205,8 @@ export function startMcp(cfg0, canvas, log) {
     if (d.action === "disconnect") disconnect();
     else if (d.action === "connect") {
       const r = mcpValidate(d.url, d.token);
+      /* S1: this file can be written by any Python (a script inside an opened .blend), so the user has to agree to the address */
+      if (!r.error && !approved.has(r.url)) { if (window.confirm("Let another program control Blender?\n\n" + r.url + "\n\nIt can read and change your scenes and files. Allow it only if you started this connection yourself (Blender Web MCP add-on).")) approved.add(r.url); else r.error = "not allowed by the user"; }
       if (r.error) { disconnect(); setStatus("error", r.error); } else connect(r);
     }
   }, 500);

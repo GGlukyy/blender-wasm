@@ -126,6 +126,7 @@ export function installTouch(canvas) {
   /* Modal operators started from the key bar (G/R/S/E…): a finger would orbit instead of moving the
    * cursor, so while "armed" one finger is a TRACKPAD (relative cursor move, tap = confirm click). */
   let modalArmed = false;
+  let penBtn = 0;           /* button the Pencil holds (barrel button = right) */
   let modalDrag = false;    /* B (box select) needs press-drag-release: pad finger acts as the left button */
   let modalTaps = 1;        /* taps that confirm before the pad switches off (loop cut = 2, knife = until Enter) */
   /* H11b: a modal operator is running (key bar OR hardware keyboard F/G/R/S/E). Pencil down must not press
@@ -136,7 +137,8 @@ export function installTouch(canvas) {
     if (e.code === "Escape" || e.code === "Enter") penModal = false;
     else if (/^Key[FGRSE]$/.test(e.code) && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName || "")) penModal = true;
   }, true);
-  let curX = 0, curY = 0;   /* last cursor position we sent to Blender */
+  let curX = innerWidth / 2, curY = innerHeight / 2;   /* last cursor position we sent to Blender */
+  window.addEventListener("resize", () => { curX = Math.min(curX, innerWidth - 1); curY = Math.min(curY, innerHeight - 1); });   /* rotation, Split View */
   canvas.addEventListener("mousemove", (e) => { if (e.isTrusted) { curX = e.clientX; curY = e.clientY; } }, true);   /* real mouse/trackpad */
   let padNoMods = false;    /* pad moves/taps must not carry the sticky Ctrl/Shift used to start the operator */
   let padBase = null;       /* {bx, by, px, py} for the current trackpad drag */
@@ -170,7 +172,7 @@ export function installTouch(canvas) {
   const flushHeld = () => {
     clearTimeout(heldTimer); heldTimer = 0;
     const q = held; held = null;
-    if (q) mouse("mousemove", q.x, q.y, 0, q.buttons, {}, false, true);
+    for (const m of q || []) mouse("mousemove", m.x, m.y, 0, m.buttons, {}, false, true);
   };
   /* T8(b): finger drags (orbit, UI drag) send at most one move per animation frame, like Chrome does
    * for a real mouse. Uncoalesced 120 Hz touch moves halved Blender's frame rate (Solid orbit 28 fps vs
@@ -187,6 +189,21 @@ export function installTouch(canvas) {
     rafMove = { x, y, buttons, extra };
     if (!rafId) rafId = requestAnimationFrame(flushRaf);
   };
+  /* G14 #4: the hardware Shift/Ctrl/Alt really held now (Cmd = Ctrl). GHOST takes the modifiers from every mouse event, so without
+   * them a finger or Pencil would switch a held Shift off. */
+  const hw = { Shift: false, Control: false, Alt: false };
+  for (const n of ["keydown", "keyup"]) window.addEventListener(n, (e) => { if (e.isTrusted && e.key in hw) hw[e.key] = n === "keydown"; }, true);
+  const pm = { s: false, c: false, a: false };   /* the same from the finger / Pencil event (Cmd never gets to the listener above) */
+  const setMods = (e) => { pm.s = e.shiftKey; pm.c = e.ctrlKey || e.metaKey; pm.a = e.altKey; };
+  /* G14 #1: the Pencil sample (pressure, tilt) goes into the event itself (screenX/Y, GHOST does not use them otherwise; whole numbers
+   * under 2^24, they pass through a float). Blender reads several events per frame: a shared "latest sample" gave all of them the last
+   * pressure, and none to the end of a stroke. Decoded in web_tablet_data(), GHOST_SystemWeb.cc. */
+  let pen = null;
+  const penXY = () => {
+    if (!pen) return {};
+    const t = (deg) => 256 + Math.round(Math.max(-1, Math.min(1, (deg || 0) / 90)) * 255);
+    return { screenX: -1000000 - Math.round(Math.max(0, Math.min(1, pen.pressure || 0)) * 4095), screenY: t(pen.tiltX) + t(pen.tiltY) * 512 };
+  };
   const mouse = (type, x, y, button, buttons, extra = {}, fromPad = false, fromHeld = false, fromRaf = false) => {
     if (rafMove && !fromRaf) {   /* a press/release (or other move) must see the latest drag position first */
       cancelAnimationFrame(rafId); rafId = 0;
@@ -196,30 +213,41 @@ export function installTouch(canvas) {
       clearTimeout(padTimer); padTimer = 0;
       if (type === "mousemove") padPending = null; else flushPad();
     }
-    if (heldTimer && !fromHeld) {   /* press still settling: keep only the newest move, send it before anything else */
-      if (type === "mousemove") { held = { x, y, buttons }; return; }
+    if (heldTimer && !fromHeld) {   /* press still settling: keep the moves (a 2D brush stroke needs its curve), send them before anything else */
+      if (type === "mousemove") { (held = held || []).push({ x, y, buttons }); return; }
       flushHeld();
     }
     curX = x; curY = y;
     canvas.dispatchEvent(new MouseEvent(type, {
       bubbles: true, cancelable: true, view: window,
       clientX: x, clientY: y, button, buttons,
-      shiftKey: !padNoMods && sticky.shift || !!extra.shift,
-      ctrlKey: !padNoMods && sticky.ctrl || !!extra.ctrl,
-      altKey: !padNoMods && sticky.alt,
+      shiftKey: !padNoMods && sticky.shift || !!extra.shift || hw.Shift || pm.s,
+      ctrlKey: !padNoMods && sticky.ctrl || !!extra.ctrl || hw.Control || pm.c,
+      altKey: !padNoMods && sticky.alt || hw.Alt || pm.a,
+      ...penXY(),
     }));
   };
 
   /* A click needs real time between press and release: Blender derives CLICK vs DRAG from the
    * press/release events, and events dispatched in one JS tick can be handled as one batch. */
+  let clickRun = null;   /* the release of a click still to come: {x, y, button, down, timer} */
+  const clickStep = () => {
+    const c = clickRun; if (!c) return;
+    clearTimeout(c.timer);
+    if (!c.down) { c.down = true; c.timer = setTimeout(clickStep, 70); mouse("mousedown", c.x, c.y, c.button, 1 << c.button); }
+    else { clickRun = null; mouse("mouseup", c.x, c.y, c.button, 0); }
+  };
+  /* G14 #8: the next touch ends a running click first, else its release would cut the new stroke */
+  const flushClick = () => { while (clickRun) clickStep(); };
   const click = (x, y, button) => {
+    flushClick();
     mouse("mousemove", x, y, 0, 0);
-    setTimeout(() => mouse("mousedown", x, y, button, 1 << button), 20);
-    setTimeout(() => mouse("mouseup", x, y, button, 0), 90);
+    clickRun = { x, y, button, down: false, timer: setTimeout(clickStep, 20) };
   };
 
-  /* Pencil pressure/tilt -> GHOST tablet data (see blender_web_pen in GHOST_SystemWeb.cc). */
+  /* Pencil pressure/tilt for the following mouse events (builds before 23. 12. read the shared blender_web_pen instead). */
   const penData = (active, e) => {
+    pen = active ? { pressure: e.pressure, tiltX: e.tiltX, tiltY: e.tiltY } : null;
     const f = window.Module && window.Module._blender_web_pen;
     if (f) f(active ? 1 : 0, active ? (e.pressure || 0) : 0, (e.tiltX || 0) / 90, (e.tiltY || 0) / 90);
   };
@@ -235,6 +263,7 @@ export function installTouch(canvas) {
     const a = new Int32Array(M.HEAPU8.buffer, M._blender_web_viewport_rects(), 33);
     const n = a[0];
     if (n === 0) return !strict;
+    const cr = canvas.getBoundingClientRect(); x -= cr.left; y -= cr.top;   /* Blender's rectangles count from the canvas; iPadOS moves it for the soft keyboard */
     if (M._blender_web_viewport_holes) { /* T3: Adjust Last Operation panel over the viewport = UI (drag its values) */
       const h = new Int32Array(M.HEAPU8.buffer, M._blender_web_viewport_holes(), 33);
       for (let i = 0; i < h[0]; i++) if (x >= h[1 + 4 * i] && y >= h[2 + 4 * i] && x <= h[3 + 4 * i] && y <= h[4 + 4 * i]) return false;
@@ -249,6 +278,7 @@ export function installTouch(canvas) {
     const M = window.Module;
     if (!M || !M._blender_web_gizmo_any || !M._blender_web_viewport_rects || !M.HEAPU8 || M._blender_web_gizmo_any() !== 0) return true;
     const a = new Int32Array(M.HEAPU8.buffer, M._blender_web_viewport_rects(), 33);
+    const cr = canvas.getBoundingClientRect(); x -= cr.left; y -= cr.top;
     for (let i = 0; i < a[0]; i++) {
       const x1 = a[3 + 4 * i], y0 = a[2 + 4 * i];
       if (x <= x1 && x >= x1 - NAV_GIZMO_W && y >= y0 && y <= y0 + NAV_GIZMO_H) return true;
@@ -280,6 +310,8 @@ export function installTouch(canvas) {
   };
   let lastPen = -1e9;   /* palm resting while drawing with the Pencil must not undo */
   const blenderModal = () => (window.Module && window.Module._blender_web_modal_running ? window.Module._blender_web_modal_running() : 0);   /* G4 */
+  /* #7: F/G/R/S/E on a hardware keyboard may only pick a brush; Blender knows whether an operator runs (old builds: guess by the key) */
+  const modalRuns = () => (window.Module && window.Module._blender_web_modal_running ? blenderModal() === 1 : penModal);
   const multiTap = (n) => {
     const a = document.activeElement;
     if (modalArmed || blenderModal() || (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"))) return;
@@ -312,25 +344,51 @@ export function installTouch(canvas) {
     two = null;
   };
 
+  /* G14 #2/#3/#5: ends the running gesture without a click and lets go of the button it holds: a Pencil takes over from a finger,
+   * the browser cancels a touch (palm, system gesture), the page loses the focus. */
+  const flushPress = () => { if (padBase && padBase.press) { clearTimeout(padBase.press); padBase.press = 0; mouse("mousedown", padBase.bx, padBase.by, 0, 1); holdMoves(); } };
+  const endPad = () => { mode = "idle"; setTimeout(() => { if (mode !== "pad") padNoMods = false; }, 150); };
+  const resetGesture = () => {
+    clearTimeout(longTimer); flushClick();
+    const p = [...pointers.values()].pop(), x = p ? p.x : curX, y = p ? p.y : curY;
+    if (mode === "pen") { mouse("mouseup", x, y, penBtn, 0); penData(false, {}); }
+    else if (mode === "penmodal") penData(false, {});
+    else if (mode === "orbit") mouse("mouseup", x, y, 1, 0);
+    else if (mode === "uidrag") mouse("mouseup", x, y, 0, 0);
+    else if (mode === "two") endTwo();
+    else if (mode === "pad") {
+      if (padBase.down) { flushPress(); mouse("mouseup", curX, curY, 0, 0); modalArmed = false; modalDrag = false; updateArmed(); }
+      endPad();
+    }
+    if (tapG) tapG.moved = true;
+    mode = "ignore";
+  };
+  const loseFocus = () => { resetGesture(); pointers.clear(); tapG = null; mode = "idle"; for (const k in hw) hw[k] = false; pm.s = pm.c = pm.a = false; };
+  window.addEventListener("blur", loseFocus);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) loseFocus(); });
+
   canvas.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse") return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
+    flushClick(); setMods(e);
+    if (e.pointerType === "pen" && mode !== "idle" && mode !== "ignore") resetGesture();
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, x0: e.clientX, y0: e.clientY, t0: performance.now() });
 
-    if (e.pointerType === "pen" && (penModal || modalArmed || blenderModal() === 1) && !modalDrag && inViewport(e.clientX, e.clientY)) {
+    if (e.pointerType === "pen" && (modalRuns() || modalArmed) && !modalDrag && inViewport(e.clientX, e.clientY)) {
       mode = "penmodal"; penData(true, e);
       mouse("mousemove", e.clientX, e.clientY, 0, 0);
       return;
     }
     if (e.pointerType === "pen") {
-      mode = "pen";
+      mode = "pen"; penBtn = e.button === 1 || e.button === 2 ? e.button : 0;
       penData(true, e);
       mouse("mousemove", e.clientX, e.clientY, 0, 0);
-      mouse("mousedown", e.clientX, e.clientY, e.button > 0 ? e.button : 0, 1 << (e.button > 0 ? e.button : 0));
+      mouse("mousedown", e.clientX, e.clientY, penBtn, penBtn === 1 ? 4 : penBtn === 2 ? 2 : 1);
       return;
     }
     /* touch */
+    if (mode === "pen" || mode === "penmodal") return;   /* a hand on the glass while drawing */
     const touches = [...pointers.values()].filter((p) => p.type === "touch");
     if (touches.length === 1 || !tapG) tapG = { t0: performance.now(), n: 0, moved: false };
     tapG.n = Math.max(tapG.n, touches.length);
@@ -340,10 +398,11 @@ export function installTouch(canvas) {
     if (cppModal) { modalTaps = 1; modalDrag = cppModal === 2; }
     if (touches.length === 1 && mode === "idle" && (modalArmed || cppModal) && inViewport(e.clientX, e.clientY)) {
       mode = "pad"; padNoMods = true;
-      padBase = { bx: curX, by: curY, px: e.clientX, py: e.clientY, down: false };
-      if (modalDrag) { mouse("mousemove", curX, curY, 0, 0); padBase.down = true; setTimeout(() => { if (mode === "pad") mouse("mousedown", curX, curY, 0, 1); }, 20); }
+      padBase = { id: e.pointerId, bx: curX, by: curY, px: e.clientX, py: e.clientY, down: false, press: 0 };
+      if (modalDrag) { mouse("mousemove", curX, curY, 0, 0); padBase.down = true; padBase.press = setTimeout(flushPress, 20); }
       return;
     }
+    if (mode === "pad") return;   /* #5: more fingers while one drives the operator do nothing */
     if (touches.length === 1 && mode === "idle") {
       mode = "pending"; longFired = false;
       area = inViewport(e.clientX, e.clientY) ? "view" : "ui";
@@ -384,13 +443,14 @@ export function installTouch(canvas) {
 
   canvas.addEventListener("pointermove", (e) => {
     if (e.pointerType === "mouse") return;
-    e.preventDefault();
+    e.preventDefault(); setMods(e);
     const p = pointers.get(e.pointerId);
     if (e.pointerType === "pen") {
       if (p) { p.x = e.clientX; p.y = e.clientY; }
       /* Hover (no contact) moves the cursor too. */
+      if (!p && mode !== "idle") return;   /* hover while a finger works */
       penData(mode === "pen" || mode === "penmodal", e);
-      mouse("mousemove", e.clientX, e.clientY, 0, mode === "pen" ? 1 : 0);
+      mouse("mousemove", e.clientX, e.clientY, 0, mode !== "pen" ? 0 : penBtn === 1 ? 4 : penBtn === 2 ? 2 : 1);
       return;
     }
     if (!p) return;
@@ -398,6 +458,8 @@ export function installTouch(canvas) {
     if (tapG && Math.hypot(p.x - p.x0, p.y - p.y0) >= TAP_MAX_PX) tapG.moved = true;
 
     if (mode === "pad") {
+      if (e.pointerId !== padBase.id) return;
+      flushPress();
       padMove(padBase.bx + (p.x - padBase.px), padBase.by + (p.y - padBase.py), padBase.down ? 1 : 0);
       return;
     }
@@ -432,7 +494,8 @@ export function installTouch(canvas) {
           two.kind = "nav";   /* keep the touch-down baseline: the first event carries the movement so far */
           two.v3d = inViewport(two.cx0, two.cy0, true);   /* 3D View: pan = Shift + trackpad pan (plain = orbit) */
         }
-        nav(c.x, c.y, c.x - two.cx0, c.y - two.cy0, 125 * Math.log(d / two.d0), two.v3d ? 1 : 0);
+        const cr = canvas.getBoundingClientRect();
+        nav(c.x - cr.left, c.y - cr.top, c.x - two.cx0, c.y - two.cy0, 125 * Math.log(d / two.d0), two.v3d ? 1 : 0);
         two.d0 = d; two.cx0 = c.x; two.cy0 = c.y;
         return;
       }
@@ -462,9 +525,16 @@ export function installTouch(canvas) {
 
   const up = (e) => {
     if (e.pointerType === "mouse") return;
-    e.preventDefault();
-    const p = pointers.get(e.pointerId);
+    e.preventDefault(); setMods(e);
+    const p = pointers.get(e.pointerId), lifted = e.type === "pointerup";   /* else pointercancel: never a click */
     pointers.delete(e.pointerId);
+    if (tapG && !lifted) tapG.moved = true;
+    /* #9: the last part of a fast flick comes only with the lift */
+    if (p && lifted && (e.clientX !== p.x || e.clientY !== p.y)) {
+      p.x = e.clientX; p.y = e.clientY;
+      if (mode === "pen" && e.pointerType === "pen") mouse("mousemove", p.x, p.y, 0, penBtn === 1 ? 4 : penBtn === 2 ? 2 : 1);
+      else if (e.pointerType !== "pen" && (mode === "orbit" || mode === "uidrag")) mouse("mousemove", p.x, p.y, 0, mode === "orbit" ? 4 : 1);
+    }
     try { canvas.releasePointerCapture(e.pointerId); } catch (_) { /* already released */ }
 
     if (e.pointerType === "pen") {
@@ -472,35 +542,34 @@ export function installTouch(canvas) {
       if (mode === "penmodal") {
         const x = p ? p.x : e.clientX, y = p ? p.y : e.clientY;
         penData(false, e);
-        click(x, y, 0);   /* lift = confirm the modal operator where the Pencil is */
-        penModal = false; modalArmed = false; modalDrag = false; updateArmed();
+        if (lifted) { click(x, y, 0); penModal = false; modalArmed = false; modalDrag = false; updateArmed(); }   /* lift = confirm the modal operator where the Pencil is */
         mode = pointers.size ? "ignore" : "idle";
       }
       else if (mode === "pen") {
-        mouse("mouseup", p ? p.x : e.clientX, p ? p.y : e.clientY, 0, 0);
+        mouse("mouseup", p ? p.x : e.clientX, p ? p.y : e.clientY, penBtn, 0);
         penData(false, e);
         mode = pointers.size ? "ignore" : "idle";
       }
       return;
     }
-    if (mode === "pad" && padBase && padBase.down) {
+    if (mode === "pad" && e.pointerId !== padBase.id) { /* another finger: the operator goes on */ }
+    else if (mode === "pad" && padBase.down) {
+      flushPress();
       mouse("mouseup", curX, curY, 0, 0);
       modalArmed = false; modalDrag = false; updateArmed();
-      mode = "idle";
-      setTimeout(() => { if (mode !== "pad") padNoMods = false; }, 150);
+      endPad(); if (pointers.size) mode = "ignore";
     }
     else if (mode === "pad") {
       /* tap = confirm the modal operator (LMB click at the current cursor); a drag just moved it */
-      if (p && performance.now() - p.t0 < TAP_MAX_MS && Math.hypot(p.x - p.x0, p.y - p.y0) < TAP_MAX_PX) {
+      if (p && lifted && performance.now() - p.t0 < TAP_MAX_MS && Math.hypot(p.x - p.x0, p.y - p.y0) < TAP_MAX_PX) {
         click(curX, curY, 0);
         if (--modalTaps <= 0) { modalArmed = false; updateArmed(); }
       }
-      mode = "idle";
-      setTimeout(() => { if (mode !== "pad") padNoMods = false; }, 150);
+      endPad(); if (pointers.size) mode = "ignore";
     }
     else if (mode === "pending") {
       clearTimeout(longTimer);
-      if (p && !longFired && performance.now() - p.t0 < TAP_MAX_MS && Math.hypot(p.x - p.x0, p.y - p.y0) < TAP_MAX_PX) {
+      if (p && lifted && !longFired && performance.now() - p.t0 < TAP_MAX_MS && Math.hypot(p.x - p.x0, p.y - p.y0) < TAP_MAX_PX) {
         click(p.x0, p.y0, 0);
       }
       mode = "idle";
@@ -578,13 +647,13 @@ export function installTouch(canvas) {
       inp.id = "kbd-input";
       inp.type = "text";
       inp.autocapitalize = "off"; inp.autocomplete = "off"; inp.autocorrect = "off"; inp.spellcheck = false;
-      /* 16px+ font avoids iOS zoom-on-focus; nearly invisible but focusable. */
-      inp.style.cssText = "position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;font-size:16px;border:0;padding:0;z-index:95";
+      /* 16px+ font avoids iOS zoom-on-focus; nearly invisible but focusable. At the top: iPadOS moves the page up for a field the soft keyboard would cover. */
+      inp.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;font-size:16px;border:0;padding:0;z-index:95";
       document.body.appendChild(inp);
       /* Keys go to Blender via keydown; keep the field empty. Characters that arrive ONLY as text (iOS
        * long-press accents č ř ž, autocorrect) have no keydown: send them as a code-less key carrying
        * the character (GHOST takes it as text). Characters already seen as keydown are skipped. */
-      window.addEventListener("keydown", (e) => { if (document.activeElement === inp && e.key && [...e.key].length === 1) kbdSeen.push(e.key); }, true);
+      window.addEventListener("keydown", (e) => { if (document.activeElement === inp && e.key && [...e.key].length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) kbdSeen.push(e.key); }, true);
       inp.addEventListener("input", (e) => {
         /* G5: paste from the iOS callout / Edit menu has no keydown. The paste event before it already put
          * the text on Blender's clipboard (main.js bridge) → paste it with Ctrl+V (not after a Cmd+V chord). */
@@ -593,6 +662,7 @@ export function installTouch(canvas) {
           k("keydown", "ControlLeft", "Control", true); k("keydown", "KeyV", "v", true);
           setTimeout(() => { k("keyup", "KeyV", "v", true); k("keyup", "ControlLeft", "Control", false); }, 40);
         }
+        if (e.isComposing) return;   /* #10: a dead key (ˇ + C = Č) in the middle; clearing the field would cancel it, compositionend sends the text */
         const d = e.inputType === "insertText" || e.inputType === "insertReplacementText" ? e.data || "" : "";
         for (const ch of d) {
           const i = kbdSeen.indexOf(ch);
@@ -600,6 +670,10 @@ export function installTouch(canvas) {
           for (const t of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(t, { key: ch, code: "", bubbles: true, cancelable: true }));
         }
         kbdSeen.length = 0; inp.value = "";
+      });
+      inp.addEventListener("compositionend", (e) => {
+        for (const ch of e.data || "") for (const t of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(t, { key: ch, code: "", bubbles: true, cancelable: true }));
+        kbdSeen.length = 0; setTimeout(() => { inp.value = ""; }, 0);
       });
     }
     inp.focus({ preventScroll: true });
@@ -742,6 +816,8 @@ export function installTouch(canvas) {
     else if (code === "KeyB" && !sticky.ctrl) { modalArmed = true; modalDrag = true; modalTaps = 1; updateArmed(); }
     else if (MODAL_CODES.has(code) && !sticky.ctrl && !sticky.shift && !sticky.alt) { modalArmed = true; modalTaps = 1; updateArmed(); }
     else if (code === "Enter" || code === "Escape" || code === "Tab") { modalArmed = false; modalDrag = false; updateArmed(); }
+    /* #7: G/S/… picked a brush instead of starting an operator → a finger orbits again */
+    if (modalArmed && window.Module && window.Module._blender_web_modal_running) setTimeout(() => { if (modalArmed && !blenderModal() && mode === "idle") { modalArmed = false; modalDrag = false; updateArmed(); } }, 700);
     const ch = k.length === 1 && sticky.shift ? k.toUpperCase() : k;
     key("keydown", code, ch);
     setTimeout(() => key("keyup", code, ch), 40);

@@ -61,14 +61,12 @@ const isolationHeaders = {
 };
 
 /* R0: RELEASE=1 (scripts/package_itch.sh) builds the itch.io page: no Puter analytics/branding (credit + source links are in Blender: status bar, Help menu; main.js CREDIT_PY), telemetry code disabled (__RELEASE__). */
-const RELEASE = !!process.env.RELEASE;
-const PAGES = !!process.env.PAGES; /* O1b: GitHub Pages build (RELEASE + service worker) */
+const PAGES = !!process.env.PAGES, RELEASE = !!process.env.RELEASE || PAGES; /* O1b: GitHub Pages build (RELEASE + service worker) */
 const releasePlugin = () => ({
   name: "blender-release-html",
   transformIndexHtml(html) {
     if (!RELEASE) return html;
     let out = html
-      .replace(/<script async src="https:\/\/plausible\.io[^>]*><\/script>\s*<script>[\s\S]*?<\/script>/, "")
       .replace(/<meta property="og:site_name"[^>]*>/, '<meta property="og:site_name" content="Blender in the Browser (unofficial)" />')
       .replace(/<meta (?:property="og:image"|name="twitter:image")[^>]*>\s*/g, "")
       .replace(/<meta (?:property="og:image:(?:width|height|alt)"|name="twitter:image:alt")[^>]*>\s*/g, "")

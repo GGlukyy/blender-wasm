@@ -11,6 +11,7 @@
  * (/opfs/home). The wasm itself ships as blender.wasm.zst, decompressed each
  * visit and fed to emscripten via Module.instantiateWasm.
  */
+import "./linkguard.js"; /* first: takes test parameters out of the address (S1) */
 import { mcpConfig, mcpPyArgs, startMcp } from "./mcp.js";
 import { installTouch } from "./touch.js";
 import { autoArgs, autoScan, autoStart } from "./autotest.js";
@@ -134,11 +135,13 @@ if (_swWanted && "serviceWorker" in navigator && window.self === window.top) {
   navigator.serviceWorker.register("./sw.js").then(async () => {
     const reg = await navigator.serviceWorker.ready;
     /* O1b: static hosts without COOP/COEP (GitHub Pages): the first load is not cross-origin isolated; once the SW controls the page, reload once so threads work. */
-    if (!crossOriginIsolated && !sessionStorage.getItem("coi_reload")) { sessionStorage.setItem("coi_reload", "1"); location.reload(); return; }
+    /* G15 #2: also after a hard reload (it skips the SW), at most 2 reloads in a row */
+    if (!crossOriginIsolated) { const n = +(sessionStorage.getItem("coi_reload") || 0); if (n < 2) { sessionStorage.setItem("coi_reload", String(n + 1)); location.reload(); return; } window.__noIso && window.__noIso(); return; }
+    sessionStorage.removeItem("coi_reload");
     const urls = [location.pathname, ...performance.getEntriesByType("resource").map((r) => r.name)];
     reg.active && reg.active.postMessage({ type: "precache", urls });
     navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {});
-  }).catch((e) => console.warn("sw register failed", e));
+  }).catch((e) => { console.warn("sw register failed", e); window.__swFail = true; window.__noIso && window.__noIso(); });
   navigator.serviceWorker.addEventListener("message", (e) => {
     if (e.data && e.data.type === "update-available" && !window.__blenderStarted && sessionStorage.getItem("auto_upd") !== _updKey(e.data)) return; /* O1c: handled above */
     if (e.data && e.data.type === "update-available" && window.__blenderStarted && sessionStorage.getItem("auto_upd") !== _updKey(e.data)) runningUpdate(e.data);
@@ -169,7 +172,7 @@ installTelemetry();
  * H77 (Lukáš iPad 9. 12.: after an update Edit Mode in MP drew garbage until site data was cleared): a new build drops
  * everything persistent that belongs to the OLD build — compressed wasm/assets in the bin cache, the dead IndexedDB of old
  * builds (WGSL rows), the manifest copy. User files (OPFS home, local folder mounts) stay. Awaited before any download. */
-window.__buildCheck = fetch("version.json", { cache: "no-cache" }).then((r) => r.json()).then(async (j) => {
+window.__buildCheck = fetch("version.json", { cache: "no-cache", signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then(async (j) => {
   const el = document.getElementById("build-version");
   if (!j || !j.v) return;
   window.__BUILD_V__ = j.v; /* M3: lock name + telemetry, to match a Jetsam log with a build */
@@ -277,6 +280,68 @@ if (AL_CRASHED) {
   };
 }
 
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";"); /* text inside innerHTML */
+/* iOS gives no 1 GB wasm memory right after a GPU crash: instantiation throws "RangeError: Out of memory"
+ * and the splash would stay on "Loading Blender…" forever. Tell the user what to do instead. */
+const showFatalPanel = (title, text, retry) => {
+  if (document.getElementById("oom-overlay")) return;
+  const o = document.createElement("div");
+  o.id = "oom-overlay";
+  o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#b00020;color:#fff;display:flex;" +
+    "flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;" +
+    "font:600 28px/1.4 -apple-system,sans-serif";
+  o.innerHTML = "<div style='font-size:64px'>⚠️</div><div>" + title + "</div>" +
+    "<div style='font-weight:400;font-size:22px;margin-top:16px;max-width:640px'>" + text + "</div>";
+  if (retry) {
+    const b = document.createElement("button");
+    b.textContent = retry.label;
+    b.style.cssText = "margin-top:24px;font-size:22px;padding:10px 22px";
+    b.onclick = retry.onclick;
+    o.appendChild(b);
+  }
+  document.body.appendChild(o);
+};
+const OOM_RE = /out of memory|Cannot allocate Wasm memory/i;
+/* I3: after a crash/reload WebKit frees the old tab's memory lazily -> reloading the SAME tab keeps failing, a new tab works.
+ * Say that (EN+CS), offer a retry with a smaller GPU pool, and never reload automatically. */
+const onOom = () => {
+  statusEl.textContent = "Out of memory — close this tab completely and reopen the page. / Nedostatek paměti — zavři tento tab a otevři stránku znovu.";
+  showFatalPanel("Safari didn't give Blender memory / Safari nedalo Blenderu paměť",
+    "<b>Close this tab completely</b> (swipe it away in the tab overview) and open the page again — Safari frees the memory of a crashed tab late. " +
+    "Close other heavy tabs too. Private tabs have a lower limit.<br><br>" +
+    "<b>Zavři tuhle záložku úplně</b> (v přehledu záložek ji odsuň pryč) a otevři stránku znovu — Safari uvolňuje paměť spadlé záložky se zpožděním. " +
+    "Zavři i ostatní těžké záložky. V soukromém tabu je limit nižší.",
+    { label: "Try with less memory / Zkusit s menší pamětí", onclick: () => {
+        const u = new URL(location.href); u.searchParams.set("pool", "4"); location.href = u.toString(); } });
+};
+addEventListener("unhandledrejection", (e) => {
+  if (OOM_RE.test(String(e.reason && (e.reason.message || e.reason)))) onOom();
+});
+/* H16: pthread workers report `UnknownError ... out of memory` as window `error` events, not rejections. */
+addEventListener("error", (e) => {
+  if (OOM_RE.test(String(e.message || (e.error && e.error.message) || ""))) onOom();
+});
+/* H16: Safari private tabs: IndexedDB is unusable there (and memory is lower) — say so clearly. */
+try {
+  const prq = indexedDB.open("blender-probe");
+  prq.onerror = () => showFatalPanel(csen("Soukromý tab není podporován", "Private tabs are not supported"),
+    csen("Otevři Blender v normálním tabu Safari (ne v soukromém).", "Open Blender in a normal Safari tab (not a private one)."));
+  prq.onsuccess = () => { try { prq.result.close(); } catch (e) {} };
+} catch (e) {
+  showFatalPanel(csen("Soukromý tab není podporován", "Private tabs are not supported"), csen("Otevři Blender v normálním tabu Safari (ne v soukromém).", "Open Blender in a normal Safari tab (not a private one)."));
+}
+
+/* G15 #1: these listeners used to exist only after Launch. An error while loading (top-level await) stopped the page on "Preparing…" for ever. */
+const bootFail = (e) => {
+  const m = String((e && e.message) || e); console.error("boot failed:", m); telEvent("boot_fail", { msg: m.slice(0, 200) }); alStop();
+  statusEl.textContent = csen("Blender se nepodařilo načíst.", "Blender could not be loaded.");
+  if (OOM_RE.test(m) || /allocation failed|Array buffer/i.test(m)) { onOom(); return; }
+  showFatalPanel(csen("Blender se nepodařilo načíst", "Blender could not be loaded"), csen("Zkontroluj připojení k internetu (i přihlášení do wifi ve škole nebo hotelu) a načti stránku znovu. Co se už stáhlo, zůstává.",
+    "Check your internet connection (also the login page of a school or hotel Wi-Fi) and reload. What is already downloaded is kept.") + "<br><small>" + esc(m).slice(0, 200) + "</small>",
+    { label: csen("Načíst znovu", "Reload"), onclick: () => location.reload() });
+};
+const orFail = (p) => Promise.resolve(p).catch((e) => { bootFail(e); return new Promise(() => {}); }); /* loading stops here, the panel stays */
+
 function setUiPhase(next) {
   splashShell.dataset.phase = next;
   splashEl.dataset.phase = next; /* L6b: icon row + popovers hide once Blender boots */
@@ -347,6 +412,7 @@ const dl = {
 function renderDownloads() {
   const loaded = dl.assets.loaded + dl.wasm.loaded;
   const total = (dl.assets.total && dl.wasm.total) ? dl.assets.total + dl.wasm.total : undefined;
+  if (dl.assets.done && dl.wasm.done) return;
   setProgress({
     phase: "downloading", loaded, total,
     percent: total ? loaded / total : undefined,
@@ -359,6 +425,7 @@ function renderDownloads() {
  * (offline, 404, slow wifi timeout) → the cached copy is used as is, so after a killed tab nothing is downloaded again. */
 const BIN_CACHE = "blender-bin-v1";
 const binToken = (r) => [r.headers.get("etag"), r.headers.get("last-modified"), r.headers.get("content-length")].join("|");
+const binTok = {}; /* token of the bytes really downloaded, not of a HEAD a moment before (a new build may come in between) */
 async function headToken(url) {
   try {
     const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 4000);
@@ -384,8 +451,7 @@ async function fetchZst(url, key, skipRead = false) {
       }
     } catch (e) { console.warn("bin cache read failed", url, String(e)); }
   }
-  const tok = cache ? await headToken(url) : null;
-  const out = await fetchZstNet(url, key);
+  const out = await fetchZstNet(url, key), tok = binTok[key];
   if (cache) {
     try {
       navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {});
@@ -408,8 +474,16 @@ async function fetchZstNet(url, key) {
     }
   }
 }
+/* G15 #4: a connection that stops sending never ends by itself (school / hotel wifi) → 20 s without data = abort → retry above */
+const STALL_MS = 20000;
 async function fetchZstOnce(url, key) {
-  const r = await fetch(url);
+  const ac = new AbortController(); let timer = 0;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => ac.abort(new Error(url + ": no data for " + STALL_MS / 1000 + " s")), STALL_MS); };
+  alive();
+  try { return await fetchZstBody(url, key, ac.signal, alive); } finally { clearTimeout(timer); }
+}
+async function fetchZstBody(url, key, signal, alive) {
+  const r = await fetch(url, { cache: "no-cache", signal });
   if (!r.ok || !r.body) throw new Error(`${url}: HTTP ${r.status}`);
   dl[key].total = Number(r.headers.get("Content-Length")) || 0;
   const reader = r.body.getReader();
@@ -417,12 +491,14 @@ async function fetchZstOnce(url, key) {
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    chunks.push(value);
+    chunks.push(value); alive();
     dl[key].loaded += value.byteLength;
     renderDownloads();
   }
-  if (!dl[key].total) dl[key].total = dl[key].loaded;
+  if (dl[key].total && dl[key].loaded !== dl[key].total && !r.headers.get("content-encoding")) throw new Error(`${url}: ${dl[key].loaded} of ${dl[key].total} bytes`);
+  dl[key].total = dl[key].loaded;
   renderDownloads();
+  binTok[key] = binToken(r);
   const out = new Uint8Array(dl[key].loaded);
   let off = 0;
   for (const c of chunks) { out.set(c, off); off += c.length; }
@@ -433,12 +509,12 @@ async function fetchZstOnce(url, key) {
 /* H83 (Lukáš iPad 13. 12.: after Clear data + reload the start sat on "Decompressing assets" until a manual refresh): a module worker
  * that never starts (iOS right after storage was wiped) answered nothing and nothing timed out. Now the worker must answer a ping
  * before the big buffers are sent (8 s, 2 fresh workers), else the decode runs on the main thread (zstddec, memory not freed). */
-let zstdWorker = null;
+let zstdWorker = null, zstdDead = 0;
 const zstdWait = new Map(); let zstdSeq = 0;
 function zstdSpawn() {
   const w = new Worker(new URL("./zstd_worker.js", import.meta.url), { type: "module" });
   w.onmessage = (e) => { const { id, out, err } = e.data, p = zstdWait.get(id); if (!p) return; zstdWait.delete(id); if (err) p.rej(new Error(err)); else p.res(out); };
-  w.onerror = (e) => { for (const p of zstdWait.values()) p.rej(new Error("zstd worker: " + (e.message || "error"))); zstdWait.clear(); };
+  w.onerror = (e) => { for (const p of zstdWait.values()) p.rej(new Error("zstd worker: " + (e.message || "error"))); zstdWait.clear(); if (zstdWorker === w) { w.terminate(); zstdWorker = null; zstdReady = null; if (++zstdDead >= 2) { zstdMain = true; zstdReady = Promise.resolve(); } } };
   zstdWorker = w; return w;
 }
 const zstdPing = (w) => new Promise((res) => { if (new URLSearchParams(location.search).get("zstdfail") === "1") return res(false); /* test hook: worker 'dead' */ const id = ++zstdSeq, t = setTimeout(() => { zstdWait.delete(id); res(false); }, 8000); zstdWait.set(id, { res: () => { clearTimeout(t); res(true); }, rej: () => { clearTimeout(t); res(false); } }); w.postMessage({ id, ping: 1 }); });
@@ -455,24 +531,44 @@ const zstdInit = () => zstdReady || (zstdReady = (async () => {
 const zstdDecode = async (z, size) => {
   await zstdInit();
   if (zstdMain) { const { ZSTDDecoder } = await import("zstddec"); const d = new ZSTDDecoder(); await d.init(); return d.decode(z, size); }
-  return new Promise((res, rej) => { const id = ++zstdSeq; zstdWait.set(id, { res, rej }); zstdWorker.postMessage({ id, buf: z.buffer, size }, [z.buffer]); });
+  return new Promise((res, rej) => { const id = ++zstdSeq, w = zstdWorker, t = setTimeout(() => zstdWait.has(id) && w.onerror({ message: "no answer for 60 s" }), 60000);
+    zstdWait.set(id, { res: (v) => { clearTimeout(t); res(v); }, rej: (v) => { clearTimeout(t); rej(v); } }); w.postMessage({ id, buf: z.buffer, size }, [z.buffer]); });
 };
+/* G15 #2: no cross-origin isolation = no threads = Blender cannot run. Say so before 50–80 MB are downloaded. On static hosts the service
+ * worker brings it and reloads the page (above): wait for that. */
+if (!window.crossOriginIsolated) {
+  await new Promise((r) => { window.__noIso = r; setTimeout(r, _swWanted && "serviceWorker" in navigator && window.self === window.top && !window.__swFail ? 15000 : 0); });
+  alStop();
+  showFatalPanel(csen("Tady Blender běžet nemůže", "Blender cannot run here"), csen("Prohlížeč na této stránce nepovolil vlákna (cross-origin isolation, service worker). Otevři ji v normálním (ne soukromém) okně Safari nebo Chrome, povol data webu a načti ji znovu obyčejně (ne Shift+Reload).",
+    "The browser did not allow threads on this page (cross-origin isolation, service worker). Open it in a normal (not private) Safari or Chrome window, allow site data and reload it the ordinary way (not Shift+Reload)."),
+    { label: csen("Načíst znovu", "Reload"), onclick: () => { sessionStorage.removeItem("coi_reload"); location.reload(); } });
+  await new Promise(() => {});
+}
 /* R2a: manifest.json is tiny but offline/killed-tab start needs it too → keep the last good copy in localStorage. */
 await window.__buildCheck; /* H77: stale bin cache gone before anything is read from it */
-const manifest = await (async () => {
-  try { const t = await (await fetch("manifest.json")).text(); const m = JSON.parse(t); try { localStorage.setItem("manifest.json", t); } catch {} return m; }
-  catch (e) { const t = localStorage.getItem("manifest.json"); if (t) return JSON.parse(t); throw e; }
-})();
+const manifest = await orFail((async () => {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch("manifest.json", { cache: "no-cache", signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error("manifest.json: HTTP " + r.status);
+      const t = await r.text(), m = JSON.parse(t); try { localStorage.setItem("manifest.json", t); } catch {} return m;
+    } catch (e) {
+      const t = localStorage.getItem("manifest.json"); if (t) return JSON.parse(t);
+      if (i >= 2) throw e;
+      await new Promise((res) => setTimeout(res, 1000));
+    }
+  }
+})());
 /* C1: PC (Chrome, Mac Safari) gets blender-pc.{js,wasm.zst} built with Cycles (CPU); iPad keeps the lean blender.* (memory). ?cycles=1/0 overrides.
  * P0 (Lukáš 28. 11.): na iPadu volba „Plná verze (experimentální)“ = PC build (Cycles, Mantaflow, video, CJK) — localStorage `full_exp`, ?full=1/0. */
 const _lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const _lsSet = (k, v) => { try { if (v) localStorage.setItem(k, "1"); else localStorage.removeItem(k); } catch {} };
-const IPAD_DEVICE = (() => { const q = new URLSearchParams(location.search); return q.get("ipad") === "1" || (q.get("ipad") !== "0" && navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent)); })();
+const IPAD_DEVICE = (() => { const q = new URLSearchParams(location.search); return q.get("ipad") === "1" || (q.get("ipad") !== "0" && navigator.maxTouchPoints > 1 && /Macintosh|iPad|iPhone|Android/.test(navigator.userAgent)); })();
+const LOW_RAM = navigator.deviceMemory > 0 && navigator.deviceMemory <= 4 && new URLSearchParams(location.search).get("ipad") !== "0"; /* G15 #7: the PC build needs ~2 GB for itself */
 const FULL_EXP = (() => { const f = new URLSearchParams(location.search).get("full"); return f === "1" || (f !== "0" && _lsGet("full_exp") === "1"); })();
 const wasmName = () => {
   const q = new URLSearchParams(location.search);
   if (q.get("wasm") && manifest[q.get("wasm") + ".wasm.zst"]) return q.get("wasm"); /* dev: A/B a build staged next to the deployed ones */
-  return ((q.get("cycles") ?? (IPAD_DEVICE && !FULL_EXP ? "0" : "1")) === "1" && manifest["blender-pc.wasm.zst"]) ? "blender-pc" : "blender";
+  return ((q.get("cycles") ?? ((IPAD_DEVICE || LOW_RAM) && !FULL_EXP ? "0" : "1")) === "1" && manifest["blender-pc.wasm.zst"]) ? "blender-pc" : "blender";
 };
 /* P0: CJK font (10,9 MB) není v assets.tar (scripts/.link53.sh) → font-cjk.woff2 zvlášť. Hned při startu: PC build, volba
  * „Fonty pro CJK (experimentální)“ (localStorage `cjk_exp`, ?cjk=1), jazyk zařízení zh/ja/ko. Jinak až když Blender přepne jazyk (WEB_CJK_NEED). */
@@ -609,7 +705,7 @@ let gpuStatus = null; /* { ok, software, fatal, desc, message } once resolved */
 function refreshStartGate() {
   /* No hard blocker resolves the button purely on asset readiness; a fatal GPU
    * problem keeps it disabled; a software fallback needs the ack checkbox. */
-  if (gpuStatus && gpuStatus.fatal) {
+  if (!gpuStatus || gpuStatus.fatal) {
     startBtn.disabled = true;
     return;
   }
@@ -647,11 +743,11 @@ async function probeGpu() {
   if (!navigator.gpu) {
     return { ok: false, software: false, fatal: true, desc: "",
       message: csen("Tento prohlížeč nemá <b>WebGPU</b>, Blender nemůže běžet. ", "This browser has no <b>WebGPU</b> support, so Blender cannot start. ") +
-        csen("Na iPadu: Safari na iPadOS 26 nebo novějším. Na počítači: aktuální Chrome/Edge (113+) se zapnutou hardwarovou akcelerací.",
-          "On iPad: Safari on iPadOS 26 or newer. On a computer: a recent Chrome/Edge (113+) with hardware acceleration enabled.") };
+        csen("Na iPadu: Safari na iPadOS 26 nebo novějším. Na Macu: Safari 26 (macOS 26) nebo Chrome. Na Windows: aktuální Chrome nebo Edge se zapnutou hardwarovou akcelerací.",
+          "On iPad: Safari on iPadOS 26 or newer. On a Mac: Safari 26 (macOS 26) or Chrome. On Windows: a recent Chrome or Edge with hardware acceleration enabled.") };
   }
   try {
-    const adapter = await navigator.gpu.requestAdapter();
+    const adapter = await Promise.race([navigator.gpu.requestAdapter(), new Promise((_, rej) => setTimeout(() => rej(new Error("the graphics driver does not answer, restart the browser")), 15000))]);
     if (adapter) telAdapterLimits(adapter);
     if (adapter) window.__noDualSrc = !adapter.features.has("dual-source-blending"); /* S1b: Mac Safari ji nehlásí */
     if (!adapter) {
@@ -667,14 +763,14 @@ async function probeGpu() {
     if (software) {
       return { ok: false, software: true, fatal: false, desc,
         message: csen("WebGPU běží na <b>softwarovém rendereru</b>", "WebGPU is running on a <b>software renderer</b>") +
-          (desc ? " (<code>" + desc + "</code>)" : "") +
+          (desc ? " (<code>" + esc(desc) + "</code>)" : "") +
           csen(" — Blender bude <b>extrémně pomalý</b>. Zapni hardwarovou akceleraci GPU", " — Blender will be <b>extremely slow</b>. For real performance, enable hardware GPU acceleration") +
           " (Chrome: <code>--enable-unsafe-webgpu --enable-features=Vulkan --ignore-gpu-blocklist</code>)." };
     }
     return { ok: true, software: false, fatal: false, desc, message: "" };
   } catch (e) {
     return { ok: false, software: false, fatal: true, desc: "",
-      message: "WebGPU probe failed (" + (e && e.message || e) + "). Blender cannot start." };
+      message: "WebGPU probe failed (" + esc(e && e.message || e) + "). Blender cannot start." };
   }
 }
 
@@ -727,7 +823,7 @@ fn b(v: bool) -> u32 { return select(0u, 1u, v); }
 if (new URLSearchParams(location.search).get("nantest") === "1" && navigator.gpu) void nanTest();
 /* Kick the probe off immediately and reflect it in the UI as soon as it lands. */
 gpuAck.addEventListener("change", refreshStartGate);
-probeGpu().then(applyGpuStatus).catch(() => {});
+const gpuProbe = probeGpu().then(applyGpuStatus);
 
 /* ---- Download the asset tar + engine wasm CONCURRENTLY (one combined
  * progress bar), then zstd-decompress both. `assetProvider` (the zero-copy tar
@@ -736,15 +832,18 @@ setUiPhase("loading");
 /* H52: kopie v Cache API mohla být useknutá (iOS zabil tab uprostřed zápisu) → rozbalení selže nebo má špatnou velikost:
  * kopii smazat a stáhnout znovu (jednou) místo startu s poškozenými daty (chybějící fonty apod.). */
 async function loadZst(url, key, msg) {
-  const size = manifest[url];
+  const size = manifest[url]; let workerDied = false;
   for (let attempt = 0; ; attempt++) {
-    const z = await fetchZst(url, key, attempt > 0);
-    setProgress({ phase: "decompressing", percent: 1, message: msg });
+    dl[key].done = false;
+    const z = await fetchZst(url, key, attempt > 0 && !workerDied); workerDied = false;
+    dl[key].done = true;
+    if (dl.assets.done && dl.wasm.done) setProgress({ phase: "decompressing", percent: 1, message: msg }); /* the other file is still coming: the bar stays with it */
     try {
       const out = await zstdDecode(z, size);
       if (out.length !== size) throw new Error(`size ${out.length} != ${size}`);
       return out;
     } catch (e) {
+      if (/^Error: zstd worker/.test(String(e)) && attempt < 2) { console.warn("zstd worker died, decoding again", url, String(e)); workerDied = true; continue; } /* G15 #9: the downloaded copy is fine */
       console.warn("bin cache corrupt, refetching", url, String(e));
       try { await (await caches.open(BIN_CACHE)).delete(url); } catch {}
       dl[key].loaded = 0; dl[key].total = 0;
@@ -803,7 +902,8 @@ const BRAND = "Blender Web (unofficial)"; /* L1: the one place to rename once Lu
   window.__spStorage();
 }
 /* P0: přepínače na úvodní obrazovce (jen iPad; od L6b v ⚙ Nastavení). Plná verze = jiný wasm → uložit a načíst stránku znovu. */
-if (IPAD_DEVICE) {
+if (IPAD_DEVICE && Math.min(screen.width, screen.height) < 600) { const n = document.getElementById("al-note"); if (n && n.hidden) { n.hidden = false; n.textContent = csen("Tahle stránka je pro iPad a počítač. Na telefonu je Blender drobný a snadno mu dojde paměť.", "This page is made for iPad and computers. On a phone Blender is tiny and easily runs out of memory."); } }
+if (IPAD_DEVICE || LOW_RAM) {
   const box = document.getElementById("exp-opts"), full = document.getElementById("exp-full"), cjk = document.getElementById("exp-cjk");
   if (box && manifest["blender-pc.wasm.zst"]) {
     box.hidden = false;
@@ -817,13 +917,17 @@ if (IPAD_DEVICE) {
   }
 }
 let assetsTar, wasmBytes;
-await Promise.all([
+await gpuProbe; /* G15 #8: no WebGPU = do not download 50–80 MB for nothing */
+if (gpuStatus.fatal) { statusEl.textContent = csen("Blender tady nejde spustit", "Blender cannot start here"); await new Promise(() => {}); }
+await orFail(Promise.all([
   loadZst("assets.tar.zst", "assets", "Decompressing assets").then((b) => { assetsTar = b; }),
   loadZst(wasmName() + ".wasm.zst", "wasm", "Decompressing Blender").then((b) => { wasmBytes = b; }),
-]);
+]));
+/* G15 #6: what Launch loads next, so that losing the network in between does not matter */
+if (_swWanted && navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: "precache", urls: [wasmName() + ".js", "wgsl-cache.json"] });
 if (zstdWorker) zstdWorker.terminate();
 window.__spStorage(); /* L6: downloads now cached */
-assetIndex = indexTar(assetsTar);
+assetIndex = await orFail((async () => indexTar(assetsTar))());
 const assetsTarMB = (assetsTar.length / 1048576) | 0;
 /* RAM: ?tardisk=1 keeps the decompressed asset tar (~64 MB) in an OPFS FILE instead of an ArrayBuffer in the tab;
  * provider reads slice the disk-backed File (provider_read is async). Default on for WebKit (iPad: the tab's footprint
@@ -1024,7 +1128,7 @@ let memWarnLevel = 0;
 /* Jen iPad/iPhone (Safari zabíjí tab); na PC je limit 4 GB a hláška jen straší (Lukáš 4.11.). ?memwarn=N vynutí i na PC. */
 const MEM_WARN_ON = new URLSearchParams(location.search).has("memwarn") ||
   new URLSearchParams(location.search).get("ipad") === "1" ||
-  (navigator.maxTouchPoints > 1 && /Macintosh|iPad|iPhone/.test(navigator.userAgent));
+  (navigator.maxTouchPoints > 1 && /Macintosh|iPad|iPhone|Android/.test(navigator.userAgent));
 const checkMem = (mb) => {
   try {
     if (!MEM_WARN_ON) { window.__HEAP_MB__ = Math.round(mb); return; }
@@ -1103,7 +1207,7 @@ const showRestored = (epoch) => {
   b.onclick = async () => {
     if (!confirm("Throw the restored work away and start again? (A copy stays in 📁 as _autosave_discarded.blend.)")) return;
     b.textContent = "Saving a copy…"; await saveForQuit(); /* the bar may be hours old */
-    const u = new URL(location.href); u.searchParams.set("restore", "discard"); window.__leave(() => { location.href = u.toString(); });
+    sessionStorage.setItem("restore_once", "discard"); window.__leave(() => location.reload());
   };
   const k = document.createElement("button"); k.textContent = "OK"; k.style.cssText = "margin-left:6px;font-size:15px"; k.onclick = () => n.remove();
   n.append(b, k); document.body.appendChild(n);
@@ -1146,7 +1250,7 @@ const showSaved = (path) => {
   clearTimeout(n._t); n._t = setTimeout(() => { n.style.display = "none"; }, again ? 25000 : 9000);
 };
 /* U1a: „z počítače“ na iPadu nesedí. */
-const FROM_DEV = navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent) ? "from device" : "from computer";
+const FROM_DEV = navigator.maxTouchPoints > 1 && /Macintosh|iPad|iPhone|Android/.test(navigator.userAgent) ? "from device" : "from computer";
 const showMpBlocked = () => {
   let n = document.getElementById("mp-note");
   if (!n) {
@@ -1316,7 +1420,7 @@ const scan = (t) => {
     const u = t.slice(13).trim();
     if (/^https?:\/\//.test(u)) { window.__LAST_OPEN_URL__ = u; window.open(u, "_blank", "noopener"); }
   }
-  if (t.includes("WEBGPU_LOST")) showGpuLost(t.split("WEBGPU_LOST ")[1].split(" ")[0], t.split("WEBGPU_LOST ")[1]);
+  { const m = /^(?:\[err\] )?WEBGPU_LOST (\w+)(.*)/.exec(t.trim()); if (m) showGpuLost(m[1], m[1] + m[2]); } /* only our own line: any text (file names, print) comes through here */
   if (t.includes("WEBGPU_CONTEXT") && t.includes("real device acquired")) window.__BGUI__.device = true;
   /* First frame that actually drew something (not the black startup clear):
    * swap the splash/console for the live canvas. */
@@ -1438,9 +1542,15 @@ const NAV_KEYS = new Set([
 /* I4: Blender (via SDL/Emscripten) takes the PHYSICAL key (`code`); desktop Blender uses the character. On QWERTZ/AZERTY/
  * Dvorak keyboards Ctrl+Z / G Z would hit the wrong key. Map the code to the letter in `key`. */
 const heldRemap = new Map(); /* original code -> remapped code, so the keyup matches */
+/* G14 #11: with Alt the letter is lost on a Mac layout (Alt+Z = "°") → remember it from the plain presses. Punctuation goes by its character
+ * too (Czech "-" sits on the US "/" key: G X -2 did 1/x), except on the digit row, like Blender on desktop; not while typing text. */
+const learnedCode = new Map(), PUNCT = { "-": "Minus", "=": "Equal", "/": "Slash", ".": "Period", ",": "Comma", ";": "Semicolon", "'": "Quote", "[": "BracketLeft", "]": "BracketRight", "\\": "Backslash", "`": "Backquote" };
 const fixCode = (e) => {
-  if (e.altKey || !/^Key[A-Z]$/.test(e.code) || !/^[a-zA-Z]$/.test(e.key)) return e.code;
-  return "Key" + e.key.toUpperCase();
+  if (PUNCT[e.key] && !e.altKey && !/^(Digit|Numpad|Key)/.test(e.code) && e.code && !(window.__touchTextEditing && window.__touchTextEditing())) return PUNCT[e.key];
+  if (!/^Key[A-Z]$/.test(e.code)) return e.code;
+  if (e.altKey) return learnedCode.get(e.code) || (/^[a-zA-Z]$/.test(e.key) ? "Key" + e.key.toUpperCase() : e.code);
+  if (!/^[a-zA-Z]$/.test(e.key)) return e.code;
+  const c = "Key" + e.key.toUpperCase(); learnedCode.set(e.code, c); return c;
 };
 const CMD_KEEP = new Set(["KeyR", "KeyT", "KeyW", "KeyN", "KeyQ", "KeyL", "KeyH", "KeyM", "Tab"]);
 let cmdCtrlDown = false;
@@ -1539,6 +1649,9 @@ const releaseHeldKeys = () => {
   }
   if (heldKeys.size) log("KEYS_RELEASED_ON_BLUR " + [...heldKeys.keys()].join(","));
   heldKeys.clear();
+  /* G14 #6: these were sent to Blender under another code, so heldKeys does not know them (Cmd+Tab left Ctrl pressed) */
+  for (const code of heldRemap.values()) window.dispatchEvent(new KeyboardEvent("keyup", { code, bubbles: true, cancelable: true }));
+  heldRemap.clear(); cmdRelease();
 };
 window.addEventListener("blur", releaseHeldKeys);
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseHeldKeys(); });
@@ -2218,7 +2331,8 @@ function startWatchdog() {
     const b = document.createElement("div");
     b.id = "start-hang";
     b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#8a5a00;color:#fff;font:16px system-ui;text-align:center";
-    b.innerHTML = csen("Start trvá nezvykle dlouho. Po pádu může iPad držet zámek souborů: <b>zavři tento tab úplně</b> (přepínač aplikací) a otevři stránku znovu. ", "Starting takes unusually long. After a crash the iPad may keep a file lock: <b>close this tab completely</b> (app switcher) and open the page again. ") +
+    b.innerHTML = !IPAD_DEVICE ? csen("Start trvá nezvykle dlouho. Načti stránku znovu; když to nepomůže, restartuj prohlížeč. ", "Starting takes unusually long. Reload the page; if that does not help, restart the browser. ") +
+      "<button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + csen("Načíst znovu", "Reload") + "</button>" : csen("Start trvá nezvykle dlouho. Po pádu může iPad držet zámek souborů: <b>zavři tento tab úplně</b> (přepínač aplikací) a otevři stránku znovu. ", "Starting takes unusually long. After a crash the iPad may keep a file lock: <b>close this tab completely</b> (app switcher) and open the page again. ") +
       "<button style='margin-left:12px;font-size:16px' onclick=\"location.search='?safe=1'\">" + csen("Spustit bez ukládání", "Start without saving") + "</button>";
     document.body.appendChild(b);
     telEvent("start_hang", { ms });
@@ -2307,27 +2421,30 @@ const AUTOSAVE_S = (new URLSearchParams(location.search).get("autosave") || "30"
 const AS = await autosaveSlot(); /* G13.5 */
 /* R1a: after a killed tab the autosave of the last session opens by itself (banner "Obnoveno z HH:MM · Zahodit"). ?restore=ask = old popup,
  * ?restore=no = nothing. Automation (?auto=, __BARGS) keeps the popup so tests stay deterministic. */
+/* "discard" comes from our own button only (sessionStorage, valid for one start), never from the address: a link must not drop work. */
 let _restoreQ = new URLSearchParams(location.search).get("restore");
-if (_restoreQ === "discard" || _restoreQ === "once") { /* our own buttons: valid for this start only */
-  const u = new URL(location.href); u.searchParams.delete("restore"); history.replaceState(history.state, "", u.href);
-  if (_restoreQ === "once") _restoreQ = "auto";
-}
+if (_restoreQ === "discard") _restoreQ = null;
+if (sessionStorage.getItem("restore_once")) { _restoreQ = sessionStorage.getItem("restore_once"); sessionStorage.removeItem("restore_once"); }
 /* O1c: the last automatic restore never got through 60 s (crash) → don't open the autosave again by itself, just offer it (banner). */
 const RESTORE_CRASHED = localStorage.getItem("restoring") === "1" && _restoreQ !== "auto" && _restoreQ !== "ask";
 const RESTORE_MODE = (() => { if (RESTORE_CRASHED) return "crashed"; const q = _restoreQ; return q === "no" || q === "ask" || q === "auto" || q === "discard" ? q : (new URLSearchParams(location.search).get("auto") || window.__BARGS ? "ask" : "auto"); })();
 if (RESTORE_CRASHED) window.__RESTORE_CRASHED__ = true; /* the flag stays until the user answers the banner */
 /* P0.5 (Lukáš 28. 11.): iPad 256 MB + 16 undo kroků (PC beze změny 300 MB / 32). ?undomem=N, ?undosteps=N přepíše. */
-const _undoIpad = (navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent)) || new URLSearchParams(location.search).get("ipad") === "1";
+const _undoIpad = (navigator.maxTouchPoints > 1 && /Macintosh|iPad|iPhone|Android/.test(navigator.userAgent)) || new URLSearchParams(location.search).get("ipad") === "1";
 const UNDO_MB = (new URLSearchParams(location.search).get("undomem") || (_undoIpad ? "256" : "300")).replace(/[^0-9]/g, "") || "300"; // ?undomem=N limit paměti undo v MB (0 = bez limitu)
 const UNDO_STEPS = (new URLSearchParams(location.search).get("undosteps") || (_undoIpad ? "16" : "")).replace(/[^0-9]/g, "");
-const RESET_PREFS = new URLSearchParams(location.search).get("resetprefs") === "1" ? "1" : "0"; // ?resetprefs=1 smaže uložené Preferences
+let RESET_PREFS = "0";
+if (new URLSearchParams(location.search).get("resetprefs") === "1") {
+  if (navigator.webdriver || confirm("Reset Blender's saved Preferences?")) RESET_PREFS = "1";
+  const u = new URL(location.href); u.searchParams.delete("resetprefs"); history.replaceState(history.state, "", u.href);
+} // ?resetprefs=1 smaže uložené Preferences
 const EMU_NUMPAD = (new URLSearchParams(location.search).get("emunumpad") || _alLs("emu_numpad") || "").replace(/[^01]/g, ""); // T9f: ⚙ Keyboard without numpad
 const UI_SCALE = (new URLSearchParams(location.search).get("uiscale") || "").replace(/[^0-9.]/g, ""); // ?uiscale=1.3 → větší UI pro prsty (uloží se do Preferences)
 /* H7: Material Preview/Rendered crashes the iPad GPU process (790 MB textures, H6). iPad = touch + Macintosh/iPad UA
  * (iPadOS Safari sends a Mac UA). ?mp=1 opts out, ?ipad=1 forces the guard on (PC test). */
 const _qp = new URLSearchParams(location.search);
 /* I2: na iPadu je MP/EEVEE (lite profil) ZAPNUTÝ jako výchozí (soak 10 min PASS 30.10); ?mp=0 vrátí „MP Lite“ (Solid), ?ipad=1 vynutí iPad profil na PC. */
-const _isIpadQ = _qp.get("ipad") === "1" || (_qp.get("ipad") !== "0" && navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent));
+const _isIpadQ = _qp.get("ipad") === "1" || (_qp.get("ipad") !== "0" && navigator.maxTouchPoints > 1 && /Macintosh|iPad|iPhone|Android/.test(navigator.userAgent));
 const MP_GUARD = (_isIpadQ && _qp.get("mp") === "0") ? "1" : "0";
 /* H22b: EEVEE „lite“ profil pro MP na iPadu (výchozí) nebo na PC (?mplite=1): menší obrazovkové buffery, bez AA akumulace/GI/volumetrik/stínů. */
 const MP_LITE = (_qp.get("mplite") === "1" || (_isIpadQ && _qp.get("mp") !== "0")) ? "1" : "0";
@@ -2358,7 +2475,7 @@ def _cap_pool_opened():
 def _on_new(*a):
     _pool_orig.clear()
     if not bpy.data.filepath: _cap_pool()
-    elif '${MP_GUARD}' == '1' and '${_qp.get("shadowpool") || ""}' == '': _cap_pool_opened()
+    elif '${MP_GUARD}' == '1' and '${_qp.has("shadowpool") ? "1" : ""}' == '': _cap_pool_opened()
 # Preferences: --factory-startup nečte userpref a na webu není „quit“, který by je uložil → UI scale, navigace,
 # klávesové zkratky apod. se po každém načtení stránky ztrácely. Načíst při startu, ukládat při změně.
 import os as _os
@@ -2915,7 +3032,7 @@ _as_subscribe()
 bpy.app.handlers.load_post.append(bpy.app.handlers.persistent(_as_subscribe))`;
 /* H22d: počet pthread workerů se čte při startu (link: PTHREAD_POOL_SIZE=Module.poolSize||32). Každý worker v Safari = vlastní JS VM
  * → iPad 8, jinde 32. Přepsat ?pool=N. */
-const _isIpadUA = navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent);
+const _isIpadUA = navigator.maxTouchPoints > 1 && /Macintosh|iPad|iPhone|Android/.test(navigator.userAgent);
 /* S1b: obchvaty chyb WebKitu platí pro Safari na Macu i iPadu; _isIpadUA dál řídí jen paměťová opatření (lite, pool, bp, memwarn). */
 const _isWebKit = _qp.get("webkit_sim") === "1" || /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(navigator.userAgent);
 /* WEEKEND P0 (H50i): ?ipad=1 also gets the iPad pool (Mac Safari otherwise runs 48 workers, iPad 8 → Mac footprint ≠ iPad). */
@@ -2976,7 +3093,8 @@ def _open_tick():
             with open(p) as f: fp = f.read().strip()
             os.remove(p)
             print('OPEN_REQ', fp)
-            bpy.ops.wm.open_mainfile(filepath=fp)
+            # like desktop File ▸ Open: "Allow Execution" for an earlier file does not count for this one
+            bpy.ops.wm.open_mainfile(filepath=fp, use_scripts=bpy.context.preferences.filepaths.use_scripts_auto_execute)
             print('OPEN_DONE', fp, flush=True)
         p = '/tmp/drop_req.txt'
         if os.path.exists(p):
@@ -3164,56 +3282,6 @@ window.Module = {
     log("ABORT: " + w); status("Failed to start: " + w);
   },
 };
-
-/* iOS gives no 1 GB wasm memory right after a GPU crash: instantiation throws "RangeError: Out of memory"
- * and the splash would stay on "Loading Blender…" forever. Tell the user what to do instead. */
-const showFatalPanel = (title, text, retry) => {
-  if (document.getElementById("oom-overlay")) return;
-  const o = document.createElement("div");
-  o.id = "oom-overlay";
-  o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#b00020;color:#fff;display:flex;" +
-    "flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;" +
-    "font:600 28px/1.4 -apple-system,sans-serif";
-  o.innerHTML = "<div style='font-size:64px'>⚠️</div><div>" + title + "</div>" +
-    "<div style='font-weight:400;font-size:22px;margin-top:16px;max-width:640px'>" + text + "</div>";
-  if (retry) {
-    const b = document.createElement("button");
-    b.textContent = retry.label;
-    b.style.cssText = "margin-top:24px;font-size:22px;padding:10px 22px";
-    b.onclick = retry.onclick;
-    o.appendChild(b);
-  }
-  document.body.appendChild(o);
-};
-const OOM_RE = /out of memory|Cannot allocate Wasm memory/i;
-/* I3: after a crash/reload WebKit frees the old tab's memory lazily -> reloading the SAME tab keeps failing, a new tab works.
- * Say that (EN+CS), offer a retry with a smaller GPU pool, and never reload automatically. */
-const onOom = () => {
-  status("Out of memory — close this tab completely and reopen the page. / Nedostatek paměti — zavři tento tab a otevři stránku znovu.");
-  showFatalPanel("Safari didn't give Blender memory / Safari nedalo Blenderu paměť",
-    "<b>Close this tab completely</b> (swipe it away in the tab overview) and open the page again — Safari frees the memory of a crashed tab late. " +
-    "Close other heavy tabs too. Private tabs have a lower limit.<br><br>" +
-    "<b>Zavři tuhle záložku úplně</b> (v přehledu záložek ji odsuň pryč) a otevři stránku znovu — Safari uvolňuje paměť spadlé záložky se zpožděním. " +
-    "Zavři i ostatní těžké záložky. V soukromém tabu je limit nižší.",
-    { label: "Try with less memory / Zkusit s menší pamětí", onclick: () => {
-        const u = new URL(location.href); u.searchParams.set("pool", "4"); location.href = u.toString(); } });
-};
-addEventListener("unhandledrejection", (e) => {
-  if (OOM_RE.test(String(e.reason && (e.reason.message || e.reason)))) onOom();
-});
-/* H16: pthread workers report `UnknownError ... out of memory` as window `error` events, not rejections. */
-addEventListener("error", (e) => {
-  if (OOM_RE.test(String(e.message || (e.error && e.error.message) || ""))) onOom();
-});
-/* H16: Safari private tabs: IndexedDB is unusable there (and memory is lower) — say so clearly. */
-try {
-  const prq = indexedDB.open("blender-probe");
-  prq.onerror = () => showFatalPanel(csen("Soukromý tab není podporován", "Private tabs are not supported"),
-    csen("Otevři Blender v normálním tabu Safari (ne v soukromém).", "Open Blender in a normal Safari tab (not a private one)."));
-  prq.onsuccess = () => { try { prq.result.close(); } catch (e) {} };
-} catch (e) {
-  showFatalPanel(csen("Soukromý tab není podporován", "Private tabs are not supported"), csen("Otevři Blender v normálním tabu Safari (ne v soukromém).", "Open Blender in a normal Safari tab (not a private one)."));
-}
 
   /* H14: Safari fails pipelines with "Failed to evaluate override value". Never send it an
    * `override`: at pipeline creation, rewrite the module's WGSL so every override becomes a
@@ -3478,7 +3546,8 @@ try {
 
   log("loading Blender…");
   const s = document.createElement("script");
-  s.src = wasmName() + ".js";
+  s.src = wasmName() + ".js" + (window.__BUILD_V__ ? "?v=" + window.__BUILD_V__ : ""); /* G15 #5: never the glue of another build from the HTTP cache */
+  s.onerror = () => showFatalPanel(csen("Blender se nepodařilo načíst", "Blender could not be loaded"), csen("Zkontroluj připojení k internetu a načti stránku znovu.", "Check your internet connection and reload the page."), { label: csen("Načíst znovu", "Reload"), onclick: () => location.reload() });
   document.body.appendChild(s);
 }
 

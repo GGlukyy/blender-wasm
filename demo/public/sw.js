@@ -41,6 +41,8 @@ const withIso = (res) => {
   h.set("Cross-Origin-Resource-Policy", "cross-origin");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 };
+/* G15 #3: the login page of a hotel / school wifi (redirect or 200 + HTML) must not be kept as one of our files */
+const good = (url, res) => res.ok && res.status === 200 && !(/\.(js|json|wasm|zst|woff2|css|png|svg)$/.test(new URL(url, self.location.href).pathname) && (res.redirected || /text\/html/.test(res.headers.get("content-type") || "")));
 const key = (req) => { const u = new URL(req.url); u.search = ""; u.hash = ""; return u.toString(); };
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -51,9 +53,10 @@ const notify = async (msg) => { for (const c of await self.clients.matchAll()) c
 async function checkVersion() {
   try {
     const cache = await caches.open(CACHE);
-    const net = await fetch("version.json", { cache: "no-store" });
-    if (!net.ok) return "unknown";
+    const net = await fetch("version.json", { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (!good("version.json", net)) return "unknown";
     const fresh = await net.clone().text();
+    try { if (!JSON.parse(fresh).v) return "unknown"; } catch { return "unknown"; }
     const old = await cache.match("version.json");
     if (!old) { await cache.put("version.json", net); return "same"; }
     if ((await old.text()) !== fresh) { let v = null; try { v = JSON.parse(fresh).v; } catch { /* ne JSON */ } await notify({ type: "update-available", v }); return "update"; }
@@ -75,7 +78,7 @@ self.addEventListener("fetch", (e) => {
        * after an update the SW cache was refilled with files of the OLD build (wgsl-cache.json, blender.js, index.html). */
       const net = await fetch(req.mode === "navigate" ? new Request(req.url, { cache: "no-cache", credentials: "same-origin" }) : new Request(req, { cache: "no-cache" }));
       if (req.mode === "navigate" && net.redirected) return Response.redirect(net.url, 302);
-      if (net.ok && net.status === 200) e.waitUntil(cache.put(key(req), net.clone()));
+      if (good(req.url, net)) e.waitUntil(cache.put(key(req), net.clone()));
       return withIso(net);
     } catch (err) {
       if (req.mode === "navigate") { const idx = await cache.match(key(new Request(new URL("./", self.registration.scope)))); if (idx) return withIso(idx); }
@@ -91,7 +94,7 @@ self.addEventListener("message", (e) => {
       const cache = await caches.open(CACHE);
       for (const u of m.urls || []) {
         try { const url = new URL(u, self.location.href); if (url.origin !== self.location.origin || SKIP.test(url.pathname)) continue;
-          if (!(await cache.match(key(new Request(url))))) { const r = await fetch(url, { cache: "no-cache" }); if (r.ok && r.status === 200) await cache.put(key(new Request(url)), r); } } catch { /* ignore */ }
+          if (!(await cache.match(key(new Request(url))))) { const r = await fetch(url, { cache: "no-cache" }); if (good(url.href, r)) await cache.put(key(new Request(url)), r); } } catch { /* ignore */ }
       }
       await checkVersion();
     })());

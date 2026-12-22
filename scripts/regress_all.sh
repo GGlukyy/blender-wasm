@@ -246,6 +246,9 @@ TAILN=20 RUN_TIMEOUT=6000 run journey scripts/journey_win.sh # >30 cest, 900 s n
 run fuzz scripts/fuzz_win.sh
 run ui_fuzz scripts/ui_fuzz_win.sh
 run fuzz_obj scripts/fuzz_obj_win.sh
+run s1_links scripts/s1_links_win.sh # 22. 12. S1: published build: a link / file name / script in a .blend cannot run Python, delete data, connect a relay
+run g15_boot env SKIP_BUILD=1 scripts/g15_boot_win.sh # 22. 12. G15: bad network, no isolation, no WebGPU, phones, offline before Launch
+TAILN=24 run g14_input scripts/g14_input_win.sh # 22. 12. G14: Pencil pressure per event, palm, stuck buttons, tap + stroke, hardware modifiers, Czech keyboard
 run s1_mcp_link node scripts/s1_mcp_link_test.mjs # 22. 12. S1: a ?mcp= LINK may not connect Blender to a remote relay (remote Python)
 run seed_verify scripts/wgsl_seed_win.sh verify
 echo "=== hotovo" | tee -a $L
