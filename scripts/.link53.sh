@@ -162,7 +162,7 @@ WEB_FLAGS="-pthread \
   -sPROXY_TO_PTHREAD=1 \
   -sOFFSCREENCANVAS_SUPPORT=1 -sOFFSCREENCANVASES_TO_PTHREAD=#canvas \
   -sWASMFS -sFORCE_FILESYSTEM=1 \
-  -std=c++17 -I$WASMFS_INC $ROOT/demo/localdir_backend.cpp $ROOT/demo/provider_backend.cpp $ROOT/demo/web_stubs.cpp \
+  -std=c++17 -I$WASMFS_INC -I$SYSROOT/include $ROOT/demo/localdir_backend.cpp $ROOT/demo/provider_backend.cpp $ROOT/demo/web_stubs.cpp \
   --js-library $ROOT/demo/localdir_lib.js \
   --js-library $ROOT/demo/provider-fs.js \
   -sEXPORTED_RUNTIME_METHODS=FS,callMain,ccall,cwrap,ENV,HEAPU8,HEAPU16,HEAPF32 \
