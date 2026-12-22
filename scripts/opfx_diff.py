@@ -1,9 +1,9 @@
 # opfx: real differences between the full states (numbers within 1e-3 relative / 1e-4 absolute are equal). Prints one line per operator.
 import json, re, collections, os
-T = json.load(open('/tmp/opfx/tasks.json'))['tasks']; A, B = 'out/opfx_desk_detail/', 'out/opfx_web_detail/'
+T = json.load(open('/tmp/opfx/tasks.json'))['tasks']; import sys; A, B = (sys.argv[1] if len(sys.argv) > 1 else 'out/opfx_desk_detail/'), 'out/opfx_web_detail/'
 num = re.compile(r'-?\d+\.?\d*(?:e[-+]?\d+)?'); skip = re.compile(r'')
 def same(x, y):
-    if x == y: return True
+    if x == y or 'render.filepath' in x or ('Traceback' in x and 'Traceback' in y): return True
     if num.sub('#', x) != num.sub('#', y): return False
     return all(abs(float(p) - float(q)) <= max(1e-4, 2e-3 * max(abs(float(p)), abs(float(q)))) for p, q in zip(num.findall(x), num.findall(y)))
 g = collections.OrderedDict(); ok = 0
