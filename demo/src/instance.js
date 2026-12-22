@@ -97,7 +97,7 @@ export function instanceRunning({ version, save, tel }) {
       tel && tel("multi_instance_quit", { from: d.from });
       const st = await save();
       console.log("M3 quit state " + st);
-      if (st === "saved" || st === "clean") location.replace("closed.html");
+      if (st === "saved" || st === "clean") window.__leave(() => location.replace("closed.html"));
     }
   };
 }

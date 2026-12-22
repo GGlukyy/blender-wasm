@@ -18,6 +18,21 @@ import { installTelemetry, telEnabled, telLog, telEvent, telAdapterLimits } from
 import { instanceGate, instanceRunning } from "./instance.js";
 import { csen, applyStaticLang, LANG_PREF } from "./i18n.js";
 applyStaticLang(); /* L2: Czech splash texts before anything awaits */
+/* G10 #8: WasmFS FS.writeFile does not truncate an existing file (a shorter text/file kept the old tail) → unlink first. */
+window.__fsw = (path, data) => { const FS = window.Module.FS; try { FS.unlink(path); } catch (_) { /* new file */ } FS.writeFile(path, data); };
+/* G10 #6 (U5): closing / reloading the page with unsaved work asks first (desktop: "Save changes before closing?"). Our own
+ * reloads (update, Clear data, Launcher, Discard…) have saved or asked already → __leave(). iPadOS may ignore beforeunload,
+ * the autosave on hide (below) covers that. diskPending = saves Blender finished but the user's disk did not get. */
+const diskPending = new Set();
+const isDirty = () => { try { return new TextDecoder().decode(window.Module.FS.readFile("/tmp/dirty.txt")) === "1"; } catch (_) { return false; /* not started */ } };
+let _leaveOk = false;
+window.__leave = (go) => { _leaveOk = true; setTimeout(() => { _leaveOk = false; }, 5000); go(); };
+addEventListener("beforeunload", (e) => {
+  if (_leaveOk || !window.__blenderStarted || window.__BLENDER_QUIT__ || window.__GPU_LOST__ || !(isDirty() || diskPending.size)) return;
+  e.preventDefault(); e.returnValue = "";
+});
+/* The page goes to the background (iPad: other app, screen off; PC: other tab) = the moment it may get killed → autosave now. */
+document.addEventListener("visibilitychange", () => { if (document.hidden && window.__blenderStarted && isDirty()) try { window.__fsw("/tmp/autosave_req.txt", "hidden"); } catch (_) { /* not running */ } });
 /* O1b: registered at the very top — later top-level awaits (wasm download) would delay it for minutes on the first visit. */
 /* O1a: offline PWA. Not in the itch release (iframe on another origin), not in the vite dev server (?sw=1 forces, ?sw=0 disables). */
 const _swWanted = new URLSearchParams(location.search).get("sw") ? new URLSearchParams(location.search).get("sw") === "1" : (import.meta.env.PROD && (!__RELEASE__ || __PAGES__));
@@ -35,15 +50,17 @@ function runningUpdate(d) {
   const FS = window.Module && window.Module.FS;
   const tick = () => {
     let st = ""; try { st = new TextDecoder().decode(FS.readFile("/tmp/upd_state.txt")).trim(); } catch (_) { /* nic */ }
+    /* G10 #16: input since the answer = there may be newer work → ask Python again once it is quiet */
+    if ((st === "saved" || st === "clean") && performance.now() - _lastInput <= 2000) { try { window.__fsw("/tmp/upd_state.txt", ""); } catch (_) {} setTimeout(tick, 1000); return; }
     if (st === "saved" || st === "clean") {
       sessionStorage.setItem("auto_upd", _updKey(d)); sessionStorage.setItem("upd_note", st); sessionStorage.setItem("upd_autostart", "1");
       console.log("O1D updating", st);
-      navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update" });
+      navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update", v: d && d.v });
       return;
     }
     /* Python odpoví jen když JS vidí klid; jinak žádost znovu za 1 s */
-    if (performance.now() - _lastInput > 2000 && st !== "asked") { try { FS.writeFile("/tmp/upd_req.txt", "1"); FS.writeFile("/tmp/upd_state.txt", "asked"); } catch (_) {} }
-    else if (performance.now() - _lastInput <= 2000 && st === "asked") { try { FS.unlink("/tmp/upd_req.txt"); FS.writeFile("/tmp/upd_state.txt", ""); } catch (_) {} }
+    if (performance.now() - _lastInput > 2000 && st !== "asked") { try { window.__fsw("/tmp/upd_state.txt", "asked"); window.__fsw("/tmp/upd_req.txt", "1"); } catch (_) {} }
+    else if (performance.now() - _lastInput <= 2000 && st === "asked") { try { FS.unlink("/tmp/upd_req.txt"); window.__fsw("/tmp/upd_state.txt", ""); } catch (_) {} }
     setTimeout(tick, 1000);
   };
   console.log("O1D update found while running, waiting for idle");
@@ -60,7 +77,7 @@ if (_swWanted && "serviceWorker" in navigator && window.self === window.top) {
         /* O1d: ochrana smyčky podle verze (dřív 1× za session → druhá nová verze téhož dne už sama neprošla) */
         sessionStorage.setItem("auto_upd", _updKey(e.data)); sessionStorage.setItem("upd_note", "1");
         const s = document.getElementById("splash-status"); if (s) s.textContent = csen("Aktualizuji na novou verzi…", "Updating to the new version…");
-        navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update" });
+        navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update", v: e.data.v });
       }
     });
     navigator.serviceWorker.ready.then((reg) => reg.active && reg.active.postMessage({ type: "check" })).catch(done);
@@ -81,9 +98,15 @@ if (_swWanted && "serviceWorker" in navigator && window.self === window.top) {
       b.id = "sw-update";
       b.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2000;padding:8px 14px;border-radius:8px;background:#e87d0d;color:#111;font:600 14px system-ui;cursor:pointer";
       b.textContent = "A new version is available — tap to update (unsaved work will be lost)";
-      b.onclick = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update" });
+      b.onclick = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update", v: e.data.v });
       document.body.appendChild(b);
-    } else if (e.data && e.data.type === "updated") location.reload();
+    } else if (e.data && e.data.type === "updated") window.__leave(() => location.reload());
+    /* G10 #7: ANOTHER tab updated (the cache is the new build now). It must not reload this one under the user's hands:
+     * running = the same quiet save + reload as O1d, not started yet = reload (nothing to lose). */
+    else if (e.data && e.data.type === "peer-updated" && sessionStorage.getItem("auto_upd") !== _updKey(e.data)) {
+      if (window.__blenderStarted) runningUpdate(e.data);
+      else { sessionStorage.setItem("auto_upd", _updKey(e.data)); location.reload(); }
+    }
   });
   /* O1d: za běhu se nová verze hledá každých 5 min a po návratu do aplikace (dřív jen při načtení stránky). */
   const _swPing = () => { if (_updQ.has("updevery")) console.log("O1D ping", !!navigator.serviceWorker.controller, !!window.__blenderStarted); navigator.serviceWorker.controller && window.__blenderStarted && navigator.serviceWorker.controller.postMessage({ type: "check" }); };
@@ -194,7 +217,7 @@ if (AL_CRASHED) {
     try { const root = await navigator.storage.getDirectory(); for await (const [n] of root.entries()) await root.removeEntry(n, { recursive: true }).catch(() => {}); } catch {}
     try { localStorage.clear(); sessionStorage.clear(); } catch {}
     console.log("L6B site data cleared");
-    location.reload();
+    window.__leave(() => location.reload());
   };
 }
 
@@ -918,7 +941,7 @@ const showQuit = () => {
   const b = document.createElement("div");
   b.id = "blender-quit";
   b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#444;color:#fff;font:16px system-ui;text-align:center";
-  b.innerHTML = "Blender quit (File ▸ Quit / Ctrl+Q). Saved files stay in 📁; unsaved work is in " + "<code>/opfs/home/_autosave.blend</code>. <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + "Start again" + "</button>";
+  b.innerHTML = "Blender quit (File ▸ Quit / Ctrl+Q). Saved files stay in 📁; unsaved work is in " + "<code>/opfs/home/_autosave.blend</code>. <button style='margin-left:12px;font-size:16px' onclick='__leave(() => location.reload())'>" + "Start again" + "</button>";
   document.body.appendChild(b);
 };
 /* Memory guard: the wasm heap only grows (never shrinks). Safari on iPad kills the tab somewhere around 1.5–2 GB,
@@ -981,13 +1004,13 @@ const memHud = (d) => {
       if (!w) {
         w = document.createElement("div"); w.id = "mem-hud-warn";
         w.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99995;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-        w.append("⚠️ Crash likely — save your work (autosave just ran) and simplify the scene. ");
+        w.append("⚠️ Crash likely — save your work (autosave is running now) and simplify the scene. ");
         const b = document.createElement("button"); b.textContent = "OK"; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => { w.style.display = "none"; };
         w.append(b); document.body.appendChild(w);
       }
       const now = Date.now();
       try { FS.writeFile("/tmp/mem_red.txt", "1"); } catch (_) {}
-      if (now - memHudAsAt > 60000) { memHudAsAt = now; try { FS.writeFile("/tmp/autosave_req.txt", "mem-red"); window.__MEMHUD_AS__ = (window.__MEMHUD_AS__ || 0) + 1; } catch (_) {} }
+      if (now - memHudAsAt > 60000) { memHudAsAt = now; try { window.__fsw("/tmp/autosave_req.txt", "mem-red"); window.__MEMHUD_AS__ = (window.__MEMHUD_AS__ || 0) + 1; } catch (_) {} }
     } else if (w) w.remove();
   } catch (_) {}
 };
@@ -1003,7 +1026,8 @@ const showRestored = (epoch) => {
   n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(20,50,80,.94);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
   n.append("↩️ Restored from " + hm + " (unsaved work) ");
   const b = document.createElement("button"); b.textContent = "Discard"; b.style.cssText = "margin-left:8px;font-size:15px";
-  b.onclick = () => { const u = new URL(location.href); u.searchParams.set("restore", "no"); location.href = u.toString(); };
+  /* G10 #13: "discard" = Python moves the autosave aside; start() drops the parameter again (a sticky ?restore=no lost the NEXT restore) */
+  b.onclick = () => { const u = new URL(location.href); u.searchParams.set("restore", "discard"); window.__leave(() => { location.href = u.toString(); }); };
   const k = document.createElement("button"); k.textContent = "OK"; k.style.cssText = "margin-left:6px;font-size:15px"; k.onclick = () => n.remove();
   n.append(b, k); document.body.appendChild(n);
   window.__RESTORED_AT__ = Number(epoch);
@@ -1014,7 +1038,7 @@ const showRestoreCrashed = () => {
   n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(110,50,10,.95);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
   n.append("⚠️ It crashed last time — open the autosave? ");
   const b = document.createElement("button"); b.textContent = "Open"; b.style.cssText = "margin-left:8px;font-size:15px";
-  b.onclick = () => { const u = new URL(location.href); u.searchParams.set("restore", "auto"); location.href = u.toString(); };
+  b.onclick = () => { const u = new URL(location.href); u.searchParams.set("restore", "once"); window.__leave(() => { location.href = u.toString(); }); };
   const k = document.createElement("button"); k.textContent = "Ne"; k.style.cssText = "margin-left:6px;font-size:15px"; k.onclick = () => { localStorage.removeItem("restoring"); n.remove(); };
   n.append(b, k); document.body.appendChild(n);
 };
@@ -1027,15 +1051,22 @@ const showSaved = (path) => {
       "color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
     document.body.appendChild(n);
   }
+  if (document.getElementById("save-error")) { n.style.display = "none"; return; } /* G10 #4: it did not reach the user */
   n.innerHTML = "";
   n.append("💾 Saved: " + path + " ");
+  const again = lastDl && Date.now() - lastDl.at < 5000;
+  if (again) {
+    const a = document.createElement("button"); a.id = "save-again"; a.textContent = "⬇ Download again"; a.style.cssText = "margin-left:8px;font-size:15px";
+    a.onclick = () => { if (lastDl) clickDownload(lastDl.url, lastDl.name); };
+    n.append(a);
+  }
   const b = document.createElement("button");
   b.textContent = "📁 Download / folder";
   b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = () => { n.style.display = "none"; if (window.__openFileManager) window.__openFileManager(); };
   n.append(b);
   n.style.display = "block";
-  clearTimeout(n._t); n._t = setTimeout(() => { n.style.display = "none"; }, 9000);
+  clearTimeout(n._t); n._t = setTimeout(() => { n.style.display = "none"; }, again ? 25000 : 9000);
 };
 /* U1a: „z počítače“ na iPadu nesedí. */
 const FROM_DEV = navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent) ? "from device" : "from computer";
@@ -1130,7 +1161,7 @@ const importAutoPick = (op, direct, glob) => {
 /* L6c: Help ▸ Launcher & settings… / key bar ⋯ ▸ Launcher → reload to the launch screen (?splash=1 beats auto-launch). */
 window.__openLauncher = () => {
   if (!confirm("Back to the launcher? The page reloads — unsaved work is lost (autosave offers it after start).")) return;
-  const u = new URL(location.href); u.searchParams.set("splash", "1"); u.searchParams.delete("autostart"); location.href = u.href;
+  const u = new URL(location.href); u.searchParams.set("splash", "1"); u.searchParams.delete("autostart"); window.__leave(() => { location.href = u.href; });
 };
 const scan = (t) => {
   telLog(t);
@@ -1138,6 +1169,7 @@ const scan = (t) => {
   autoScan(t);
   const sv = /Writing to (\/\S+)|^Saved "([^"]+)"/.exec(t.trim());
   if (sv) showSaved(sv[1] || sv[2]);
+  { const m = /^WEB_SAVED_UPLOAD (\/uploads\/.+)$/.exec(t.trim()); if (m) saveToOrigin(m[1]); }
   if (/^Blender quit\b/.test(t.trim())) showQuit();
   { const m = /^WEB_RESTORED (\d+)/.exec(t.trim()); if (m) showRestored(m[1]); }
   if (/^WEB_CJK_NEED\b/.test(t.trim())) loadCjkFont("lang").then((ok) => { if (ok) try { FS.writeFile("/tmp/cjk_ready.txt", "1"); } catch (_) {} });
@@ -1152,7 +1184,7 @@ const scan = (t) => {
     const n = document.createElement("div"); n.id = "font-bad";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
     n.append("⚠️ UI fonts did not load (text missing). Reload the page — your work is in the autosave. ");
-    const b = document.createElement("button"); b.textContent = "Obnovit"; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => location.reload();
+    const b = document.createElement("button"); b.textContent = "Reload"; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => location.reload();
     n.append(b); document.body.appendChild(n);
   }
   if (t.includes("anim stepper: cannot open movie writer")) {
@@ -1191,7 +1223,7 @@ const scan = (t) => {
       n.textContent = "⚠️ Could not save the image (" + m[1] + ")." + (ext === "AVIF" ? " The web build cannot write AVIF." : "") + " Try PNG, JPEG, WebP or OpenEXR.";
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
-  if (/^RESTORE_AUTO\b/.test(t.trim())) { localStorage.setItem("restoring", "1"); setTimeout(() => localStorage.removeItem("restoring"), 60000); }
+  if (/^RESTORE_AUTO\b/.test(t.trim())) { localStorage.setItem("restoring", "1"); const ok = () => localStorage.removeItem("restoring"); setTimeout(ok, 60000); addEventListener("pagehide", ok); /* a normal reload is not a crash */ }
   if (/^RESTORE_CRASHED_OFFER\b/.test(t.trim()) && window.__RESTORE_CRASHED__ && !document.getElementById("restore-crashed-note")) showRestoreCrashed();
   if (t.includes("WEB_MP_BLOCKED")) showMpBlocked();
   if (t.startsWith("WEB_EXPORT /")) noteExport(t.slice(11).trim());
@@ -1551,7 +1583,7 @@ async function enumerateTree(dirHandle) {
   return lines;
 }
 
-const mountedNames = new Set();
+const mountedDirs = new Map(); /* name under /mnt -> FileSystemDirectoryHandle */
 const mountBlends = new Map(); /* folder name -> top-level .blend names (H29b) */
 let pickerBusy = false;
 
@@ -1575,11 +1607,15 @@ if (IS_FRAMED) {
  * point (e.g. "/mnt/proj") or null if the user cancelled. */
 async function mountViaFileSystemAccess() {
   const dir = await window.showDirectoryPicker({ mode: "read" });
-  const mountPoint = MOUNT_ROOT + "/" + dir.name;
-  if (!mountedNames.has(dir.name)) {
+  /* G10 #18: another folder of the same name (GameA/scenes, GameB/scenes) gets its own mount; keyed by the name only,
+   * saves for the second one went into the first. */
+  let name = dir.name;
+  for (let i = 2; mountedDirs.has(name) && !(await mountedDirs.get(name).isSameEntry(dir)); i++) name = dir.name + "_" + i;
+  const mountPoint = MOUNT_ROOT + "/" + name;
+  if (!mountedDirs.has(name)) {
     await mountIdbPut(mountPoint, dir);
     const lines = await enumerateTree(dir);
-    mountBlends.set(dir.name, lines.filter((l) => l.startsWith("F\t") && !l.includes("/") && /\.blend$/i.test(l)).map((l) => l.slice(2)));
+    mountBlends.set(name, lines.filter((l) => l.startsWith("F\t") && !l.includes("/") && /\.blend$/i.test(l)).map((l) => l.slice(2)));
     /* Spawns a detached helper pthread and returns immediately; the mount
      * itself must not block the main thread (it creates a proxy worker). */
     const rc = window.Module.ccall(
@@ -1592,7 +1628,7 @@ async function mountViaFileSystemAccess() {
       status = window.Module.ccall("wasmfs_localdir_mount_status", "number", [], []);
     }
     if (status !== 1) throw new Error("mount did not complete (status " + status + ")");
-    mountedNames.add(dir.name);
+    mountedDirs.set(name, dir);
     log("mounted " + lines.length + " entries at " + mountPoint);
   }
   return mountPoint;
@@ -1760,27 +1796,90 @@ window.__blenderSaveHook = async () => {
   }
 };
 
-/* Save (Firefox/Safari): Blender wrote the .blend to an in-memory temp path;
- * read it and download as a blob. */
-window.__blenderSaveDownload = (path) => {
+/* G10 #1/#4: getting a finished save to the user's disk. A save that did not make it there shows a red bar with a retry and
+ * counts as unsaved work (beforeunload) until it does. */
+const openHandles = new Map(); /* "/uploads/x.blend" → FileSystemFileHandle of the file the user picked / dropped */
+let lastDl = null; /* last downloaded save { url, name, at }: "Download again" for 5 min, then the Blob is freed */
+const clickDownload = (url, name) => {
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+};
+const showSaveError = (text, btn, retry) => {
+  document.getElementById("save-error")?.remove();
+  const sn = document.getElementById("saved-note"); if (sn) sn.style.display = "none";
+  const n = document.createElement("div"); n.id = "save-error";
+  n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
+  n.append("⚠️ " + text + " ");
+  const b = document.createElement("button"); b.id = "save-retry"; b.textContent = btn; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => { n.remove(); retry(); };
+  const x = document.createElement("button"); x.textContent = "✕"; x.style.cssText = "margin-left:6px;font-size:15px"; x.onclick = () => n.remove();
+  n.append(b, x); document.body.appendChild(n);
+};
+/* Returns true when the browser took the download. */
+const downloadSave = (blob, name) => {
   try {
-    const data = window.Module.FS.readFile(path); // Uint8Array
-    const name = path.split("/").pop() || "untitled.blend";
-    const blob = new Blob([data], { type: "application/octet-stream" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 15000);
-    try { window.Module.FS.unlink(path); } catch (e) {}
-    log("downloaded " + name + " (" + data.length + " bytes)");
+    if (lastDl) { clearTimeout(lastDl.t); URL.revokeObjectURL(lastDl.url); lastDl = null; }
+    const dl = { url: URL.createObjectURL(blob), name, at: Date.now() };
+    dl.t = setTimeout(() => { URL.revokeObjectURL(dl.url); if (lastDl === dl) lastDl = null; }, 300000);
+    lastDl = dl;
+    const act = navigator.userActivation; /* a long save outlives the key press / tap; Safari then may ignore the click */
+    clickDownload(dl.url, name);
+    log("downloaded " + name + " (" + blob.size + " bytes)");
+    document.getElementById("save-error")?.remove();
+    if (act && !act.isActive) {
+      diskPending.add(name);
+      showSaveError("“" + name + "” is ready. If the download did not start:", "⬇ Download " + name, () => { diskPending.delete(name); downloadSave(blob, name); });
+    } else { diskPending.delete(name); showSaved(name); }
+    return true;
   } catch (e) {
     log("save download failed: " + (e && e.message || e));
+    diskPending.add(name);
+    showSaveError("“" + name + "” was NOT downloaded (" + (e && e.message || e) + ").", "⬇ Try again", () => downloadSave(blob, name));
+    return false;
   }
 };
+/* Save (Firefox/Safari): Blender wrote the .blend to an in-memory temp path; read it and download as a blob. */
+window.__blenderSaveDownload = (path) => {
+  const name = path.split("/").pop() || "untitled.blend";
+  let blob;
+  try { blob = new Blob([window.Module.FS.readFile(path)], { type: "application/octet-stream" }); } catch (e) {
+    log("save download failed: " + (e && e.message || e));
+    diskPending.add(name);
+    showSaveError("“" + name + "” was NOT saved (" + (e && e.message || e) + ").", "Try again", () => window.__blenderSaveDownload(path));
+    return;
+  }
+  try { window.Module.FS.unlink(path); } catch (e) { /* the Blob has the bytes */ }
+  downloadSave(blob, name);
+};
+/* U3 opens a COPY in /uploads (memory): a save there must reach the picked file, else it is gone with the tab. No handle
+ * (<input type=file>) or no permission → download. */
+let _originBusy = Promise.resolve();
+const saveToOrigin = (path) => { _originBusy = _originBusy.then(() => saveToOriginNow(path)); };
+async function saveToOriginNow(path) {
+  const name = path.split("/").pop();
+  let blob;
+  try {
+    const data = window.Module.FS.readFile(path);
+    pageWrote.set(path, data.length); /* no "Export done" bar for it */
+    blob = new Blob([data], { type: "application/octet-stream" });
+  } catch (e) { diskPending.add(name); showSaveError("“" + name + "” was NOT saved (" + (e && e.message || e) + ").", "Try again", () => saveToOrigin(path)); return; }
+  const h = openHandles.get(path);
+  if (!h) { downloadSave(blob, name); return; }
+  diskPending.add(name);
+  try {
+    if ((await h.queryPermission({ mode: "readwrite" })) !== "granted" && (await h.requestPermission({ mode: "readwrite" })) !== "granted") throw new Error("no permission to write");
+    const w = await h.createWritable();
+    try { await w.write(blob); await w.close(); } catch (e) { try { await w.abort(); } catch (_) { /* closed */ } throw e; }
+    diskPending.delete(name);
+    document.getElementById("save-error")?.remove();
+    log("saved to the opened file " + name + " (" + blob.size + " bytes)");
+    showSaved(name + " (the file you opened)");
+  } catch (e) {
+    log("writing the opened file failed: " + (e && e.message || e));
+    downloadSave(blob, name); diskPending.add(name);
+    showSaveError("The original “" + name + "” was NOT changed (" + (e && e.message || e) + "). A copy went to Downloads.", "Write the original again", () => saveToOrigin(path));
+  }
+}
 
 /* H20: exporters (File ▸ Export, Image ▸ Save As, render save …) write into the wasm FS and nobody hands the file over.
  * WASMFS bypasses the JS FS, so Python (_export_watch) polls /uploads, /tmp, /opfs/home and prints WEB_EXPORT <path> for every new/changed
@@ -1789,20 +1888,18 @@ const exportPending = new Map();
 /* G8: files the PAGE wrote (uploads for import/open/drop, Files panel) are not exports → no "Export done" bar for them
  * (the watcher sees every new file in /uploads). Path → size; Blender rewriting the file (other size) still counts. */
 const pageWrote = new Map();
-window.__upl = (FS, path, bytes) => { FS.writeFile(path, bytes); pageWrote.set(path, bytes.length); };
+window.__upl = (FS, path, bytes) => { window.__fsw(path, bytes); openHandles.delete(path); pageWrote.set(path, bytes.length); };
 const noteExport = (path) => {
   try { if (pageWrote.get(path) === window.Module.FS.stat(path).size) return; } catch (_) {}
   exportPending.set(path, Date.now());
   clearTimeout(exportPending._t); exportPending._t = setTimeout(showExportBar, 800);
 };
 const downloadFSFile = (path) => {
-  const data = window.Module.FS.readFile(path);
-  const a = document.createElement("a");
+  const data = window.Module.FS.readFile(path), name = path.split("/").pop() || "export";
   const url = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
-  a.href = url; a.download = path.split("/").pop() || "export";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 15000);
-  log("downloaded " + a.download + " (" + data.length + " bytes)");
+  clickDownload(url, name);
+  setTimeout(() => URL.revokeObjectURL(url), 300000); /* G10 #4: 15 s was too short for a big file / a slow Save dialog */
+  log("downloaded " + name + " (" + data.length + " bytes)");
 };
 const showExportBar = () => {
   let n = document.getElementById("export-bar");
@@ -1885,6 +1982,7 @@ async function pickSingleBlendFS() {
     const FS = window.Module.FS;
     try { FS.mkdir("/uploads"); } catch (e) { /* exists */ }
     window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
+    openHandles.set("/uploads/" + f.name, h);
     return "file:/uploads/" + f.name;
   } catch (e) {
     if (e && e.name === "AbortError") return null;
@@ -1901,11 +1999,13 @@ function offerOpenFolder() {
   n.append("Textures missing? ");
   const b = document.createElement("button"); b.id = "open-folder-btn"; b.textContent = "📁 Open the whole folder…"; b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = async () => {
+    if (pickerBusy) return; /* one mount at a time (a single pending key in localdir_backend.cpp) */
+    pickerBusy = true;
     n.remove();
     try {
       const mp = await mountViaFileSystemAccess();
       if (mp) window.Module.ccall("blender_web_file_open_at", null, ["string"], [mp + "/"]);
-    } catch (e) { if (!(e && e.name === "AbortError")) log("folder pick failed: " + (e && e.message || e)); }
+    } catch (e) { if (!(e && e.name === "AbortError")) log("folder pick failed: " + (e && e.message || e)); } finally { pickerBusy = false; }
   };
   const x = document.createElement("button"); x.textContent = "✕"; x.style.cssText = "margin-left:6px;font-size:15px"; x.onclick = () => n.remove();
   n.append(b, x); document.body.appendChild(n);
@@ -1914,9 +2014,8 @@ function offerOpenFolder() {
 /* Open a .blend right away (no Blender file browser). Asks first if the current scene has unsaved changes. */
 function openBlendDirect(path) {
   const FS = window.Module.FS;
-  let dirty = "0"; try { dirty = new TextDecoder().decode(FS.readFile("/tmp/dirty.txt")); } catch (e) { /* none yet */ }
-  if (dirty === "1" && !window.confirm("The current scene has unsaved changes. Open the file and discard them?")) return;
-  FS.writeFile("/tmp/open_req.txt", path);
+  if (isDirty() && !window.confirm("The current scene has unsaved changes. Open the file and discard them?")) return;
+  window.__fsw("/tmp/open_req.txt", path);
   log("open .blend directly: " + path);
 }
 
@@ -1925,9 +2024,7 @@ function openBlendDirect(path) {
 try {
   history.pushState({ blender: 1 }, "");
   window.addEventListener("popstate", () => {
-    let dirty = "0";
-    try { dirty = new TextDecoder().decode(window.Module.FS.readFile("/tmp/dirty.txt")); } catch (_) { /* not started */ }
-    if (dirty !== "1" || window.confirm("Leave Blender? Unsaved changes will be lost.")) history.back();
+    if (!isDirty() || window.confirm("Leave Blender? Unsaved changes will be lost.")) window.__leave(() => history.back());
     else history.pushState({ blender: 1 }, "");
   });
 } catch (_) { /* sandboxed iframe without history */ }
@@ -1941,13 +2038,17 @@ window.addEventListener("drop", async (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault();
   const files = [...e.dataTransfer.files];
+  /* must be asked for synchronously, the DataTransfer is dead after the first await */
+  const one = files.length === 1 && HAS_FSACCESS && [...e.dataTransfer.items].find((i) => i.kind === "file" && i.getAsFileSystemHandle);
+  const handle = one ? one.getAsFileSystemHandle().catch(() => null) : null;
   if (!files.length || !window.Module || !window.Module.FS) return;
   const FS = window.Module.FS;
   try { FS.mkdir("/uploads"); } catch (_) { /* exists */ }
   for (const f of files) window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
+  { const h = await handle; if (h && h.kind === "file") openHandles.set("/uploads/" + files[0].name, h); }
   log("dropped " + files.map((f) => f.name).join(", "));
   if (files.length === 1 && /\.blend$/i.test(files[0].name)) openBlendDirect("/uploads/" + files[0].name);
-  else FS.writeFile("/tmp/drop_req.txt", files.map((f) => "/uploads/" + f.name).join("\n"));
+  else window.__fsw("/tmp/drop_req.txt", files.map((f) => "/uploads/" + f.name).join("\n"));
 });
 
 window.__blenderFileOpenHook = async () => {
@@ -2014,7 +2115,7 @@ function startWatchdog() {
 async function saveForQuit() {
   const FS = window.Module && window.Module.FS;
   if (!FS || !window.__rtInit) return "clean"; /* still booting: nothing to lose */
-  try { FS.writeFile("/tmp/upd_state.txt", ""); FS.writeFile("/tmp/upd_req.txt", "1"); } catch (_) { return "err"; }
+  try { window.__fsw("/tmp/upd_state.txt", ""); window.__fsw("/tmp/upd_req.txt", "1"); } catch (_) { return "err"; }
   for (let i = 0; i < 40; i++) {
     await new Promise((r) => setTimeout(r, 500));
     let st = ""; try { st = new TextDecoder().decode(FS.readFile("/tmp/upd_state.txt")).trim(); } catch (_) { /* nic */ }
@@ -2065,10 +2166,14 @@ const SHADOW_POOL = (new URLSearchParams(location.search).get("shadowpool") || "
 const AUTOSAVE_S = (new URLSearchParams(location.search).get("autosave") || "30").replace(/[^0-9]/g, "") || "30";
 /* R1a: after a killed tab the autosave of the last session opens by itself (banner "Obnoveno z HH:MM · Zahodit"). ?restore=ask = old popup,
  * ?restore=no = nothing. Automation (?auto=, __BARGS) keeps the popup so tests stay deterministic. */
-const _restoreQ = new URLSearchParams(location.search).get("restore");
+let _restoreQ = new URLSearchParams(location.search).get("restore");
+if (_restoreQ === "discard" || _restoreQ === "once") { /* our own buttons: valid for this start only */
+  const u = new URL(location.href); u.searchParams.delete("restore"); history.replaceState(history.state, "", u.href);
+  if (_restoreQ === "once") _restoreQ = "auto";
+}
 /* O1c: the last automatic restore never got through 60 s (crash) → don't open the autosave again by itself, just offer it (banner). */
 const RESTORE_CRASHED = localStorage.getItem("restoring") === "1" && _restoreQ !== "auto" && _restoreQ !== "ask";
-const RESTORE_MODE = (() => { if (RESTORE_CRASHED) return "crashed"; const q = _restoreQ; return q === "no" || q === "ask" || q === "auto" ? q : (new URLSearchParams(location.search).get("auto") || window.__BARGS ? "ask" : "auto"); })();
+const RESTORE_MODE = (() => { if (RESTORE_CRASHED) return "crashed"; const q = _restoreQ; return q === "no" || q === "ask" || q === "auto" || q === "discard" ? q : (new URLSearchParams(location.search).get("auto") || window.__BARGS ? "ask" : "auto"); })();
 if (RESTORE_CRASHED) window.__RESTORE_CRASHED__ = true; /* the flag stays until the user answers the banner */
 /* P0.5 (Lukáš 28. 11.): iPad 256 MB + 16 undo kroků (PC beze změny 300 MB / 32). ?undomem=N, ?undosteps=N přepíše. */
 const _undoIpad = (navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent)) || new URLSearchParams(location.search).get("ipad") === "1";
@@ -2388,11 +2493,15 @@ import os, time
 _AS = '/opfs/home/_autosave.blend'
 _AS_EVERY = float('${AUTOSAVE_S}')
 _as = {'wait': _AS_EVERY}
+_RESTORE = '${RESTORE_MODE}'
 try:
+    # G10 #13: Discard = the previous autosave moves aside (still in 📁), so it is never offered again
+    if _RESTORE == 'discard':
+        for p in ('/opfs/home/_autosave_prev.blend', _AS):
+            if os.path.exists(p): os.replace(p, '/opfs/home/_autosave_discarded.blend'); print('AUTOSAVE discarded', p)
     if os.path.exists(_AS): os.replace(_AS, '/opfs/home/_autosave_prev.blend'); print('AUTOSAVE previous session kept as /opfs/home/_autosave_prev.blend')
 except Exception as e: print('AUTOSAVE rotate ERR', e)
 _PREV = '/opfs/home/_autosave_prev.blend'
-_RESTORE = '${RESTORE_MODE}'
 _offer = {'tries': 0}
 def _offer_restore():
     # Po pádu/zavření tabu nabídnout poslední autosave (popup v Blenderu, funguje i prstem).
@@ -2402,14 +2511,17 @@ def _offer_restore():
         if not wm.windows:
             return 2.0 if _offer['tries'] < 30 else None
         if bpy.data.filepath or not os.path.exists(_PREV) or os.path.getsize(_PREV) < 1000: return None
-        if _RESTORE == 'no': return None
+        if _RESTORE in ('no', 'discard'): return None
         if _RESTORE == 'crashed': print('RESTORE_CRASHED_OFFER', os.path.getsize(_PREV), flush=True); return None
         if _RESTORE == 'auto':
             mt = int(os.path.getmtime(_PREV)); print('RESTORE_AUTO', os.path.getsize(_PREV), flush=True)
-            bpy.ops.wm.open_mainfile(filepath=_PREV)
+            # G10 #11: recover (not open): the file keeps its original path, a never saved scene stays unsaved, so Ctrl+S
+            # does not write into _autosave_prev.blend (the next start would overwrite that)
+            bpy.ops.wm.recover_auto_save(filepath=_PREV)
             print('WEB_RESTORED', mt, flush=True); return None
         def _draw(self, ctx):
-            op = self.layout.operator('wm.open_mainfile', text='Restore last work', icon='FILE_REFRESH')
+            self.layout.operator_context = 'EXEC_DEFAULT'
+            op = self.layout.operator('wm.recover_auto_save', text='Restore last work', icon='FILE_REFRESH')
             op.filepath = _PREV
             self.layout.label(text='File: _autosave_prev.blend (also in 📁)')
         print('RESTORE_OFFER', os.path.getsize(_PREV), flush=True)
@@ -2419,24 +2531,30 @@ def _offer_restore():
 def _file_menu_restore(self, ctx):
     if os.path.exists(_PREV) and os.path.getsize(_PREV) > 1000:
         self.layout.separator()
-        self.layout.operator('wm.open_mainfile', text='Restore last work (autosave)', icon='FILE_REFRESH').filepath = _PREV
+        c = self.layout.column(); c.operator_context = 'EXEC_DEFAULT'
+        c.operator('wm.recover_auto_save', text='Restore last work (autosave)', icon='FILE_REFRESH').filepath = _PREV
 try: bpy.types.TOPBAR_MT_file.append(_file_menu_restore)
 except Exception as e: print('RESTORE menu ERR', e)
 bpy.app.timers.register(_offer_restore, first_interval=5.0, persistent=True)
 def _as_save():
-    # H74c: .blend thumbnails are on again, but autosave must not render one (desktop autosave has none; ours also runs
-    # right after switching to Material Preview, the most fragile moment on iPad) -> save without preview.
-    pf = bpy.context.preferences.filepaths; old = pf.file_preview_type
-    pf.file_preview_type = 'NONE'
-    try: bpy.ops.wm.save_as_mainfile(filepath=_AS, copy=True, compress=True)
-    finally: pf.file_preview_type = old
+    # C++ treats this path as a recovery file: no thumbnail (H74c: must not render one), no .blend1, original path kept.
+    # relative_remap off: '//' paths stay relative to the original file, not to /opfs/home.
+    bpy.ops.wm.save_as_mainfile(filepath=_AS, copy=True, compress=True, relative_remap=False)
+def _as_busy():
+    # G10 #15: like desktop's autosave timer, not in the middle of a modal operator / render / bake (max 60 s, some modals never end)
+    wm = bpy.context.window_manager
+    if not (bpy.app.is_job_running('RENDER') or bpy.app.is_job_running('OBJECT_BAKE') or any(len(w.modal_operators) for w in wm.windows)):
+        _as['busy'] = None; return False
+    if not _as.get('busy'): _as['busy'] = time.time()
+    return time.time() - _as['busy'] < 60.0
 def _autosave():
     try:
         if bpy.data.is_dirty and bpy.context.window_manager.windows:
+            if _as_busy(): return 2.0
             t = time.time()
             _as_save()
             dt = time.time() - t
-            _as['wait'] = max(_AS_EVERY, dt * 20); _as['last'] = time.time()
+            _as['wait'] = max(_AS_EVERY, min(dt * 20, 300.0)); _as['last'] = time.time()
             print('AUTOSAVE', os.path.getsize(_AS), round(dt, 2))
     except Exception as e: print('AUTOSAVE ERR', e)
     return _as['wait']
@@ -2452,6 +2570,36 @@ def _autosave_now(reason):
             _as['last'] = time.time()
             print('AUTOSAVE', reason, os.path.getsize(_AS), round(_as['last'] - t, 2), flush=True)
     except Exception as e: print('AUTOSAVE ERR', reason, e)
+# G10 #13: after a manual save the autosave would hold an OLDER state than the saved file (and a reload restores it) → refresh it.
+# Saves under /uploads live in memory only → JS writes them to the opened file / downloads them.
+def _as_after_save():
+    try:
+        if _as_busy(): return 2.0
+        _as_save(); _as['last'] = time.time()
+        print('AUTOSAVE after save', os.path.getsize(_AS), flush=True)
+    except Exception as e: print('AUTOSAVE ERR after save', e)
+    return None
+def _on_saved(fp='', *_):
+    fp = str(fp or bpy.data.filepath)
+    if fp.startswith('/opfs/home/_autosave'): return
+    if fp.startswith('/uploads/') and fp.lower().endswith('.blend'): print('WEB_SAVED_UPLOAD ' + fp, flush=True)
+    if not bpy.app.timers.is_registered(_as_after_save): bpy.app.timers.register(_as_after_save, first_interval=1.0, persistent=True)
+bpy.app.handlers.save_post.append(bpy.app.handlers.persistent(_on_saved))
+def _mark_unsaved():
+    try: bpy.ops.ed.undo_push(message='Restored autosave')
+    except Exception as e: print('RESTORE mark ERR', e)
+    return None
+def _as_loaded(fp='', *_):
+    _as['wait'] = _AS_EVERY; _as['busy'] = None
+    # restored from the autosave = not in any file of the user yet → counts as unsaved (asks before leaving, gets autosaved)
+    if str(fp or '').startswith('/opfs/home/_autosave'): bpy.app.timers.register(_mark_unsaved, first_interval=0.5)
+bpy.app.handlers.load_post.append(bpy.app.handlers.persistent(_as_loaded))
+# G10 #17: Blender's own quit.blend goes to /tmp (memory) → the quit banner's "unsaved work is in _autosave.blend" was not true
+def _as_quit(*_):
+    try:
+        if bpy.data.is_dirty: _as_save(); print('AUTOSAVE quit', os.path.getsize(_AS), flush=True)
+    except Exception as e: print('AUTOSAVE ERR quit', e)
+bpy.app.handlers.exit_pre.append(bpy.app.handlers.persistent(_as_quit))
 _as_owner = object()
 def _as_subscribe(*_):
     bpy.msgbus.clear_by_owner(_as_owner)
@@ -2477,12 +2625,14 @@ def _autosave_req():
                     with bpy.context.temp_override(window=w, screen=w.screen): bpy.ops.screen.animation_cancel(restore_frame=False)
                     print('WEB_MEM_STOP playback stopped (RAM red)', flush=True)
         # žádost zůstává, dokud není co uložit (scéna nezměněná = nic nehrozí ztratit)
+        # G10 #6: 'hidden' = stránka šla na pozadí; ukládá se i uprostřed modalu (iPad může tab hned zabít)
         if os.path.exists('/tmp/autosave_req.txt') and bpy.data.is_dirty and bpy.context.window_manager.windows:
+            with open('/tmp/autosave_req.txt') as f: why = f.read().strip() or 'mem-red'
             os.remove('/tmp/autosave_req.txt')
             _as['last'] = 0.0
-            _autosave_now('mem-red')
+            _autosave_now(why)
     except Exception as e: print('AUTOSAVE REQ ERR', e)
-    return 2.0
+    return 0.5
 bpy.app.timers.register(_autosave_req, first_interval=5.0, persistent=True)
 # O1d: JS našel novou verzi a uživatel 2 s nic nedělá → když neběží modal operátor / render / přehrávání: uložit (je-li co) a říct JS.
 def _upd_tick():

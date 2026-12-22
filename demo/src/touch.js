@@ -653,7 +653,7 @@ export function installTouch(canvas) {
       up.onclick = () => inp.click();
       inp.onchange = async () => {
         try { M.FS.mkdir("/uploads"); } catch (e) { /* exists */ }
-        for (const f of inp.files) (window.__upl ? window.__upl(M.FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer())) : M.FS.writeFile("/uploads/" + f.name, new Uint8Array(await f.arrayBuffer())));
+        for (const f of inp.files) window.__upl(M.FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
         render();
       };
       const close = document.createElement("button");
@@ -678,7 +678,7 @@ export function installTouch(canvas) {
           a.href = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
           a.download = f.path.split("/").pop();
           document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(a.href), 15000); /* G7: the Blob (whole file) stayed alive until reload */
+          setTimeout(() => URL.revokeObjectURL(a.href), 300000); /* G7: the Blob (whole file) stayed alive until reload; G10 #4: 15 s was too short */
         };
         row.append(name, dl); list.appendChild(row);
       }

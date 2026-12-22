@@ -75,6 +75,10 @@ self.addEventListener("message", (e) => {
     /* O1c: the page asks before it starts Blender; answer is update-available (from checkVersion) or {type:"version-ok"}. */
     e.waitUntil(checkVersion().then((r) => r !== "update" && notify({ type: "version-ok", state: r })));
   } else if (m.type === "update") {
-    e.waitUntil(caches.delete(CACHE).then(() => notify({ type: "updated" })));
+    /* G10 #7: only the tab that asked reloads now; the others save their work first (main.js "peer-updated"). */
+    e.waitUntil(caches.delete(CACHE).then(async () => {
+      if (e.source) e.source.postMessage({ type: "updated" });
+      for (const c of await self.clients.matchAll()) if (!e.source || c.id !== e.source.id) c.postMessage({ type: e.source ? "peer-updated" : "updated", v: m.v });
+    }));
   }
 });
