@@ -8,5 +8,5 @@ if [ -n "$DESK_REF" ]; then
   [ -s "$C" ] && { cat "$C"; exit 0; }
 fi
 cp "$ROOT/scripts/desk_gui.ps1" "$W/"; O=desk_gui_$$.log; A=""; for x in "$@"; do case "$x" in *" "*) A="$A \\\"$x\\\"";; *) A="$A $x";; esac; done
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File desk_gui.ps1 -Exe "$(wslpath -w "$B")" -Cwd "$(wslpath -w "$W")" -Out "$(wslpath -w "$W")\\$O" -Sec "${DESK_SEC:-200}" -ArgLine "$A" | tr -d '\r'
-tr -d '\r' < "$O"; [ -n "$DESK_REF" ] && ! grep -qa "Traceback" "$O" && [ -s "$O" ] && { mkdir -p "$ROOT/out/desk_ref"; tr -d '\r' < "$O" > "$C"; }; rm -f "$O"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File desk_gui.ps1 -Exe "$(wslpath -w "$B")" -Cwd "$(wslpath -w "$W")" -Out "$(wslpath -w "$W")\\$O" -Sec "${DESK_SEC:-200}" -Stall "${DESK_STALL:-90}" -ArgLine "$A" | tr -d '\r'
+tr -d '\r' < "$O"; [ -n "$DESK_REF" ] && ! grep -qa "Traceback\|TIMEOUT" "$O" && [ -s "$O" ] && { mkdir -p "$ROOT/out/desk_ref"; tr -d '\r' < "$O" > "$C"; }; rm -f "$O"
