@@ -129,7 +129,16 @@ private:
   }
 
   int open(oflags_t) override { return materialize(); }
-  int close() override { return flush(); }
+  // Called when the last handle is closed. Big files would otherwise stay in the
+  // heap forever (WasmFS keeps the File in its dcache); the next open reads again.
+  int close() override {
+    int err = flush();
+    if (!err && buffer.size() >= 32 * 1024) {
+      std::vector<uint8_t>().swap(buffer);
+      loaded = false;
+    }
+    return err;
+  }
 
   ssize_t read(uint8_t* buf, size_t len, off_t offset) override {
     if (int err = materialize()) return err;
