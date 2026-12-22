@@ -54,12 +54,14 @@ Open **⋯** → **F3** (or press F3 on a keyboard), then use **⌨** to bring t
 ## Saving and opening files
 - **Save:** Ctrl+S (💾 on the bar). On iPad/Safari the file is downloaded → Files app. Chrome desktop can write to a mounted local folder.
 - **Open:** File ▸ Open → pick a `.blend` from Files. Imports (OBJ, FBX, glTF…): use **📁 → Upload files**, then File ▸ Import; exports show up in 📁 for download.
-- **Autosave:** every 30 s (only when the scene changed). After a crash or tab kill, the next start reopens your work by itself (banner with a *Discard* button). If that restore crashed too, it only offers it. The file is `_autosave.blend` in 📁.
+- **Autosave:** every 30 s (only when the scene changed). After a crash or tab kill, the next start reopens your work by itself (banner with a *Discard* button). If that restore crashed too, it only offers it. The file is `_autosave.blend` in 📁. Work you did not open is kept: **File ▸ Restore autosave from …** (the last 3). A red bar "The autosave does not work" means the browser storage is full: tap *Download a copy now*.
 - Safari can kill background tabs: save before switching apps.
+- Files kept only in the browser (📁) can be deleted by Safari after 7 days without a visit, unless the app is on the Home Screen. Download what you need.
+- A **private window** has no storage: Blender runs, but without autosave.
 
 ## Install as an app, offline, updates
 - Safari → Share → **Add to Home Screen**: full screen, no Safari bars, and offline after the first full load.
-- Updates are checked at startup; if a new version appears while you work, it waits until you are idle, saves your scene to autosave, then reloads and restores it. A short "✅ Aktualizováno" (= Updated) note appears.
+- Updates are checked at startup; if a new version appears while you work, it waits until you are idle, saves your scene to autosave, then reloads and restores it. If you have a finished render or an export you did not download, it asks first (*Update now* saves them to 📁). A short "✅ Aktualizováno" (= Updated) note appears.
 
 ## Running twice (warning)
 If Blender is already open in another tab/window (or the Home Screen app), a warning appears ("⚠️ Blender je otevřený i jinde" = already open elsewhere): two Blenders = double memory on the iPad and may crash. Close the other one (the page can save its work first).
