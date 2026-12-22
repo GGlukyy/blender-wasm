@@ -1,3 +1,9 @@
+## Q2 - tests move Lukas's REAL mouse to a screen corner (Lukas 22. 12. 20:42: "nekdy mi porad AI bere mys do rohu obrazovky")
+- Likely cause (not proven): Windows desktop Blender started with a GUI by h86_select, h67_points, ovl_desk, mp_desk, paint_desk, vpr_cmp, blend_thumb, objpick (web2desk to check); `--window-geometry 0 0` = screen corner. The web tests are headless and cannot do it.
+- [ ] Desktop results are constant for one Blender version: cache them (`out/desk_ref/<test>_<blender version>_<hash of the test script>`), run the desktop part only when the cache misses. h86 already has DESKTOP=0. Never regenerate a reference to make a test pass.
+- [ ] When desktop GUI must run: Linux Blender in Xvfb if the result is the same, else Windows on a separate hidden desktop (CreateDesktop + STARTUPINFO.lpDesktop: a process there cannot move the user's cursor or take focus). Not possible -> only between 01:00 and 06:00.
+- [ ] Proof: passive cursor + foreground window sampler (like q1_focus) over the whole regress.
+
 ## G13 - Fresh-eyes review of save / restore / update (supervisor in the cloud, code READING of master 22. 12. 20:30, no Blender run) - do first in Stage 5
 Every item: failing test first. Severity = my estimate.
 - [ ] **G13.1 (high) auto-update throws away finished renders and undelivered exports.** `_upd_tick` (main.js ~2670) only checks RUNNING jobs, `bpy.data.is_dirty` stays False after a render -> state "clean" -> reload 2 s after the last input. Lost: Render Result, exports waiting in /uploads and /tmp behind the "Download" bar, `diskPending` saves (red bar), undo history. Typical victim: user renders 10 min, walks away, a new build gets published. Fix idea: while running never reload by itself if a Render Result exists, `diskPending.size`, or an export was not downloaded yet -> show the bar "new version, tap to update" instead (`#sw-update` exists). Consider: running session = always ask, automatic only before Launch.
