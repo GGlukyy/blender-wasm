@@ -1,3 +1,37 @@
+# RUN Tue 22. 12. 00:41 → 07:00 (Opus 5.6) — Stage 0, 1, 1b, 2 done, Stage 3 most of the cheap part
+Výsledek: 🟡 (Stage 0-2 full regress green on PC + sim; Stage 3 only targeted tests, full regress missing; nothing confirmed on the iPad)
+*Co jsem udělal* (details + numbers in BACKLOG G10, H82, H87, G9, H88, G11):
+- **Stage 0** baseline on the 20. 12. builds: 43 PC / 41 sim tests, 0 FAIL.
+- **G10** data safety #1–#25 (Ctrl+S handle, download, truncated files, unsaved-changes prompt, autosave on hide, restore, full disk).
+- **H82** iPad dots: depth bias instead of DEPTH_EQUAL on WebKit; reproduced on PC with 1 ULP depth noise. The iPad decides.
+- **H87 + G9** GPU subdivision on the web, real device limits: bone R/G with Subsurf 17 → 37 fps PC, 8 → 29–30 fps sim iPad.
+- **H88** slow pinch: 50/132 → 191/206 drawn frames; pan+pinch with Auto Depth 32 → 59 fps (sim).
+- **P5/P10** first orbit after touch 189 → ~110 ms (sim), no 30 fps cap in the modal pad (G drag 40 → 47–55 draws/s).
+- **P14/P7** window redraw ~10.7 → ~9.1 ms (sim). **P13** short cache keys (no speed change).
+- **P2** exact boolean (192-segment spheres): PC ~1250 → ~430 ms, sim iPad ~930 → ~350 ms. mimalloc rejected: +150 MB on the iPad profile.
+- P17 not confirmed. P20 measured, nothing changed.
+- **P21** already covered (wasm-opt -O2). **P4** no C++ landing pads in Blender's own code: window redraw ~5.1 -> ~4.1 ms, Python/depsgraph loop ~23.7k -> 31-34k it/s, lean wasm 121.9 -> 114.4 MB (sim iPad, loaded PC). In the fork (`7fe064c334c`), **NOT deployed**: no full regress yet. My first version silently removed every catch block (bad EXR aborted the page) -> fixed, new test `p4_errpath`.
+- Small: second file pick no longer appends to an unread `/tmp/web_pick.txt` (U4).
+*Důkaz*:
+- Full regress ran on the **H87 build** (fork up to bbc7b9d5b6d, = `out/bak_1222_h87/`: Stage 0-2 done, NO Stage 3): sim iPad complete, journeys 113/113, seed_verify 0 translations; PC complete, journeys 113/113, seed_verify 0 translations. Logs `out/regress_pc_1222c.log`, `out/regress_sim_lean_1222c.log`.
+- The **deployed builds in `demo/public`** (fork 90bb02bf684 + GMP cache = Stage 3: H88, P5, P10, P14, P13, P2) had only targeted tests (touch_modal, t8_modal, g10_*, h87, web2desk, desk2web, p2_boolean, gizmo_touch, tour 75/75, memhud: PASS), NO full regress.
+- FAILs, all test faults, fixed + rerun PASS outside the regress: `web2desk_old` + `h80` (both modes); sim only: `g10_restore`, `u4_direct` (did not read `SIM_Q`), `h87_subdiv` (both regresses wrote one folder), `l6_splash` (browser language missing in my copied Windows dir).
+- Deployed builds: web2desk + desk2web PASS PC + sim; `package_pages.sh` + `pages_win` PASS online + offline (`out/pages` current).
+- P4 builds: 22 tests on lean sim, 15 on PC, PASS (list in BACKLOG P4). `undo` failed 1 of 6 on PC P4 (Extrude not registered); 5 reruns PASS; guess: fixed 500 ms wait on a loaded PC. Watch it in the full regress.
+- New in regress: `p2_boolean`, `p4_errpath`, `g10_*`, `h82_*`, `h87_subdiv`.
+*Co nefunguje*: bone posing with Subsurf is under the 50 fps goal (topology rebuilt every frame, same design as desktop). `drag_touch_win.sh` is stale (test bug, not in regress).
+*Co otestovat na iPadu* (Lukáš, after publishing):
+1. H82: Lukáš's character, Material Preview / Rendered → dots gone? If not: compare `?depthbias=0` and send Normal pass screenshot.
+2. Data safety: edit → save → download again, file opens on desktop. Leave Safari with unsaved work → come back → restore banner → Ctrl+S works. Try Discard too.
+3. H87: pose a character with a Subdivision modifier (no Simplify) → smoother?
+4. H88: slow 2-finger pinch in Rendered, then pan + pinch together → no stutter.
+5. P5: 1-finger orbit starts faster; gizmo arrow still drags by finger; starting a pinch must not rotate the view.
+6. P5 crash check: G on a face, drag fast by finger 10+ s → no crash. If it crashes, try `?movecap=33`.
+7. P2: exact Boolean on a dense mesh → faster.
+*Co dál*: 1. Full regress both modes on the P4 builds (`out/pubnx` lean, `out/pubnxpc` PC), then deploy, `BLENDER_REF` -> 7fe064c334c. Read the QUIET + GPU check rules in WEEKEND.md first.
+2. P8/P9 (bind group layout, push constant writes), P6/P15, then Stage 4 = G12 RAM.
+3. Lukáš: do NOT publish Pages before that regress. Fully regressed build if needed earlier: `out/bak_1222_h87/`.
+
 # RUN Ne 20. 12. 04:49 → 05:00 (Opus) — slot too short (11 min)
 Výsledek: 🟡 small: A1 undo-after-reopen 'odd web result' checked on desktop Linux 5.3.1 GUI → identical log (loc 0 / 26 verts after 1st undo, then ed.undo poll fails in timer) → not a web bug, script invalid (BACKLOG A1). Repo clean, master = origin. No test/build processes left (vite dev server from earlier session left running, 1 node.exe on Windows untouched).
 *Co dál*: unchanged — see run below (H87 GPU subdiv via architect, A1 undo-after-reopen script, full regress_all + regress_sim on new builds).

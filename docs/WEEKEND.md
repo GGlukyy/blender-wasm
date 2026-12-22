@@ -5,7 +5,7 @@ All Gemini docs (`docs/*_AUDIT.md`, `docs/H87_ANALYSIS.md`, `docs/REVIEW_GEMINI.
 - [x] (22. 12., PC+sim, iPad pending) Stage 1: **G10 P0 #1–#6** data safety (release blockers; #6 = U5 beforeunload, not implemented in demo/src), then G10 P1.
 - [x] (22. 12., PC+sim, iPad pending) Stage 1b: **H82** iPad dots, now UNBLOCKED (render-pass result 22. 12. 00:54): missing G-buffer samples, DEPTH_EQUAL vs prepass is the leading cause. Prove on PC, then fix, steps in BACKLOG H82. This supersedes "waits for Lukas's screenshots" below.
 - [x] (22. 12., PC+sim, iPad pending) Stage 2: **H87 + G9** (backend type, real device limits, GPU subdivision). Respect the DANGER table in GPU_CAPS_AUDIT.md. WGSL reseed + seed_verify 0 translations when shader keys change.
-- [ ] (22. 12.: H88 P5 P10 P14 P7 P13 P17 P2 P20 P21 done; NEXT = full regress both modes on the P4 builds out/pubnx + out/pubnxpc, deploy, BLENDER_REF -> 7fe064c334c; then P8/P9/P6/P15) Stage 3: **G11** performance, cheap wins first (P5, P10, P14/P13/P7/P17, P20), then P2 mimalloc, P4/P21 build flags, then hot path.
+- [ ] (22. 12.: H88 P5 P10 P14 P7 P13 P17 P2 P20 P21 done; NEXT = full regress both modes on the P4 builds (Stage 3 has had targeted tests only) out/pubnx + out/pubnxpc, deploy, BLENDER_REF -> 7fe064c334c; then P8/P9/P6/P15) Stage 3: **G11** performance, cheap wins first (P5, P10, P14/P13/P7/P17, P20), then P2 mimalloc, P4/P21 build flags, then hot path.
   Start Stage 3 with **H88** (iPad pinch zoom stutter in Rendered, measure orbit vs pan vs pinch).
 - [ ] Stage 4: **G12** RAM, cheap wins first.
 H82 (iPad dots): NOT fixed by the isnan change (BACKLOG H82, 22. 12.). Waits for Lukas's render-pass screenshots; when they are in BACKLOG, do it before Stage 3. No blind fixes.
