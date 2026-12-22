@@ -9,6 +9,8 @@ All Gemini docs (`docs/*_AUDIT.md`, `docs/H87_ANALYSIS.md`, `docs/REVIEW_GEMINI.
   Start Stage 3 with **H88** (iPad pinch zoom stutter in Rendered, measure orbit vs pan vs pinch).
 - [ ] Stage 4: **G12** RAM, cheap wins first.
 H82 (iPad dots): NOT fixed by the isnan change (BACKLOG H82, 22. 12.). Waits for Lukas's render-pass screenshots; when they are in BACKLOG, do it before Stage 3. No blind fixes.
+QUIET=1 in env (loop header prints "QUIET: CPU boost off"): Lukas sleeps next to the PC. Use $NJ for ninja, never more; one test browser at a time; no builds in parallel with tests. CPU is slower then: perf numbers are comparable only with a baseline measured in the same quiet run, do not report them as regressions.
+GPU check: at the start of each regress run `scripts/q1_adapter_probe.mjs` once and log vendor/arch; expected nvidia. Anything software (swiftshader, llvmpipe, WARP, no adapter) = stop and fix first, results would be worthless and the CPU would boil.
 After each stage: full regress both modes, web2desk + desk2web PASS, `package_pages.sh` + `pages_win` PASS, STATUS with before/after numbers + iPad test steps. Keep the previous builds in `out/bak_*` so any stage can be rolled back alone. One fix per commit. Do NOT publish Pages (Lukáš does).
 
 ## PLAN AFTER KLAUZURY (Opus, 4 runs; Run 4 = G12 RAM cheap wins, docs/RAM_AUDIT.md): Run 1 = G10 P0 data safety (test-first). Run 2 = H87 + G9 (backend type, real caps, GPU subdiv, multi-viewport). Run 3 = G11 perf: cheap wins first (P5, P10, P14/P13/P7/P17, P20), then P2 mimalloc, P4/P21 build flags, then hot path. Full regress + seed_verify after each run. All Gemini docs are unverified leads.

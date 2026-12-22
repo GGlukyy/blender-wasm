@@ -6,8 +6,17 @@
 # Model schedule (optional): MODEL_SCHEDULE="2026-12-08 12:00=sonnet;2026-12-08 17:40=opus" MODEL=opus
 #   the latest passed entry wins (else $MODEL); each run's deadline is cut at the next switch,
 #   so a session ends (with cleanup) before the model changes.
+# Quiet (optional): QUIET=1 -> CPU boost off (Windows max processor state 99 %, previous value restored at the end) + ninja -j6.
+#   PC stayed at 99 % after a crash?  bash scripts/quiet_cpu.sh off
 set -u
 cd "$(dirname "$0")/.."
+bash scripts/quiet_cpu.sh off   # leftover of a killed quiet run
+if [ "${QUIET:-0}" = 1 ]; then
+  export QUIET=1 NJ="${NJ:-6}" NPROC="${NPROC:-6}"
+  trap 'bash scripts/quiet_cpu.sh off' EXIT
+  trap 'exit 130' INT TERM HUP
+  bash scripts/quiet_cpu.sh on
+fi
 DEADLINE_STR="${1:-$(date -d 'next monday 08:00' '+%F %T')}"
 export WEEKEND_DEADLINE=$(date -d "$DEADLINE_STR" +%s)
 mkdir -p out/weekend
