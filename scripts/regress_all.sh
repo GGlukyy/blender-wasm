@@ -216,6 +216,12 @@ run m3_auto env M3AUTO=1 WSLENV=M3AUTO scripts/m3_instance_win.sh # L6b: same wi
 run h80_taa scripts/h80_taa_win.sh # H80: MP lite 16 TAA samples (lean sim iPad default Q): static noise vs 64 ref, idle after accumulation
 run h82_isnan scripts/h82_isnan_win.sh # H82: isnan/isinf emulation in the WebGPU GLSL preamble = bit tests (NaN/inf/finite, scalar + vector) on the GPU
 run h82_nantest scripts/h82_nantest_win.sh # H82: ?nantest=1 page self-test (old x==x vs bit tests); iPad shows whether WebKit folds it
+run h82_depth scripts/h82_depth_win.sh # H82: rounding noise in the shading-pass depth (WebKit) loses DEPTH_EQUAL samples; ?depthbias=1 does not, and changes nothing without noise
+run g10_safety scripts/g10_safety_win.sh # G10: Ctrl+S / Save As / failed save / beforeunload / autosave on hide / quit
+run g10_restore scripts/g10_restore_win.sh # G10: restore after a crash = recovery (path, dirty, Discard)
+run g10_disk scripts/g10_disk_win.sh # G10: picked folder, failing close() never replaces the good file
+run g10_files scripts/g10_files_win.sh # G10: painted image + sound in the autosave, relative paths, iPad limits not saved, unreadable pick
+run g10_bhead scripts/g10_bhead_win.sh # G10: unique 32-bit block addresses in a big .blend
 run skin_resize scripts/skin_resize_win.sh # 5.3.1 fix 66ea4cf8a2e (skin resize OOB write): Ctrl+A radii + eval verts = desktop 5.3.1
 run shapekey_basis scripts/shapekey_basis_win.sh # 5.3.1 fix 87a46a9a99f: shape key Apply to Basis (driver on a dependent key) = desktop 5.3.1
 run gn_imgcs scripts/gn_imgcs_win.sh # 5.3.1 fix a8fbf5fbdb6: GN Image Texture byte image colorspace (sRGB converted) = desktop 5.3.1
