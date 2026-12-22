@@ -18,6 +18,9 @@ export function mcpValidate(url, token) {
 
 export function mcpConfig(qp) {
   const r = mcpValidate(qp.get("mcp"), qp.get("mcptoken"));
+  /* S1 (security): the relay can run any Python here. From a LINK only a relay on this computer is accepted, otherwise anyone
+   * could send a "look at my Blender" link with their own wss:// server. A remote relay has to be typed into the add-on. */
+  if (!r.error && !/^ws:\/\/(127\.0\.0\.1|localhost)[:/]/.test(r.url)) r.error = "a remote relay is not accepted from the page address, enter it in the Blender Web MCP add-on";
   if (r.error) { if (qp.get("mcp")) console.warn("MCP: " + r.error); return null; }
   return r;
 }

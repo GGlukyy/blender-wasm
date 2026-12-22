@@ -1,3 +1,7 @@
+## S1 - security before the public launch
+- [x] 22. 12. (supervisor) `?mcp=wss://<any host>&mcptoken=x` in a LINK connected the page to a stranger's relay without asking = remote Python in the visitor's Blender (his autosave, saved files, a picked folder). Fixed in `demo/src/mcp.js`: from the address only ws://localhost / 127.0.0.1; remote relay only typed into the add-on. `scripts/s1_mcp_link_test.mjs` old FAIL -> PASS, in regress_all. **The published P4 build still has it -> must be in the next Pages package.**
+- [ ] `docs/SECURITY_AUDIT.md` if it exists (Gemini, unverified): verify + fix; anything reachable from a link or from an opened .blend = release blocker.
+
 ## Q2 - tests move Lukas's REAL mouse to a screen corner (Lukas 22. 12. 20:42: "nekdy mi porad AI bere mys do rohu obrazovky")
 - Likely cause (not proven): Windows desktop Blender started with a GUI by h86_select, h67_points, ovl_desk, mp_desk, paint_desk, vpr_cmp, blend_thumb, objpick (web2desk to check); `--window-geometry 0 0` = screen corner. The web tests are headless and cannot do it.
 - [ ] Desktop results are constant for one Blender version: cache them (`out/desk_ref/<test>_<blender version>_<hash of the test script>`), run the desktop part only when the cache misses. h86 already has DESKTOP=0. Never regenerate a reference to make a test pass.
