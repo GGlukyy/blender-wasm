@@ -102,10 +102,11 @@ private:
   bool loaded = false;
   bool dirty = false;
 
-  // Async-fetch the whole file into `buffer` once. A provider miss leaves an
-  // empty buffer (e.g. a just-created file) -- not an error.
-  void materialize() {
-    if (loaded) return;
+  // Async-fetch the whole file into `buffer` once. A file the provider does not
+  // know yet (just created) is empty; a file that exists but can't be read is an
+  // error (never "0 bytes") and the next access tries again.
+  int materialize() {
+    if (loaded) return 0;
     uint8_t* p = nullptr;
     int n = 0, err = 0;
     proxy([&](auto ctx) {
@@ -115,17 +116,23 @@ private:
       buffer.assign(p, p + n);
     }
     if (p) free(p);
+    if (err) {
+      int exists = 0, isDir = 0;
+      int64_t size = 0;
+      proxy([&](auto ctx) {
+        provider_stat(ctx.ctx, mountId, path.c_str(), &exists, &isDir, &size);
+      });
+      if (exists) return -EIO;
+    }
     loaded = true;
-  }
-
-  int open(oflags_t) override {
-    materialize();
     return 0;
   }
+
+  int open(oflags_t) override { return materialize(); }
   int close() override { return flush(); }
 
   ssize_t read(uint8_t* buf, size_t len, off_t offset) override {
-    materialize();
+    if (int err = materialize()) return err;
     if ((size_t)offset >= buffer.size()) return 0;
     size_t n = buffer.size() - offset;
     if (n > len) n = len;
@@ -134,7 +141,7 @@ private:
   }
 
   ssize_t write(const uint8_t* buf, size_t len, off_t offset) override {
-    materialize();
+    if (int err = materialize()) return err;
     if (offset + len > buffer.size()) buffer.resize(offset + len, 0);
     memcpy(buffer.data() + offset, buf, len);
     dirty = true;
@@ -164,7 +171,7 @@ private:
   }
 
   int setSize(off_t size) override {
-    materialize();
+    if (int err = materialize()) return err;
     buffer.resize(size, 0);
     dirty = true;
     return 0;
@@ -231,24 +238,23 @@ private:
   int insertMove(const std::string& name, std::shared_ptr<File> file) override {
     // All files in this backend are ProviderFile/ProviderDirectory, so the
     // kind-based cast is safe (avoids RTTI; matches the OPFS backend style).
-    std::string from;
+    std::string* own;
     if (file->is<DataFile>()) {
-      auto f = std::static_pointer_cast<ProviderFile>(file);
-      from = f->path;
-      f->path = childPath(name);
+      own = &std::static_pointer_cast<ProviderFile>(file)->path;
     } else if (file->is<Directory>()) {
-      auto d = std::static_pointer_cast<ProviderDirectory>(file);
-      from = d->path;
-      d->path = childPath(name);
+      own = &std::static_pointer_cast<ProviderDirectory>(file)->path;
     } else {
       return -EXDEV;
     }
+    std::string from = *own;
     auto to = childPath(name);
     int err = 0;
     proxy([&](auto ctx) {
       provider_rename(ctx.ctx, mountId, from.c_str(), to.c_str(), &err);
     });
-    return err ? -EIO : 0;
+    if (err) return -EIO;
+    *own = to;
+    return 0;
   }
 
   int removeChild(const std::string& name) override {

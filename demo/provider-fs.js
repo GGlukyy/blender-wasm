@@ -33,7 +33,7 @@ mergeInto(LibraryManager.library, {
     try {
       const data = await geckoProv(mountId).readFile(UTF8ToString(pathPtr));
       n = data.length;
-      if (n > 0) { p = _malloc(n); HEAPU8.set(data, p); }
+      if (n > 0) { p = _malloc(n); if (p) HEAPU8.set(data, p); else { n = 0; err = 1; } } /* out of memory: never write to address 0 */
     } catch (e) { err = 1; }
     HEAPU32[outPtr >> 2] = p;
     HEAP32[outLen >> 2] = n;
