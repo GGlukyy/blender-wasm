@@ -14,12 +14,19 @@
 // real folder too (G1: Blender saves to `x.blend@` then renames it over `x.blend`;
 // a rename only in the in-memory tree left the folder with `x.blend@` and no
 // `x.blend`).
+//
+// The tree built at mount time is only a start: other programs (desktop Blender, Drive sync) add and delete files in the
+// folder meanwhile. A name the tree does not know is looked up on disk, listing a directory reads it again, a deleted file
+// is ENOENT (G13.3: otherwise Save As overwrites a file Blender never heard of, without a warning and without .blend1).
 
+#include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <emscripten/emscripten.h>
 #include <emscripten/wasmfs.h>
 #include <fcntl.h>
+#include <set>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -38,15 +45,23 @@ void _wasmfs_localdir_set_size(em_proxying_ctx* ctx, void* backend, void* file, 
 void _wasmfs_localdir_commit(em_proxying_ctx* ctx, void* backend, void* file, int* err);
 void _wasmfs_localdir_move(em_proxying_ctx* ctx, void* backend, const char* from, const char* to, int* err);
 void _wasmfs_localdir_remove(em_proxying_ctx* ctx, void* backend, const char* path, int* err);
+// What is `path` on disk: 0 = nothing, 1 = file, 2 = directory.
+void _wasmfs_localdir_kind(em_proxying_ctx* ctx, void* backend, const char* path, int* kind);
+// Entries of a directory on disk, "F<name>\n" / "D<name>\n", malloc'ed; null = could not be read.
+void _wasmfs_localdir_list(em_proxying_ctx* ctx, void* backend, const char* path, char** list);
 }
 
 namespace wasmfs {
+
+// Set on the mount thread while it builds the tree from the page's listing: the nodes are on disk, no need to look.
+static thread_local bool t_from_disk = false;
 
 class LocalDirFile : public ProxiedAsyncJSImplFile {
   std::string filePath;
   emscripten::ProxyWorker& proxy;
 
   bool written = false; // since the last close()
+  bool onDisk = t_from_disk; // false = created here, nothing written yet
 
   // close() commits the pending stream, so a full disk / revoked permission is reported to the writer (G10 #5).
   int close() override {
@@ -73,7 +88,17 @@ class LocalDirFile : public ProxiedAsyncJSImplFile {
                                  offset,
                                  &result);
     });
+    onDisk = onDisk || result >= 0;
     return result;
+  }
+
+  off_t getSize() override {
+    off_t size = 0;
+    proxy([&](auto ctx) {
+      _wasmfs_jsimpl_async_get_size(
+        ctx.ctx, js_index_t(getBackend()), js_index_t(static_cast<ProxiedAsyncJSImplFile*>(this)), &size);
+    });
+    return size == -ENOENT && !onDisk ? 0 : size;
   }
 
   // ProxiedAsyncJSImplFile traps here; open(O_TRUNC) of an existing file needs it.
@@ -83,6 +108,7 @@ class LocalDirFile : public ProxiedAsyncJSImplFile {
     proxy([&](auto ctx) {
       _wasmfs_localdir_set_size(ctx.ctx, getBackend(), static_cast<ProxiedAsyncJSImplFile*>(this), size, &err);
     });
+    onDisk = onDisk || err == 0;
     return err;
   }
 
@@ -95,11 +121,32 @@ public:
 
   const std::string& getPath() const { return filePath; }
   void setPath(const std::string& path) { filePath = path; }
+  bool isOnDisk() const { return onDisk; }
 };
 
 class LocalDirDirectory : public MemoryDirectory {
   std::string dirPath;
   emscripten::ProxyWorker& proxy;
+  const bool onDisk = t_from_disk; // false = mkdir() here; on disk once a file is written into it
+
+  static bool isOnDisk(const std::shared_ptr<File>& file) {
+    if (file->is<DataFile>()) {
+      return std::static_pointer_cast<LocalDirFile>(file)->isOnDisk();
+    }
+    return !file->is<Directory>() || std::static_pointer_cast<LocalDirDirectory>(file)->onDisk;
+  }
+
+  std::shared_ptr<File> insertFromDisk(const std::string& name, bool isDir) {
+    t_from_disk = true;
+    std::shared_ptr<File> child;
+    if (isDir) {
+      child = insertDirectory(name, 0777);
+    } else {
+      child = insertDataFile(name, 0644);
+    }
+    t_from_disk = false;
+    return child;
+  }
 
   std::string getChildPath(const std::string& name) const {
     return dirPath + '/' + name;
@@ -126,6 +173,44 @@ public:
       getChildPath(name), mode, getBackend(), proxy);
     insertChild(name, child);
     return child;
+  }
+
+  // Asked only for names the directory cache does not know.
+  std::shared_ptr<File> getChild(const std::string& name) override {
+    auto child = MemoryDirectory::getChild(name);
+    if (child || t_from_disk) {
+      return child;
+    }
+    const std::string path = getChildPath(name);
+    int kind = 0;
+    proxy([&](auto ctx) { _wasmfs_localdir_kind(ctx.ctx, getBackend(), path.c_str(), &kind); });
+    return kind ? insertFromDisk(name, kind == 2) : nullptr;
+  }
+
+  Directory::MaybeEntries getEntries() override {
+    char* list = nullptr;
+    proxy([&](auto ctx) { _wasmfs_localdir_list(ctx.ctx, getBackend(), dirPath.c_str(), &list); });
+    if (!list) {
+      return MemoryDirectory::getEntries();
+    }
+    std::set<std::string> disk;
+    for (char *line = list, *end; (end = strchr(line, '\n')); line = end + 1) {
+      const std::string name(line + 1, end);
+      disk.insert(name);
+      if (!MemoryDirectory::getChild(name)) {
+        insertFromDisk(name, *line == 'D');
+      }
+    }
+    free(list);
+    // Not on disk (any more): hide it, unless it was created here and is not written yet.
+    auto entries = MemoryDirectory::getEntries();
+    std::vector<Directory::Entry> result;
+    for (auto& entry : *entries) {
+      if (disk.count(entry.name) || !isOnDisk(MemoryDirectory::getChild(entry.name))) {
+        result.push_back(entry);
+      }
+    }
+    return {result};
   }
 
   // rename(): move on disk first, then in the tree. Files only (the save path);
@@ -256,6 +341,7 @@ void* mount_thread_fn(void* p) {
       wasmfs_create_directory(
         a->mountPoint.c_str(), 0777, reinterpret_cast<::backend_t>(backend)) == 0) {
     const std::string& root = a->mountPoint;
+    wasmfs::t_from_disk = true;
     size_t pos = 0;
     while (pos < a->listing.size()) {
       size_t nl = a->listing.find('\n', pos);
@@ -283,6 +369,7 @@ void* mount_thread_fn(void* p) {
         }
       }
     }
+    wasmfs::t_from_disk = false;
     status = 1;
   }
 

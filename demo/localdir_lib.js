@@ -50,6 +50,20 @@ addToLibrary({
     _emscripten_proxy_finish(ctx);
   },
 
+  _wasmfs_localdir_kind__deps: ['$wasmFS$backends', 'emscripten_proxy_finish'],
+  _wasmfs_localdir_kind: async function (ctx, backend, pathPtr, kindPtr) {
+    var kind = await wasmFS$backends[backend].kind(UTF8ToString(pathPtr));
+    {{{ makeSetValue('kindPtr', 0, 'kind', 'i32') }}};
+    _emscripten_proxy_finish(ctx);
+  },
+  _wasmfs_localdir_list__deps: ['$wasmFS$backends', '$stringToNewUTF8', 'emscripten_proxy_finish'],
+  _wasmfs_localdir_list: async function (ctx, backend, pathPtr, listPtr) {
+    var text = await wasmFS$backends[backend].list(UTF8ToString(pathPtr));
+    var ptr = text === null ? 0 : stringToNewUTF8(text);
+    {{{ makeSetValue('listPtr', 0, 'ptr', '*') }}};
+    _emscripten_proxy_finish(ctx);
+  },
+
   _wasmfs_create_localdir_backend_js__deps: [
     '$wasmFS$backends',
     '_wasmfs_localdir_get_file_path',
@@ -217,8 +231,12 @@ addToLibrary({
           let src;
           try { src = await resolve(dir, from); } catch (e) {
             if (!e || e.name !== 'NotFoundError') throw e;
-            /* Created but never written (not on disk yet): the target becomes empty. */
+            /* Created but never written (not on disk yet): the target becomes empty.
+             * Never empty a file that has something in it (the source may have been deleted by another program). */
             forget(from); forget(to);
+            try {
+              if ((await (await dst.d.getFileHandle(dst.name)).getFile()).size > 0) return -{{{ cDefs.ENOENT }}};
+            } catch (e2) { if (!e2 || e2.name !== 'NotFoundError') throw e2; }
             await (await (await dst.d.getFileHandle(dst.name, { create: true })).createWritable()).close();
             return 0;
           }
@@ -258,6 +276,33 @@ addToLibrary({
           return 0;
         } catch (e) {
           return -{{{ cDefs.EIO }}};
+        }
+      },
+
+      kind: async (path) => {
+        try {
+          const dir = await getDir();
+          if (!dir) return 0;
+          const p = await parentOf(dir, path);
+          try { await p.d.getFileHandle(p.name); return 1; } catch (e) { return e && e.name === 'TypeMismatchError' ? 2 : 0; }
+        } catch (e) {
+          return 0; // no such parent, name not allowed
+        }
+      },
+
+      list: async (path) => {
+        try {
+          let d = await getDir();
+          if (!d) return null;
+          for (const part of path.split('/').filter(Boolean)) d = await d.getDirectoryHandle(part);
+          let text = '';
+          for await (const [name, h] of d.entries()) {
+            /* .crswap = Chrome's own temporary file of an open writable stream */
+            if (!/\n|\.crswap$/.test(name)) text += (h.kind === 'directory' ? 'D' : 'F') + name + '\n';
+          }
+          return text;
+        } catch (e) {
+          return null; // e.g. a directory created here with nothing in it yet
         }
       },
 
@@ -308,6 +353,7 @@ addToLibrary({
           const fh = await resolve(dir, path);
           return (await fh.getFile()).size;
         } catch (e) {
+          if (e && e.name === 'NotFoundError') return -{{{ cDefs.ENOENT }}}; // deleted by another program, or not written yet
           return 0;
         }
       },
