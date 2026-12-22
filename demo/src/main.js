@@ -246,7 +246,9 @@ const stringifyArg = (a) => {
   if (typeof a === "string") return a;
   try { return JSON.stringify(a); } catch { return String(a); }
 };
+let consoleHidden = false; /* P14: Blender runs, the startup log is not visible: no DOM work and no layout per line */
 function appendConsoleLine(level, args) {
+  if (consoleHidden) return;
   const line = document.createElement("div");
   line.className = `console-line ${level}`;
   const prefix = document.createElement("span");
@@ -1245,7 +1247,7 @@ const scan = (t) => {
    * swap the splash/console for the live canvas. */
   if (t.includes("WGPU_FIRST_CONTENT") && !window.__BGUI__.window) {
     window.__BGUI__.window = true;
-    splashEl.classList.add("done");
+    splashEl.classList.add("done"); consoleHidden = true;
     canvas.classList.add("ready");
   }
 };
@@ -2875,6 +2877,9 @@ window.Module = {
       ENV.WGSL_SEED_URL = new URL("wgsl-cache.json", location.href).href; /* H22f: worker si relativní URL neumí složit */
       if (window.__CAPENV) for (const k in window.__CAPENV) ENV[k] = window.__CAPENV[k];
       ENV.WGPU_PERF = "1"; /* cheap; also feeds the memory guard */
+      { const _q = new URLSearchParams(location.search), _tr = _q.get("track"); /* P7/P14: GPU counters + API timers only for telemetry / ?perf=1; ?track=0/1 to compare */
+        if (_tr === "1" || (_tr !== "0" && (telEnabled || _q.get("perf") === "1"))) ENV.WGPU_TRACK = "1";
+        if (_tr !== "0" && (ENV.WGPU_TRACK || navigator.webdriver)) ENV.WGPU_STATS = "1"; } /* stats line for every slow frame (tests read it) */
       /* P0: OIIO si výchozí thread pool vytvoří podle počtu jader (16 → 15 workerů) a až pak ho Blender zmenší na -t N;
        * workery emscriptenu ale zůstanou (každý = JS realm). S env je pool hned malý. */
       if (THREADS_N > 0) ENV.OPENIMAGEIO_THREADS = String(THREADS_N);

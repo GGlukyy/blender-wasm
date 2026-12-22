@@ -32,7 +32,7 @@ bpy.app.timers.register(go, first_interval=6.0)
   const out = [];
   page.on("console", (m) => { const t = m.text(); if (t.includes("DRAWTIME")) out.push(t.slice(t.indexOf("DRAWTIME"))); });
   await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
-  await page.goto("http://localhost:5173/?perf=1", { waitUntil: "load" });
+  await page.goto("http://localhost:5173/?perf=1" + (process.env.Q ? "&" + process.env.Q : ""), { waitUntil: "load" });
   await page.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {});
   await page.getByRole("button", { name: /Launch Blender/ }).click();
   for (let i = 0; i < 150 && out.length < 2; i++) await new Promise(r => setTimeout(r, 1000));
