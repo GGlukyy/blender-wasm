@@ -43,24 +43,63 @@ const _updKey = (d) => "v" + ((d && d.v) || "1");
 const _updQ = new URLSearchParams(location.search);
 /* O1d (Lukáš 28. 11.): nová verze nalezená za běhu Blenderu = aktualizovat bez klikání. Počká na klid (2 s bez vstupu, Python:
  * žádný modal operátor, render ani přehrávání), neuloženou scénu uloží do autosave (po reloadu ji R1 sám otevře), pak reload. */
-let _updBusy = false, _lastInput = performance.now();
+let _updBusy = false, _updDone = false, _updForce = false, _updLater = false, _lastInput = performance.now();
 for (const ev of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) addEventListener(ev, () => { _lastInput = performance.now(); }, { capture: true, passive: true });
-function runningUpdate(d) {
+/* G13.1: things a reload throws away although the scene is safe in the autosave → never reload by ourselves, show the bar. */
+const _updKeeps = (st) => [
+  / render/.test(st) && "the finished render is saved to 📁 first",
+  document.querySelector("#export-bar .export-dl:not([data-done])")?.offsetParent && "the export you have not downloaded is lost",
+  diskPending.size && "the save that did not reach your disk is lost",
+  /^err/.test(st) && "the autosave failed, unsaved work is lost",
+].filter(Boolean);
+/* Bar for a running Blender: tap = save (scene → autosave, render → 📁) and update. */
+function updBar(d, keeps) {
+  if (_updLater || document.getElementById("sw-update")) return;
+  const b = document.createElement("div"); b.id = "sw-update";
+  b.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99996;padding:8px 14px;border-radius:8px;background:#e87d0d;color:#111;font:600 14px system-ui;max-width:92vw";
+  b.append("A new version is available. Updating restarts Blender: your scene comes back" + keeps.map((k) => ", " + k).join("") + ". ");
+  const go = document.createElement("button"), later = document.createElement("button");
+  go.id = "sw-update-go"; go.textContent = "Update now"; later.textContent = "Later";
+  for (const x of [go, later]) x.style.cssText = "margin-left:8px;font-size:15px";
+  go.onclick = () => { _updForce = true; b.textContent = "Saving your work, then updating…"; runningUpdate(d); };
+  later.onclick = () => { _updLater = true; b.remove(); }; /* the next page load updates */
+  b.append(go, later); document.body.appendChild(b);
+}
+/* done = sw.js already has the new build (this tab or another one asked for it), only our reload is left. */
+function runningUpdate(d, done) {
+  if (done) _updDone = true;
   if (_updBusy) return; _updBusy = true;
   const FS = window.Module && window.Module.FS;
+  const put = (f, t) => { try { window.__fsw(f, t); } catch (_) { /* Blender not running */ } };
+  let askedAt = 0;
   const tick = () => {
     let st = ""; try { st = new TextDecoder().decode(FS.readFile("/tmp/upd_state.txt")).trim(); } catch (_) { /* nic */ }
-    /* G10 #16: input since the answer = there may be newer work → ask Python again once it is quiet */
-    if ((st === "saved" || st === "clean") && performance.now() - _lastInput <= 2000) { try { window.__fsw("/tmp/upd_state.txt", ""); } catch (_) {} setTimeout(tick, 1000); return; }
-    if (st === "saved" || st === "clean") {
-      sessionStorage.setItem("auto_upd", _updKey(d)); sessionStorage.setItem("upd_note", st); sessionStorage.setItem("upd_autostart", "1");
-      console.log("O1D updating", st);
-      navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update", v: d && d.v });
-      return;
+    const quiet = performance.now() - _lastInput > 2000;
+    if (/^(saved|clean|err)/.test(st)) {
+      put("/tmp/upd_state.txt", "");
+      /* G10 #16: input since the question = there may be newer work → ask Python again once it is quiet */
+      if (quiet && _lastInput < askedAt) {
+        const keeps = _updForce ? [] : _updKeeps(st);
+        if (keeps.length) {
+          console.log("O1D update waits for the user:", keeps.join("; ")); updBar(d, keeps);
+          const wait = () => { if (_updLater) return; if (_updForce || !(/ render|^err/.test(st) || _updKeeps("").length)) { document.getElementById("sw-update-go")?.parentNode.remove(); tick(); } else setTimeout(wait, 1000); };
+          wait(); return;
+        }
+        console.log("O1D updating", st);
+        if (_updDone) {
+          sessionStorage.setItem("auto_upd", _updKey(d)); sessionStorage.setItem("upd_note", st.split(" ")[0]); sessionStorage.setItem("upd_autostart", "1");
+          window.__leave(() => location.reload());
+        } else {
+          /* G13.2: sw.js now copies the old build (~100 MB); the answer "updated" comes back here with done and asks Python once more */
+          _updBusy = false;
+          navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update", v: d && d.v });
+        }
+        return;
+      }
     }
     /* Python odpoví jen když JS vidí klid; jinak žádost znovu za 1 s */
-    if (performance.now() - _lastInput > 2000 && st !== "asked") { try { window.__fsw("/tmp/upd_state.txt", "asked"); window.__fsw("/tmp/upd_req.txt", "1"); } catch (_) {} }
-    else if (performance.now() - _lastInput <= 2000 && st === "asked") { try { FS.unlink("/tmp/upd_req.txt"); window.__fsw("/tmp/upd_state.txt", ""); } catch (_) {} }
+    else if (quiet && st !== "asked") { askedAt = performance.now(); put("/tmp/upd_state.txt", "asked"); put("/tmp/upd_req.txt", _updForce ? "keep" : "1"); }
+    else if (!quiet && st === "asked") { try { FS.unlink("/tmp/upd_req.txt"); } catch (_) { /* taken */ } put("/tmp/upd_state.txt", ""); }
     setTimeout(tick, 1000);
   };
   console.log("O1D update found while running, waiting for idle");
@@ -93,18 +132,19 @@ if (_swWanted && "serviceWorker" in navigator && window.self === window.top) {
   navigator.serviceWorker.addEventListener("message", (e) => {
     if (e.data && e.data.type === "update-available" && !window.__blenderStarted && sessionStorage.getItem("auto_upd") !== _updKey(e.data)) return; /* O1c: handled above */
     if (e.data && e.data.type === "update-available" && window.__blenderStarted && sessionStorage.getItem("auto_upd") !== _updKey(e.data)) runningUpdate(e.data);
+    else if (e.data && e.data.type === "update-available" && window.__blenderStarted) updBar(e.data, []); /* updated to it once already: loop guard */
     else if (e.data && e.data.type === "update-available" && !document.getElementById("sw-update")) {
       const b = document.createElement("div");
       b.id = "sw-update";
       b.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2000;padding:8px 14px;border-radius:8px;background:#e87d0d;color:#111;font:600 14px system-ui;cursor:pointer";
-      b.textContent = "A new version is available — tap to update (unsaved work will be lost)";
+      b.textContent = "A new version is available — tap to update";
       b.onclick = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "update", v: e.data.v });
       document.body.appendChild(b);
-    } else if (e.data && e.data.type === "updated") window.__leave(() => location.reload());
+    } else if (e.data && e.data.type === "updated") { if (window.__blenderStarted) runningUpdate(e.data, true); else location.reload(); }
     /* G10 #7: ANOTHER tab updated (the cache is the new build now). It must not reload this one under the user's hands:
      * running = the same quiet save + reload as O1d, not started yet = reload (nothing to lose). */
     else if (e.data && e.data.type === "peer-updated" && sessionStorage.getItem("auto_upd") !== _updKey(e.data)) {
-      if (window.__blenderStarted) runningUpdate(e.data);
+      if (window.__blenderStarted) runningUpdate(e.data, true);
       else { sessionStorage.setItem("auto_upd", _updKey(e.data)); location.reload(); }
     }
   });
@@ -931,6 +971,21 @@ if (new URLSearchParams(location.search).get("perf") === "1") {
 }
 
 window.__BGUI__ = { booted: false, device: false, window: false };
+/* G13.6: never promise an autosave that does not work (?safe=1, no space) */
+const asWorks = () => !SAFE_MODE && !window.__AS_FAIL__;
+const asWhere = () => asWorks() ? "unsaved work is in <code>" + (window.__AS_FILE__ || "/opfs/home/_autosave.blend") + "</code> (📁)" : "the automatic save did not work, unsaved work is lost";
+const showAutosaveFail = (why) => {
+  window.__AS_FAIL__ = true;
+  document.getElementById("autosave-bad")?.remove();
+  const n = document.createElement("div"); n.id = "autosave-bad";
+  n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
+  n.append("⚠️ " + (SAFE_MODE ? "Started without saving: there is no autosave." : "The autosave does not work (browser storage full?).") + " A crash would lose your work. ");
+  const b = document.createElement("button"); b.id = "autosave-copy"; b.textContent = "⬇ Download a copy now"; b.style.cssText = "margin-left:8px;font-size:15px";
+  b.onclick = () => { try { window.__fsw("/tmp/copy_req.txt", "1"); } catch (_) { /* not running */ } };
+  const x = document.createElement("button"); x.textContent = "✕"; x.style.cssText = "margin-left:6px;font-size:15px"; x.onclick = () => n.remove();
+  n.append(b, x); document.body.appendChild(n);
+  telEvent("autosave_fail", { why });
+};
 const showGpuLost = (reason, msg) => {
   telEvent("lost", { reason, msg: msg || "" });
   if (document.getElementById("gpu-lost")) return;
@@ -938,7 +993,7 @@ const showGpuLost = (reason, msg) => {
   const b = document.createElement("div");
   b.id = "gpu-lost";
   b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#b3261e;color:#fff;font:16px system-ui;text-align:center";
-  b.innerHTML = "The GPU was lost (" + reason + "). Reload the page — your unsaved work is in " + "<code>/opfs/home/_autosave.blend</code> (📁). <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + "Reload" + "</button>";
+  b.innerHTML = "The GPU was lost (" + reason + "). Reload the page — " + asWhere() + ". <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + "Reload" + "</button>";
   document.body.appendChild(b);
 };
 /* File ▸ Quit / Ctrl+Q: Blender prints "Blender quit" and the runtime halts, leaving the LAST FRAME frozen
@@ -949,7 +1004,7 @@ const showQuit = () => {
   const b = document.createElement("div");
   b.id = "blender-quit";
   b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#444;color:#fff;font:16px system-ui;text-align:center";
-  b.innerHTML = "Blender quit (File ▸ Quit / Ctrl+Q). Saved files stay in 📁; unsaved work is in " + "<code>/opfs/home/_autosave.blend</code>. <button style='margin-left:12px;font-size:16px' onclick='__leave(() => location.reload())'>" + "Start again" + "</button>";
+  b.innerHTML = "Blender quit (File ▸ Quit / Ctrl+Q). Saved files stay in 📁; " + asWhere() + ". <button style='margin-left:12px;font-size:16px' onclick='__leave(() => location.reload())'>" + "Start again" + "</button>";
   document.body.appendChild(b);
 };
 /* Memory guard: the wasm heap only grows (never shrinks). Safari on iPad kills the tab somewhere around 1.5–2 GB,
@@ -975,7 +1030,7 @@ const checkMem = (mb) => {
     }
     n.style.background = level === 2 ? "rgba(179,38,30,.95)" : "rgba(160,100,0,.95)";
     n.textContent = (level === 2 ? "⚠️ Memory " + mb + " MB — the iPad may kill this tab! " : "Memory " + mb + " MB — close to the iPad limit. ") +
-      "Save your work (autosave is on) and delete heavy objects / lower Subdivision. ";
+      "Save your work" + (asWorks() ? " (autosave is on)" : "") + " and delete heavy objects / lower Subdivision. ";
     const b = document.createElement("button"); b.textContent = "OK"; b.style.cssText = "margin-left:8px;font-size:15px";
     b.onclick = () => { n.style.display = "none"; }; n.append(b); n.style.display = "block";
   } catch (_) {}
@@ -1012,7 +1067,7 @@ const memHud = (d) => {
       if (!w) {
         w = document.createElement("div"); w.id = "mem-hud-warn";
         w.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99995;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-        w.append("⚠️ Crash likely — save your work (autosave is running now) and simplify the scene. ");
+        w.append("⚠️ Crash likely — save your work" + (asWorks() ? " (autosave is running now)" : "") + " and simplify the scene. ");
         const b = document.createElement("button"); b.textContent = "OK"; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => { w.style.display = "none"; };
         w.append(b); document.body.appendChild(w);
       }
@@ -1047,7 +1102,7 @@ const showRestoreCrashed = () => {
   n.append("⚠️ It crashed last time — open the autosave? ");
   const b = document.createElement("button"); b.textContent = "Open"; b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = () => { const u = new URL(location.href); u.searchParams.set("restore", "once"); window.__leave(() => { location.href = u.toString(); }); };
-  const k = document.createElement("button"); k.textContent = "Ne"; k.style.cssText = "margin-left:6px;font-size:15px"; k.onclick = () => { localStorage.removeItem("restoring"); n.remove(); };
+  const k = document.createElement("button"); k.textContent = "No"; k.style.cssText = "margin-left:6px;font-size:15px"; k.onclick = () => { localStorage.removeItem("restoring"); n.remove(); };
   n.append(b, k); document.body.appendChild(n);
 };
 const showSaved = (path) => {
@@ -1179,6 +1234,9 @@ const scan = (t) => {
   if (sv) showSaved(sv[1] || sv[2]);
   { const m = /^WEB_SAVED_UPLOAD (\/uploads\/.+)$/.exec(t.trim()); if (m) saveToOrigin(m[1]); }
   if (/^Blender quit\b/.test(t.trim())) showQuit();
+  { const m = /^WEB_AUTOSAVE_FAIL ?(.*)$/.exec(t.trim()); if (m) showAutosaveFail(m[1]); }
+  if (/^WEB_AUTOSAVE_OK\b/.test(t.trim())) { window.__AS_FAIL__ = false; document.getElementById("autosave-bad")?.remove(); }
+  { const m = /^WEB_COPY_READY (\/tmp\/webcopy\/.+)$/.exec(t.trim()); if (m) window.__blenderSaveDownload(m[1]); }
   { const m = /^WEB_RESTORED (\d+)/.exec(t.trim()); if (m) showRestored(m[1]); }
   if (/^WEB_CJK_NEED\b/.test(t.trim())) loadCjkFont("lang").then((ok) => { if (ok) try { FS.writeFile("/tmp/cjk_ready.txt", "1"); } catch (_) {} });
   /* H62: the first BLF stack entry of the font sometimes stays glyph-less for the whole session (a fresh load of the same
@@ -1191,7 +1249,7 @@ const scan = (t) => {
   if (/^WEB_FONT (BAD|ERR)\b/.test(t.trim()) && !document.getElementById("font-bad")) {
     const n = document.createElement("div"); n.id = "font-bad";
     n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-    n.append("⚠️ UI fonts did not load (text missing). Reload the page — your work is in the autosave. ");
+    n.append("⚠️ UI fonts did not load (text missing). Reload the page" + (asWorks() ? " — your work is in the autosave. " : " (save your work first). "));
     const b = document.createElement("button"); b.textContent = "Reload"; b.style.cssText = "margin-left:8px;font-size:15px"; b.onclick = () => location.reload();
     n.append(b); document.body.appendChild(n);
   }
@@ -1620,10 +1678,12 @@ async function mountViaFileSystemAccess() {
   let name = dir.name;
   for (let i = 2; mountedDirs.has(name) && !(await mountedDirs.get(name).isSameEntry(dir)); i++) name = dir.name + "_" + i;
   const mountPoint = MOUNT_ROOT + "/" + name;
+  const blends = []; /* read again for a folder that is mounted already: other programs add files (the backend lists live, G13.3) */
+  for await (const [n, h] of dir.entries()) if (h.kind === "file" && /\.blend$/i.test(n)) blends.push(n);
+  mountBlends.set(name, blends);
   if (!mountedDirs.has(name)) {
     await mountIdbPut(mountPoint, dir);
     const lines = await enumerateTree(dir);
-    mountBlends.set(name, lines.filter((l) => l.startsWith("F\t") && !l.includes("/") && /\.blend$/i.test(l)).map((l) => l.slice(2)));
     /* Spawns a detached helper pthread and returns immediately; the mount
      * itself must not block the main thread (it creates a proxy worker). */
     const rc = window.Module.ccall(
@@ -1933,7 +1993,7 @@ const showExportBar = () => {
     const b = document.createElement("button");
     b.className = "export-dl"; b.dataset.path = p; b.textContent = "⬇ Download " + p.split("/").pop();
     b.style.cssText = "margin:0 4px;font-size:15px";
-    b.onclick = () => { try { downloadFSFile(p); } catch (e) { b.textContent = "Chyba: " + (e && e.message || e); } };
+    b.onclick = () => { try { downloadFSFile(p); b.dataset.done = "1"; } catch (e) { b.textContent = "Error: " + (e && e.message || e); } };
     n.append(b);
   }
   if (files.length > 6) n.append("+" + (files.length - 6) + " more ");
@@ -2135,13 +2195,35 @@ function startWatchdog() {
 async function saveForQuit() {
   const FS = window.Module && window.Module.FS;
   if (!FS || !window.__rtInit) return "clean"; /* still booting: nothing to lose */
-  try { window.__fsw("/tmp/upd_state.txt", ""); window.__fsw("/tmp/upd_req.txt", "1"); } catch (_) { return "err"; }
+  try { window.__fsw("/tmp/upd_state.txt", ""); window.__fsw("/tmp/upd_req.txt", "keep"); } catch (_) { return "err"; }
   for (let i = 0; i < 40; i++) {
     await new Promise((r) => setTimeout(r, 500));
     let st = ""; try { st = new TextDecoder().decode(FS.readFile("/tmp/upd_state.txt")).trim(); } catch (_) { /* nic */ }
-    if (st === "saved" || st === "clean") return st;
+    if (/^(saved|clean|err)/.test(st)) return st.split(" ")[0];
   }
   return "timeout";
+}
+
+/* G13.5: every running Blender of this browser has its own autosave file: _autosave.blend, the 2nd tab _autosave_2.blend… The Web Lock
+ * lives as long as the page → a free lock = that session is over, its file may be moved and offered (_as_rotate in Python). */
+async function autosaveSlot() {
+  const file = (n) => "/opfs/home/_autosave" + (n > 1 ? "_" + n : "") + ".blend", lock = (n) => "blender-autosave|" + n;
+  const times = {}; /* name → s; WasmFS does not know the real ones */
+  if (!SAFE_MODE) try {
+    const home = await (await navigator.storage.getDirectory()).getDirectoryHandle("home");
+    for await (const [n, h] of home.entries()) if (/^_autosave.*\.blend$/.test(n)) times[n] = Math.floor((await h.getFile()).lastModified / 1000);
+  } catch (_) { /* first start, no OPFS */ }
+  if (!navigator.locks) return { file: file(1), dead: [file(1)], times };
+  const take = (n) => new Promise((res) => navigator.locks.request(lock(n), { ifAvailable: true }, (l) => { res(!!l); return l ? new Promise(() => {}) : null; }).catch(() => res(false)));
+  let slot = 0;
+  for (let i = 0; i < 8 && !slot; i++) if (await take(1)) slot = 1; else await new Promise((r) => setTimeout(r, 200)); /* our own reload: the old page may still be going away */
+  for (let n = 2; n < 9 && !slot; n++) if (await take(n)) slot = n;
+  slot = slot || 9;
+  const held = new Set(((await navigator.locks.query()).held || []).map((l) => l.name)), dead = [];
+  for (let n = 1; n < 10; n++) if (n === slot || !held.has(lock(n))) dead.push(file(n));
+  window.__AS_FILE__ = file(slot);
+  if (slot > 1) console.log("G13 autosave file", file(slot));
+  return { file: file(slot), dead, times };
 }
 
 async function start() {
@@ -2187,6 +2269,7 @@ async function start() {
 // iPad Safari má malý limit na tab → pro nové soubory / startup scénu 128 MB (-380 MB). Přepsat: ?shadowpool=512 (hodnoty enumu v MB).
 const SHADOW_POOL = (new URLSearchParams(location.search).get("shadowpool") || "128").replace(/[^0-9]/g, "") || "128";
 const AUTOSAVE_S = (new URLSearchParams(location.search).get("autosave") || "30").replace(/[^0-9]/g, "") || "30";
+const AS = await autosaveSlot(); /* G13.5 */
 /* R1a: after a killed tab the autosave of the last session opens by itself (banner "Obnoveno z HH:MM · Zahodit"). ?restore=ask = old popup,
  * ?restore=no = nothing. Automation (?auto=, __BARGS) keeps the popup so tests stay deterministic. */
 let _restoreQ = new URLSearchParams(location.search).get("restore");
@@ -2523,18 +2606,35 @@ if '${MP_LITE}' == '1':
 # Autosave: Blenderův vlastní autosave timer na webu nezapíše nic (ověřeno 3 min, 1 min interval) a /tmp je v paměti.
 # iPad Safari zabíjí tab na pozadí → vlastní kopie do /opfs/home/_autosave.blend (viditelná v 📁), jen když je scéna změněná.
 import os, time
-_AS = '/opfs/home/_autosave.blend'
+_AS = '${AS.file}'
 _AS_EVERY = float('${AUTOSAVE_S}')
-_as = {'wait': _AS_EVERY}
+_as = {'wait': _AS_EVERY, 'src': None, 'fail': 0}
 _RESTORE = '${RESTORE_MODE}'
-try:
+_AS_T = ${JSON.stringify(AS.times)}   # real times: WasmFS gives a file in the browser storage the time of this page load
+_PREV = '/opfs/home/_autosave_prev.blend'
+_PREV_OK = '/opfs/home/.autosave_prev_done'   # exists = the work in _PREV lives on in a newer autosave
+_as_old = []   # G13.4: autosaves nobody opened yet, newest first
+def _as_time(p): return int(_AS_T.get(os.path.basename(p)) or os.path.getmtime(p))
+def _as_rotate():
+    dead = sorted((p for p in ${JSON.stringify(AS.dead)} if os.path.exists(p)), key=_as_time)
     # G10 #13: Discard = the previous autosave moves aside (still in 📁), so it is never offered again
     if _RESTORE == 'discard':
-        for p in ('/opfs/home/_autosave_prev.blend', _AS):
+        for p in (_PREV, *dead[-1:]):
             if os.path.exists(p): os.replace(p, '/opfs/home/_autosave_discarded.blend'); print('AUTOSAVE discarded', p)
-    if os.path.exists(_AS): os.replace(_AS, '/opfs/home/_autosave_prev.blend'); print('AUTOSAVE previous session kept as /opfs/home/_autosave_prev.blend')
+        dead = dead[:-1]
+    if dead:
+        # G13.4: work that was offered but not opened used to be overwritten here
+        done = os.path.exists(_PREV_OK)
+        for p in ([] if done or not os.path.exists(_PREV) else [_PREV]) + dead[:-1]:
+            q = '/opfs/home/_autosave_old_' + time.strftime('%Y%m%d_%H%M%S', time.localtime(_as_time(p))) + '.blend'
+            os.replace(p, q); print('AUTOSAVE kept as', q)
+        _AS_T[os.path.basename(_PREV)] = _as_time(dead[-1])
+        os.replace(dead[-1], _PREV); print('AUTOSAVE previous session kept as ' + _PREV)
+        if done: os.remove(_PREV_OK)
+    _as_old[:] = sorted(('/opfs/home/' + f for f in os.listdir('/opfs/home') if f.startswith('_autosave_old_')), reverse=True)
+    while len(_as_old) > 3: os.remove(_as_old.pop())
+try: _as_rotate()
 except Exception as e: print('AUTOSAVE rotate ERR', e)
-_PREV = '/opfs/home/_autosave_prev.blend'
 _offer = {'tries': 0}
 def _offer_restore():
     # Po pádu/zavření tabu nabídnout poslední autosave (popup v Blenderu, funguje i prstem).
@@ -2544,10 +2644,12 @@ def _offer_restore():
         if not wm.windows:
             return 2.0 if _offer['tries'] < 30 else None
         if bpy.data.filepath or not os.path.exists(_PREV) or os.path.getsize(_PREV) < 1000: return None
+        if os.path.exists(_PREV_OK): return None   # another tab opened it already
         if _RESTORE in ('no', 'discard'): return None
         if _RESTORE == 'crashed': print('RESTORE_CRASHED_OFFER', os.path.getsize(_PREV), flush=True); return None
-        if _RESTORE == 'auto':
-            mt = int(os.path.getmtime(_PREV)); print('RESTORE_AUTO', os.path.getsize(_PREV), flush=True)
+        if bpy.data.is_dirty and any(len(w.modal_operators) for w in wm.windows): return 1.0
+        if _RESTORE == 'auto' and not bpy.data.is_dirty:   # G13.7: something was made in the first seconds → ask (popup below)
+            mt = _as_time(_PREV); print('RESTORE_AUTO', os.path.getsize(_PREV), flush=True)
             # G10 #11: recover (not open): the file keeps its original path, a never saved scene stays unsaved, so Ctrl+S
             # does not write into _autosave_prev.blend (the next start would overwrite that)
             bpy.ops.wm.recover_auto_save(filepath=_PREV)
@@ -2566,13 +2668,32 @@ def _file_menu_restore(self, ctx):
         self.layout.separator()
         c = self.layout.column(); c.operator_context = 'EXEC_DEFAULT'
         c.operator('wm.recover_auto_save', text='Restore last work (autosave)', icon='FILE_REFRESH').filepath = _PREV
+        for p in _as_old:
+            t = time.strptime(p[-21:-6], '%Y%m%d_%H%M%S')
+            c.operator('wm.recover_auto_save', text='Restore autosave from ' + time.strftime('%d %b %H:%M', t), icon='FILE_REFRESH').filepath = p
 try: bpy.types.TOPBAR_MT_file.append(_file_menu_restore)
 except Exception as e: print('RESTORE menu ERR', e)
 bpy.app.timers.register(_offer_restore, first_interval=5.0, persistent=True)
-def _as_save():
+def _as_write():
     # C++ treats this path as a recovery file: no thumbnail (H74c: must not render one), no .blend1, original path kept.
     # relative_remap off: '//' paths stay relative to the original file, not to /opfs/home.
     bpy.ops.wm.save_as_mainfile(filepath=_AS, copy=True, compress=True, relative_remap=False)
+def _as_save():
+    try:
+        try: _as_write()
+        except Exception:
+            # G13.6: 2nd failure in a row, most likely no space → the oldest set-aside autosave goes, the current work is worth more
+            if _as['fail'] != 1 or not _as_old: raise
+            os.remove(_as_old.pop()); _as_write()
+    except Exception as e:
+        _as['fail'] += 1
+        if _as['fail'] == 2: print('WEB_AUTOSAVE_FAIL', str(e).replace(chr(10), ' '), flush=True)
+        raise
+    if _as['fail'] >= 2: print('WEB_AUTOSAVE_OK', flush=True)
+    _as['fail'] = 0
+    if _as['src'] == _PREV:
+        with open(_PREV_OK, 'w') as f: f.write('1')
+    _as['src'] = None
 def _as_busy():
     # G10 #15: like desktop's autosave timer, not in the middle of a modal operator / render / bake (max 60 s, some modals never end)
     wm = bpy.context.window_manager
@@ -2590,7 +2711,7 @@ def _autosave():
             _as['wait'] = max(_AS_EVERY, min(dt * 20, 300.0)); _as['last'] = time.time()
             print('AUTOSAVE', os.path.getsize(_AS), round(dt, 2))
     except Exception as e: print('AUTOSAVE ERR', e)
-    return _as['wait']
+    return 5.0 if _as['fail'] == 1 else _as['wait']
 bpy.app.timers.register(_autosave, first_interval=_AS_EVERY, persistent=True)
 # B3-POJISTKA: iPad padá typicky 0,2–2 s po přepnutí na Material Preview / jiný workspace (tvorba shaderů). msgbus zavolá
 # uložení hned po přepnutí, ještě před vykreslením, takže se neztratí práce od posledního 30s autosave.
@@ -2623,7 +2744,7 @@ def _mark_unsaved():
     except Exception as e: print('RESTORE mark ERR', e)
     return None
 def _as_loaded(fp='', *_):
-    _as['wait'] = _AS_EVERY; _as['busy'] = None
+    _as['wait'] = _AS_EVERY; _as['busy'] = None; _as['src'] = str(fp or '')
     # restored from the autosave = not in any file of the user yet → counts as unsaved (asks before leaving, gets autosaved)
     if str(fp or '').startswith('/opfs/home/_autosave'): bpy.app.timers.register(_mark_unsaved, first_interval=0.5)
 bpy.app.handlers.load_post.append(bpy.app.handlers.persistent(_as_loaded))
@@ -2647,6 +2768,11 @@ def _font_probe():
     except Exception as e: print('WEB_FONT ERR', e, flush=True)
     return None
 bpy.app.timers.register(_font_probe, first_interval=12.0, persistent=True)
+# G13.6: "Download a copy now" in the red bar of a failing autosave
+def _web_copy():
+    os.remove('/tmp/copy_req.txt'); os.makedirs('/tmp/webcopy', exist_ok=True)
+    p = '/tmp/webcopy/' + (os.path.basename(bpy.data.filepath) or 'untitled.blend')
+    bpy.ops.wm.save_as_mainfile(filepath=p, copy=True, relative_remap=False); print('WEB_COPY_READY ' + p, flush=True)
 # M2: JS (ukazatel RAM, červená) napíše /tmp/autosave_req.txt → uložit hned.
 def _autosave_req():
     try:
@@ -2657,6 +2783,7 @@ def _autosave_req():
                 if w.screen.is_animation_playing:
                     with bpy.context.temp_override(window=w, screen=w.screen): bpy.ops.screen.animation_cancel(restore_frame=False)
                     print('WEB_MEM_STOP playback stopped (RAM red)', flush=True)
+        if os.path.exists('/tmp/copy_req.txt'): _web_copy()
         # žádost zůstává, dokud není co uložit (scéna nezměněná = nic nehrozí ztratit)
         # G10 #6: 'hidden' = stránka šla na pozadí; ukládá se i uprostřed modalu (iPad může tab hned zabít)
         if os.path.exists('/tmp/autosave_req.txt') and bpy.data.is_dirty and bpy.context.window_manager.windows:
@@ -2667,6 +2794,31 @@ def _autosave_req():
     except Exception as e: print('AUTOSAVE REQ ERR', e)
     return 0.5
 bpy.app.timers.register(_autosave_req, first_interval=5.0, persistent=True)
+# G13.1: a finished render is in no file and is_dirty stays False → tell JS (it does not reload by itself then). 'keep' = the page goes
+# away for sure (the user tapped Update / closed this tab from another one) → write the render to the browser files first.
+def _rr_save(p):
+    # False = there is no render (there is no other way to ask: the Render Result image always exists, a viewport render has no handler)
+    im = next((i for i in bpy.data.images if i.type == 'RENDER_RESULT'), None)
+    r = bpy.context.scene.render; s = r.image_settings; old = (s.media_type, s.file_format) if r.is_movie_format else None
+    try:
+        if old: s.media_type = 'IMAGE'
+        p += r.file_extension
+        if im: im.save_render(p)
+        return p if os.path.exists(p) and os.path.getsize(p) else None
+    except Exception: return None
+    finally:
+        if old: s.media_type, s.file_format = old
+def _rr_check(keep):
+    try:
+        p = _rr_save('/tmp/_rr')
+        if p and keep and _rr_check.kept != os.path.getsize(p):
+            import shutil
+            q = '/opfs/home/render_' + time.strftime('%Y%m%d_%H%M%S') + p[8:]
+            shutil.copyfile(p, q); _rr_check.kept = os.path.getsize(p); print('WEB_RENDER_KEPT', q, flush=True)
+        if p: os.remove(p)
+        return bool(p)
+    except Exception as e: print('RENDER keep ERR', e, flush=True); return True
+_rr_check.kept = None
 # O1d: JS našel novou verzi a uživatel 2 s nic nedělá → když neběží modal operátor / render / přehrávání: uložit (je-li co) a říct JS.
 def _upd_tick():
     try:
@@ -2675,11 +2827,15 @@ def _upd_tick():
         busy = (bpy.app.is_job_running('RENDER') or bpy.app.is_job_running('OBJECT_BAKE') or
                 any(len(w.modal_operators) for w in wm.windows) or any(w.screen.is_animation_playing for w in wm.windows))
         if busy: return 1.0
+        with open('/tmp/upd_req.txt') as f: keep = f.read().strip() == 'keep'
         os.remove('/tmp/upd_req.txt')
         st = 'clean'
         if bpy.data.is_dirty:
-            _as_save(); _as['last'] = time.time(); st = 'saved'
-            print('AUTOSAVE update', os.path.getsize(_AS), flush=True)
+            try:
+                _as_save(); _as['last'] = time.time(); st = 'saved'
+                print('AUTOSAVE update', os.path.getsize(_AS), flush=True)
+            except Exception as e: st = 'err'; print('AUTOSAVE ERR update', e, flush=True)
+        if _rr_check(keep): st += ' render'
         with open('/tmp/upd_state.txt', 'w') as f: f.write(st)
         print('O1D state', st, flush=True)
     except Exception as e: print('O1D ERR', e, flush=True)

@@ -656,10 +656,12 @@ export function installTouch(canvas) {
       let st; try { st = FS.stat(p); } catch (e) { continue; }
       if ((st.mode & 0o170000) === 0o040000) {   /* WasmFS has no FS.isDir */ if (depth > 0) fsWalk(FS, p, depth - 1, out); }
       /* 12. 12.: skip the web shell's own control files in /tmp (dirty flag, update/autosave requests, MCP pipes, test commands) */
-      else if (!/(\.index\.json$|\/\.)/.test(p) && !/^\/tmp\/(dirty|upd_req|upd_state|web_pick|cjk_ready|cjk_alt|autosave_req|open_req|drop_req|mem_red|auto_go|mcp_\w+)(\.txt|\.json)?$|^\/tmp\/\w+_cmd$/.test(p))
+      else if (!/(\.index\.json$|\/\.)/.test(p) && !/^\/tmp\/(dirty|upd_req|upd_state|web_pick|cjk_ready|cjk_alt|autosave_req|copy_req|open_req|drop_req|mem_red|auto_go|mcp_\w+)(\.txt|\.json)?$|^\/tmp\/\w+_cmd$/.test(p))
         out.push({ path: p, size: st.size, mtime: st.mtime });
     }
   };
+  /* G10 #25: a Safari tab loses its storage after 7 days without use, a Home Screen app does not */
+  const EVICTS = !navigator.standalone && (qs.get("webkit_sim") === "1" || /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent));
   const openFiles = () => {
     const M = window.Module;
     if (!M || !M.FS) return;
@@ -674,7 +676,7 @@ export function installTouch(canvas) {
       for (const root of ["/uploads", "/opfs/home", "/home", "/tmp", "/exports"]) fsWalk(M.FS, root, 4, files);
       files.sort((a, b) => b.mtime - a.mtime);   /* newest first */
       box.innerHTML = "<div style='font-size:18px;font-weight:600;margin-bottom:10px'>" + "Files" + "</div>" +
-        "<div style='color:#aaa;margin-bottom:12px;line-height:1.4'>" + "Upload files for File ▸ Import (they go to /uploads) and download what Blender saved/exported." + "</div>";
+        "<div style='color:#aaa;margin-bottom:12px;line-height:1.4'>" + "Upload files for File ▸ Import (they go to /uploads) and download what Blender saved/exported." + (EVICTS ? "<br><b style='color:#e8a33d'>Safari may delete these files after 7 days without a visit</b> (not when the app is on the Home Screen). Download what you need." : "") + "</div>";
       const up = document.createElement("button");
       up.textContent = "⬆ Upload files…";
       up.style.cssText = "padding:10px 16px;border:0;border-radius:8px;background:#e87d0d;color:#111;font:600 15px system-ui;margin-right:8px";

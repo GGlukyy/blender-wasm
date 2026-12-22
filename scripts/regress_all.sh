@@ -222,6 +222,10 @@ run g10_restore scripts/g10_restore_win.sh # G10: restore after a crash = recove
 run g10_disk scripts/g10_disk_win.sh # G10: picked folder, failing close() never replaces the good file
 run g10_files scripts/g10_files_win.sh # G10: painted image + sound in the autosave, relative paths, iPad limits not saved, unreadable pick
 run g10_bhead scripts/g10_bhead_win.sh # G10: unique 32-bit block addresses in a big .blend
+run g13_update scripts/g13_win.sh update # 22. 12. G13.1/.2: update while Blender runs never throws away a render / export / work done during the copy
+TAILN=24 run g13_autosave scripts/g13_win.sh autosave # G13.4-.7: unopened autosaves are kept, one autosave per tab, red bar when it fails
+run g13_localdir scripts/g13_win.sh localdir # G13.3: picked folder changed by another program (new / deleted files, .blend1)
+run a1_round scripts/a1_round_win.sh # 22. 12. A1: desktop project -> web -> every way to save -> desktop: every RNA property the same (~25000)
 run h87_subdiv scripts/h87_subdiv_win.sh # H87: GPU subdivision (OpenSubdiv compute) = CPU subdivision, 29 scenes; WGSL seed has its shaders
 run p2_boolean scripts/p2_boolean_win.sh # P2: exact boolean (per-thread GMP cache) = desktop 5.3.1
 run p4_errpath scripts/p4_errpath_win.sh # P4: bad EXR/VDB/OBJ/PLY/STL files = same answers as desktop 5.3.1 (library exceptions still caught)
