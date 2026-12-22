@@ -19,6 +19,11 @@ if (phase === "online" && !process.env.SELF_RELOAD) {
   for (let i = 0; i < 60; i++) { if (await page.evaluate(() => !!navigator.serviceWorker.controller)) break; await wait(500); if (i === 10) await page.reload({ waitUntil: "load" }); }
   console.log("sw controller:", await page.evaluate(() => !!navigator.serviceWorker.controller));
 }
+if (phase === "lost") { /* G10 #16: update starts, then no network: the page reloads and the OLD build must still start */
+  const nav = page.waitForNavigation({ timeout: 60000 }).catch(() => null);
+  await page.evaluate(() => navigator.serviceWorker.controller.postMessage({ type: "update", v: 1 })); await nav; await wait(2000);
+  console.log("reloaded after the update message");
+}
 console.log("crossOriginIsolated:", await page.evaluate(() => crossOriginIsolated));
 await page.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {});
 /* AUTOL=1 (L6b): online run turns auto-launch on; the offline run must start Blender WITHOUT a click */

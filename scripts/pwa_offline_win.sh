@@ -11,5 +11,6 @@ run online | tee /tmp/pwa1.txt
 pkill -f "vite.js preview --port 4173"; pkill -f "vite preview --port 4173"; sleep 2
 curl -s -m 3 -o /dev/null http://localhost:4173/ && echo "WARN server still up"
 run offline | tee /tmp/pwa2.txt
+run lost | tee /tmp/pwa3.txt
 cp "$W"/out/pwa_*.png "$ROOT/out/win/" 2>/dev/null
-grep -q "^PASS online" /tmp/pwa1.txt && grep -q "^PASS offline" /tmp/pwa2.txt
+grep -q "^PASS online" /tmp/pwa1.txt && grep -q "^PASS offline" /tmp/pwa2.txt && grep -q "^PASS lost" /tmp/pwa3.txt

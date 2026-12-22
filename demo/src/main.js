@@ -208,15 +208,21 @@ if (AL_CRASHED) {
   if (clr) clr.onclick = async () => {
     if (!confirm(csen("Smazat všechna data této stránky v tomto prohlížeči?\n\nZmizí i soubory .blend uložené v prohlížeči (ne ty v Souborech / na disku) a nastavení. Blender se pak stáhne znovu. Zavři nejdřív ostatní karty s Blenderem.",
       "Delete all data this site stored in this browser?\n\nThis also removes .blend files saved inside the browser (not those in Files / on disk) and the settings. Blender will download again. Close other Blender tabs first."))) return;
+    /* G10 #23: a running Blender in another tab would keep writing into the storage being deleted */
+    try { const n = ((await navigator.locks.query()).held || []).filter((l) => /^blender-run\|/.test(l.name)).length;
+      if (n) { alert(csen("Blender ještě běží v jiné kartě. Ulož si práci, zavři ji a zkus to znovu.", "Blender is still running in another tab. Save your work there, close it and try again.")); return; } } catch {}
     clr.disabled = true;
     try { for (const k of await caches.keys()) await caches.delete(k); } catch {}
     try {
       const dbs = indexedDB.databases ? await indexedDB.databases() : [{ name: "blender-fs" }];
       for (const d of dbs) if (d.name) await new Promise((r) => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = r; setTimeout(r, 2000); });
     } catch {}
-    try { const root = await navigator.storage.getDirectory(); for await (const [n] of root.entries()) await root.removeEntry(n, { recursive: true }).catch(() => {}); } catch {}
+    const left = [];
+    try { const root = await navigator.storage.getDirectory(), names = []; for await (const n of root.keys()) names.push(n);
+      for (const n of names) await root.removeEntry(n, { recursive: true }).catch(() => left.push(n)); } catch {}
     try { localStorage.clear(); sessionStorage.clear(); } catch {}
-    console.log("L6B site data cleared");
+    console.log("L6B site data cleared", left.length ? "LEFT " + left.join(",") : "");
+    if (left.length) alert(csen("Některé soubory v prohlížeči nešly smazat: ", "Some files in the browser could not be deleted: ") + left.join(", "));
     window.__leave(() => location.reload());
   };
 }
@@ -1715,15 +1721,19 @@ function dropModalPick() {
   });
 }
 
-/* mountId 1 = the dropped-folder provider (0 = /assets). One at a time. */
-const DROP_MOUNT = 1;
+/* mountId 1.. = dropped-folder providers (0 = /assets). G10 #22: every drop gets its own id and path; with one shared id the files of
+ * the first folder were read from the second one. */
+let dropMountNext = 1;
+const dropMountPaths = new Set();
 
 /* Walk the dropped tree (names only — NO byte reads) and expose it as an
  * on-demand FsProvider backed by the FileSystemFileEntry objects, then mount it
  * read-only at /mnt/<name> via the ProviderBackend. Bytes are pulled lazily
  * (File.arrayBuffer) only when Blender opens a file. */
 async function mountDropEntry(rootEntry) {
-  const mountPoint = MOUNT_ROOT + "/" + rootEntry.name;
+  const taken = (p) => { try { window.Module.FS.stat(p); return true; } catch { return dropMountPaths.has(p); } };
+  let mountPoint = MOUNT_ROOT + "/" + rootEntry.name;
+  for (let i = 2; taken(mountPoint); i++) mountPoint = MOUNT_ROOT + "/" + rootEntry.name + "_" + i;
   const readDir = (dirEntry) => new Promise((res, rej) => {
     const reader = dirEntry.createReader();
     const out = [];
@@ -1769,10 +1779,12 @@ async function mountDropEntry(rootEntry) {
   };
 
   Module.geckoProviders = Module.geckoProviders || {};
-  Module.geckoProviders[DROP_MOUNT] = provider;
+  const mountId = dropMountNext++;
+  Module.geckoProviders[mountId] = provider;
   const rc = window.Module.ccall("blender_web_mount_provider", "number",
-                                 ["number", "string"], [DROP_MOUNT, mountPoint]);
+                                 ["number", "string"], [mountId, mountPoint]);
   if (rc !== 0) throw new Error("provider mount failed (" + rc + ")");
+  dropMountPaths.add(mountPoint);
   log("mounted " + files.size + " files at " + mountPoint + " (drag-drop, on-demand)");
   return mountPoint;
 }
@@ -1964,10 +1976,16 @@ function pickSingleBlend() {
     inp.onchange = async () => {
       const f = inp.files[0]; inp.remove();
       if (!f) return resolve(null);
-      const FS = window.Module.FS;
-      try { FS.mkdir("/uploads"); } catch (e) { /* exists */ }
-      window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
-      resolve("file:/uploads/" + f.name);
+      /* G10 #20: an unreadable file (iCloud offline, too big) left the promise open → no other picker ever opened again */
+      try {
+        const FS = window.Module.FS;
+        try { FS.mkdir("/uploads"); } catch (e) { /* exists */ }
+        window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
+        resolve("file:/uploads/" + f.name);
+      } catch (e) {
+        console.log("OPEN_SINGLE read failed", String(e)); alert("Could not read “" + f.name + "”: " + (e && e.message || e));
+        resolve(null);
+      }
     };
     inp.click();
   });
@@ -2138,6 +2156,9 @@ async function start() {
   }
   await instanceGate({ blocking: IPAD_DEVICE, tel: telEvent });
   window.__blenderStarted = true;
+  /* G10 #16: this build runs → sw.js may drop the previous one it keeps for an update that ends offline */
+  { const t = setInterval(() => { if (!(window.__BGUI__ || {}).window) return; clearInterval(t);
+      setTimeout(() => navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "ready" }), 10000); }, 1000); }
   instanceRunning({ version: window.__BUILD_V__, save: saveForQuit, tel: telEvent });
   /* O1d: po automatické aktualizaci jen informace (bez klikání), 4 s */
   { const un = sessionStorage.getItem("upd_note"); if (un) { sessionStorage.removeItem("upd_note");
@@ -2197,16 +2218,25 @@ def _cap_pool():
     try:
         for sc in bpy.data.scenes: sc.eevee.shadow_pool_size = '${SHADOW_POOL}'
     except Exception as e: print('shadowpool', e)
+_pool_orig = {}
+def _pool_save_pre(*a):
+    # G10 #25: the cap is for this device only, the saved file keeps the user's value
+    for sc in bpy.data.scenes:
+        if sc.session_uid in _pool_orig and sc.eevee.shadow_pool_size == '${SHADOW_POOL}': sc.eevee.shadow_pool_size = _pool_orig[sc.session_uid]
+def _pool_save_post(*a):
+    if _pool_orig: _cap_pool_opened()
 def _cap_pool_opened():
     # iPad: soubor otevřený z disku nese 512 MB shadow pool (+384 MB) → zastropovat jen když je větší než cíl
     try:
         cap = int('${SHADOW_POOL}')
         for sc in bpy.data.scenes:
             if int(sc.eevee.shadow_pool_size) > cap:
+                _pool_orig[sc.session_uid] = sc.eevee.shadow_pool_size
                 sc.eevee.shadow_pool_size = '${SHADOW_POOL}'; print('SHADOWPOOL capped')
     except Exception as e: print('shadowpool', e)
 @persistent
 def _on_new(*a):
+    _pool_orig.clear()
     if not bpy.data.filepath: _cap_pool()
     elif '${MP_GUARD}' == '1' and '${_qp.get("shadowpool") || ""}' == '': _cap_pool_opened()
 # Preferences: --factory-startup nečte userpref a na webu není „quit“, který by je uložil → UI scale, navigace,
@@ -2453,6 +2483,7 @@ class _WebBrowser(_wb.BaseBrowser):
 _wb.register('blender-web', None, _WebBrowser('blender-web'), preferred=True)
 _cap_pool()
 bpy.app.handlers.load_post.append(_on_new)
+bpy.app.handlers.save_pre.append(persistent(_pool_save_pre)); bpy.app.handlers.save_post.append(persistent(_pool_save_post))
 # B3k: lite platí i po File ▸ New / otevření souboru (persistent). Původní hodnoty si pamatuje a do .blend je při ukládání
 # vrátí (save_pre), po uložení zase lite (save_post), takže soubor z iPadu má na PC svoje stíny / vzorky.
 _ml_orig = {}
@@ -2468,7 +2499,7 @@ def _mp_lite_eevee(*a):
         for obj, grp, name, val in _ml_items(sc):
             try:
                 if hasattr(obj, name):
-                    k = (sc.name, grp, name)
+                    k = (sc.session_uid, grp, name) # G10 #25: not sc.name, a renamed scene lost its values
                     if k not in _ml_orig: _ml_orig[k] = getattr(obj, name)
                     setattr(obj, name, val); ok.append(name)
             except Exception as e: print('MPLITE_EEVEE', name, e)
@@ -2478,7 +2509,7 @@ def _ml_load(*a):
 def _ml_save_pre(*a):
     for sc in bpy.data.scenes:
         for obj, grp, name, val in _ml_items(sc):
-            k = (sc.name, grp, name)
+            k = (sc.session_uid, grp, name)
             try:
                 if k in _ml_orig and getattr(obj, name) == val: setattr(obj, name, _ml_orig[k])
             except Exception as e: print('MPLITE_EEVEE save', name, e)
@@ -2685,19 +2716,26 @@ def _drop_one(fp):
             r = 'only uploaded to /uploads'
         print('DROP_REQ', fp, r)
     except Exception as e: print('DROP_REQ failed', fp, e)
-_packed_try = set()
+_pack_fail = {}
+_MNT_GONE = '${HAS_FSACCESS ? "0" : "1"}' == '1'
 def _pack_uploads():
     # H54: obrázek ze zařízení leží v /uploads (MEMFS, po reloadu/obnově autosave pryč) → zabalit do .blend, jinak je růžový
-    for im in bpy.data.images:
-        if im.source != 'FILE' or im.packed_file is not None or not im.filepath or im.library: continue
-        k = (im.name, im.filepath)
-        if k in _packed_try: continue
-        try: ap = bpy.path.abspath(im.filepath)
+    # G10 #12: also UDIM, sounds, fonts and dropped folders where the browser cannot keep them (Safari: /mnt is gone after a reload);
+    # not when the .blend itself is from that folder (a project keeps its external textures, like on desktop). 5 tries per file.
+    mnt = '/'.join(bpy.data.filepath.split('/')[:3]) + '/' if bpy.data.filepath.startswith('/mnt/') else None
+    for d in (*bpy.data.images, *bpy.data.sounds, *bpy.data.fonts):
+        if d.library or not d.filepath or d.packed_file is not None: continue
+        if isinstance(d, bpy.types.Image) and (d.source not in {'FILE', 'TILED'} or len(d.packed_files)): continue
+        k = (d.session_uid, d.filepath)
+        if _pack_fail.get(k, 0) >= 5: continue
+        try: ap = bpy.path.abspath(d.filepath)
         except Exception: continue
-        if not ap.startswith('/uploads/') or not os.path.isfile(ap): continue
-        _packed_try.add(k)
-        try: im.pack(); print('H54 packed', im.name)
-        except Exception as e: print('H54 pack failed', im.name, e)
+        if not (ap.startswith('/uploads/') or (_MNT_GONE and ap.startswith('/mnt/') and not (mnt and ap.startswith(mnt)))): continue
+        if isinstance(d, bpy.types.Image) and d.source == 'TILED': ap = ap.replace('<UDIM>', str(d.tiles[0].number))
+        if not os.path.isfile(ap): continue
+        _pack_fail[k] = _pack_fail.get(k, 0) + 1
+        try: d.pack(); print('H54 packed', d.name)
+        except Exception as e: print('H54 pack failed', d.name, e)
 def _open_tick():
     try:
         _pack_uploads()

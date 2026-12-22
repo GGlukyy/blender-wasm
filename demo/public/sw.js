@@ -4,10 +4,33 @@
  * - Every response gets COOP/COEP/CORP headers (the page needs crossOriginIsolated for threads; cached/static hosts
  *   may not send them). Pattern: coi-serviceworker (MIT, gzuidhof).
  * - version.json (written by the build) is checked on each navigation; when it differs from the cached copy the page
- *   is told (message {type:"update-available"}) and the user decides ({type:"update"} wipes the cache, then reload).
+ *   is told (message {type:"update-available"}) and the user decides ({type:"update"} moves the cache aside, then reload).
  * - O1c: before Blender starts the page sends {type:"check"}; on a difference it updates by itself (no banner, nothing to lose yet).
  * - The page posts {type:"precache", urls} with the resources it already loaded before the SW took control. */
 const CACHE = "blender-web-offline";
+/* G10 #16: an update used to delete the only offline copy before the new build was downloaded (connection lost then = the app does
+ * not start at all). The old build stays in PREV until the new one has really started (page: {type:"ready"}); offline before that =
+ * the whole old build comes back (never a mix of two builds). PREV_OK is written last: a half-made copy is never used. */
+const PREV = CACHE + "-prev", PREV_OK = new URL("__prev_ok", self.location.href).href;
+async function keepPrev() {
+  try {
+    if (await (await caches.open(PREV)).match(PREV_OK)) return; /* the current one never started: PREV is still the last good build */
+    await caches.delete(PREV);
+    const from = await caches.open(CACHE), to = await caches.open(PREV);
+    for (const k of await from.keys()) { const r = await from.match(k); if (r) await to.put(k, r); }
+    await to.put(PREV_OK, new Response("1"));
+  } catch { await caches.delete(PREV); /* no space for two builds: as before */ }
+}
+async function restorePrevIfOffline() {
+  if (!(await caches.has(PREV))) return;
+  const prev = await caches.open(PREV);
+  if (!(await prev.match(PREV_OK))) return;
+  try { await fetch("version.json", { cache: "no-store", signal: AbortSignal.timeout(8000) }); return; } catch { /* offline */ }
+  await caches.delete(CACHE);
+  const to = await caches.open(CACHE);
+  for (const k of await prev.keys()) if (k.url !== PREV_OK) { const r = await prev.match(k); if (r) await to.put(k, r); }
+  await caches.delete(PREV);
+}
 const SKIP = /\/(ask\.txt|__telemetry|sw\.js)(\?|$)|^\/@|^\/node_modules\//;
 
 const withIso = (res) => {
@@ -42,6 +65,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin || SKIP.test(url.pathname) || req.headers.has("range")) return;
   e.respondWith((async () => {
+    if (req.mode === "navigate") await restorePrevIfOffline().catch(() => {});
     const cache = await caches.open(CACHE);
     const hit = await cache.match(key(req));
     if (req.mode === "navigate") e.waitUntil(checkVersion());
@@ -74,9 +98,11 @@ self.addEventListener("message", (e) => {
   } else if (m.type === "check") {
     /* O1c: the page asks before it starts Blender; answer is update-available (from checkVersion) or {type:"version-ok"}. */
     e.waitUntil(checkVersion().then((r) => r !== "update" && notify({ type: "version-ok", state: r })));
+  } else if (m.type === "ready") {
+    e.waitUntil(caches.delete(PREV));
   } else if (m.type === "update") {
     /* G10 #7: only the tab that asked reloads now; the others save their work first (main.js "peer-updated"). */
-    e.waitUntil(caches.delete(CACHE).then(async () => {
+    e.waitUntil(keepPrev().then(() => caches.delete(CACHE)).then(async () => {
       if (e.source) e.source.postMessage({ type: "updated" });
       for (const c of await self.clients.matchAll()) if (!e.source || c.id !== e.source.id) c.postMessage({ type: e.source ? "peer-updated" : "updated", v: m.v });
     }));
