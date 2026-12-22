@@ -26,8 +26,14 @@ const GESTURE_START_PX = 10;
 /* A drag starts with move+press at the touch-down point and then the current finger position, all in
  * one JS task. Blender takes the press position from the newest move it has already received, so the
  * press landed where the finger is now (6+ px off): a 2–4 px area edge or a small button was missed.
- * Hold the drag moves until Blender has handled the press (60 ms measured OK, journey touchmisc). */
-const PRESS_SETTLE_MS = 60;
+ * Hold the drag moves until Blender has handled the press (60 ms measured OK, journey touchmisc).
+ * P5: counted in main loop steps (3 = the press was surely handled), the time is for old builds. */
+const PRESS_SETTLE_MS = 60, PRESS_SETTLE_STEPS = 3, PRESS_SETTLE_MAX_MS = 250;
+/* A drag in a 3D View waits this long for Blender to highlight a gizmo under the finger; without a gizmo
+ * there only a moment, so that a second finger can still start a two-finger gesture (P5). */
+const GIZMO_WAIT_MS = 80, ORBIT_WAIT_MS = 35;
+/* Top right corner of a 3D View with the navigation gizmo and its buttons, CSS px. */
+const NAV_GIZMO_W = 160, NAV_GIZMO_H = 360;
 /* Pixels of synthetic Ctrl+MMB drag per e-fold of pinch scale (tuned by feel; sign checked in the
  * test: pinch-out must zoom in). */
 const PINCH_PX_PER_LN_IN = 120;
@@ -135,9 +141,9 @@ export function installTouch(canvas) {
   let padNoMods = false;    /* pad moves/taps must not carry the sticky Ctrl/Shift used to start the operator */
   let padBase = null;       /* {bx, by, px, py} for the current trackpad drag */
   /* K2: during a trackpad drag (modal G/R/S…) every pointermove would redraw the edited mesh and allocate
-   * ~1000 GPU buffers/s (docs/MEMORY.md K1) — iPad's GPU process dies. Coalesce to one move per
-   * MOVE_CAP_MS (default 33 ≈ 30 fps; `?movecap=0` turns it off). */
-  const MOVE_CAP_MS = qs.has("movecap") ? +qs.get("movecap") : 33;
+   * ~1000 GPU buffers/s (docs/MEMORY.md K1) — iPad's GPU process died. P5: with the buffer pool (K3) it is
+   * 3/s (nav_perf padmove), so now one move per frame like orbit; `?movecap=33` = the old 30 fps cap. */
+  const MOVE_CAP_MS = qs.has("movecap") ? +qs.get("movecap") : 0;
   let padPending = null, padTimer = 0, padLast = 0;
   const flushPad = () => {
     padTimer = 0;
@@ -146,11 +152,21 @@ export function installTouch(canvas) {
     mouse("mousemove", q.x, q.y, 0, q.buttons, {}, true);
   };
   const padMove = (x, y, buttons) => {
-    if (!MOVE_CAP_MS) { mouse("mousemove", x, y, 0, buttons); return; }
+    if (!MOVE_CAP_MS) { dragMove(x, y, buttons); return; }
     padPending = { x, y, buttons };
     if (!padTimer) padTimer = setTimeout(flushPad, Math.max(0, MOVE_CAP_MS - (performance.now() - padLast)));
   };
   let held = null, heldTimer = 0;
+  const holdMoves = () => {
+    const steps = window.Module && window.Module._blender_web_main_steps;
+    if (!steps) { heldTimer = setTimeout(flushHeld, PRESS_SETTLE_MS); return; }
+    const s0 = steps(), t0 = performance.now();
+    const poll = () => {
+      if (steps() - s0 >= PRESS_SETTLE_STEPS || performance.now() - t0 >= PRESS_SETTLE_MAX_MS) flushHeld();
+      else heldTimer = setTimeout(poll, 4);
+    };
+    heldTimer = setTimeout(poll, 4);
+  };
   const flushHeld = () => {
     clearTimeout(heldTimer); heldTimer = 0;
     const q = held; held = null;
@@ -228,7 +244,19 @@ export function installTouch(canvas) {
     }
     return false;
   };
+  /* P5: can there be a gizmo under a finger at x, y in a 3D View? (old build = yes) */
+  const gizmoPossible = (x, y) => {
+    const M = window.Module;
+    if (!M || !M._blender_web_gizmo_any || !M._blender_web_viewport_rects || !M.HEAPU8 || M._blender_web_gizmo_any() !== 0) return true;
+    const a = new Int32Array(M.HEAPU8.buffer, M._blender_web_viewport_rects(), 33);
+    for (let i = 0; i < a[0]; i++) {
+      const x1 = a[3 + 4 * i], y0 = a[2 + 4 * i];
+      if (x <= x1 && x >= x1 - NAV_GIZMO_W && y >= y0 && y <= y0 + NAV_GIZMO_H) return true;
+    }
+    return false;
+  };
   let area = "view"; /* "view" | "ui" for the current touch gesture */
+  let gizmoWait = GIZMO_WAIT_MS;
 
   /* ---- gesture state ---- */
   let mode = "idle"; /* idle | pending | orbit | uidrag | pen | two | pad | ignore */
@@ -322,6 +350,7 @@ export function installTouch(canvas) {
       /* Let Blender hover-highlight a gizmo under the finger (nav hand/zoom icons, move handles);
        * if one is hot when the drag starts, the drag goes to it (left button) instead of orbiting. */
       if (area === "view") {
+        gizmoWait = gizmoPossible(e.clientX, e.clientY) ? GIZMO_WAIT_MS : ORBIT_WAIT_MS;
         mouse("mousemove", e.clientX, e.clientY, 0, 0);
         /* 3D gizmo highlight resolves one event late (pending until the next mouse event) → repeat the move. */
         setTimeout(() => { if (mode === "pending") mouse("mousemove", e.clientX, e.clientY, 0, 0); }, 35);
@@ -373,15 +402,15 @@ export function installTouch(canvas) {
       return;
     }
     if (mode === "pending") {
-      /* In a viewport give Blender ~60 ms to hover-highlight a gizmo under the finger before deciding orbit vs gizmo drag. */
-      if (Math.hypot(p.x - p.x0, p.y - p.y0) > MOVE_START_PX && (area !== "view" || performance.now() - p.t0 >= 80)) {
+      /* In a viewport give Blender time to hover-highlight a gizmo under the finger before deciding orbit vs gizmo drag. */
+      if (Math.hypot(p.x - p.x0, p.y - p.y0) > MOVE_START_PX && (area !== "view" || performance.now() - p.t0 >= gizmoWait)) {
         clearTimeout(longTimer);
         const gizmoHot = area === "view" && window.Module && window.Module._blender_web_gizmo_hot && window.Module._blender_web_gizmo_hot() === 1;
         const left = area === "ui" || gizmoHot;
         mode = left ? "uidrag" : "orbit";
         mouse("mousemove", p.x0, p.y0, 0, 0);
         mouse("mousedown", p.x0, p.y0, left ? 0 : 1, left ? 1 : 4);
-        heldTimer = setTimeout(flushHeld, PRESS_SETTLE_MS);
+        if (left) holdMoves();   /* orbit does not care about a few px */
         mouse("mousemove", p.x, p.y, 0, left ? 1 : 4);
       }
     }
