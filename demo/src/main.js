@@ -3031,13 +3031,17 @@ try {
     if (!globalThis.GPUDevice) return;
     const P = GPUDevice.prototype;
     const srcOf = new WeakMap(), specCache = new Map();
+    const codeIds = new Map(); /* P13: WGSL text -> id: specCache keys stay short (they used to copy the whole WGSL) */
     const stats = (globalThis.__OVR_STATS = { specialized: 0, leftover: 0, modules: 0, ovModules: 0, pipes: 0 });
     const rep = () => { if (stats.specialized <= 3 || stats.specialized % 100 === 0) console.log("OVR_SPEC " + JSON.stringify(stats)); };
     const origCSM = P.createShaderModule;
     P.createShaderModule = function (desc) {
       const m = origCSM.call(this, desc);
       stats.modules++;
-      if (desc && typeof desc.code === "string" && /\boverride\b/.test(desc.code)) { srcOf.set(m, desc); stats.ovModules++; }
+      if (desc && typeof desc.code === "string" && /\boverride\b/.test(desc.code)) {
+        let id = codeIds.get(desc.code); if (id === undefined) codeIds.set(desc.code, id = codeIds.size);
+        srcOf.set(m, { desc, id }); stats.ovModules++;
+      }
       /* H15b: Safari (tier1, no tier2) only allows read_write storage textures for r32float/r32uint/r32sint;
        * anything else voids the whole command buffer ("Storage texture layout not valid"). Flag it on every
        * browser so the PC tests catch it too (shading_test fails on this line). */
@@ -3056,10 +3060,11 @@ try {
     };
     const specialize = (dev, stage) => {
       if (!stage) return;
-      const desc = srcOf.get(stage.module);
-      if (!desc) return;
+      const src = srcOf.get(stage.module);
+      if (!src) return;
+      const desc = src.desc;
       const consts = stage.constants || {};
-      const key = desc.code + "\0" + JSON.stringify(consts);
+      const key = src.id + " " + JSON.stringify(consts);
       let mod = specCache.get(key);
       if (!mod) {
         const code = desc.code.replace(
