@@ -122,7 +122,7 @@ def tick():
             else:
                 for o in bpy.data.objects:
                     if o.type == 'MESH': o.data.update_tag()
-            bpy.context.view_layer.update(); area().tag_redraw(); st['ph'] = 1; return 10.0 if 'eevee' in s else 1.2
+            bpy.context.view_layer.update(); area().tag_redraw(); st['ph'] = 1; return (25.0 if p == 'cpu' else 10.0) if 'eevee' in s else 1.2   # cpu = first shot: shader compile + samples, slow on a loaded PC
         out('OPS shot %s_%s' % (p, s)); st['ph'] = 0; st['i'] += 1; return 1.0
     except Exception as e:
         traceback.print_exc(); out('OPS ERR', s, p, repr(e)); st['ph'] = 0; st['i'] += 1; return 0.5

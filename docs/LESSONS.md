@@ -99,3 +99,4 @@
 - 22. 12.: touch deltas passed as integers = stutter in slow gestures (most events round to 0) -> keep the fraction.
 - 22. 12.: CDP touch right after a real mouse click lands at the mouse position; `drag_touch_win.sh` is stale because of it.
 - 22. 12.: cache keys built from a pointer (pipeline key with a shader address) hit stale entries when the address is reused -> use a unique id.
+- 22. 12.: test control files (`/tmp/*_cmd`) written with raw `FS.writeFile` append when the last command is still unread (Blender blocked by a compile) -> `??`, the poll timer dies, everything after fails. Unlink first and wait for an answer, not a fixed time.

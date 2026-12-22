@@ -57,13 +57,14 @@ await page.getByRole("button", { name: /Launch Blender/ }).click();
 for (let i = 0; i < 300; i++) { if ((await page.evaluate(() => window.__BGUI__ || {})).window) break; await new Promise(r => setTimeout(r, 1000)); }
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 await wait(5000); await page.keyboard.press("Escape"); await page.mouse.move(2, 2);
-const cmd = (c) => page.evaluate((c) => Module.FS.writeFile("/tmp/h80_cmd", c), c);
+const cmd = (c) => page.evaluate((c) => { try { Module.FS.unlink("/tmp/h80_cmd"); } catch {} Module.FS.writeFile("/tmp/h80_cmd", c); }, c); /* writeFile appends: an unread "?" became "??" */
 const frames = async () => { lastFr = null; await cmd("?"); for (let i = 0; i < 50 && lastFr === null; i++) await wait(100); return lastFr; };
 const gpu = () => page.evaluate(() => [(window.__PERF__ || {}).tex_mb, Math.round((window.__PERF__ || {}).heap_used_mb || 0)]);
 for (let i = 0; i < 600 && !ready; i++) await wait(100);
 if (!ready) console.log("H80 FAIL no H80READY");
 await wait(SET0 * 1000); /* MP shaders compiled, first accumulation done */
-await frames(); console.log(`H80 default_taa=${taa}`); /* the MP lite value this build applies */
+for (let i = 0; i < 24 && (await frames()) === null; i++); /* loaded PC: Blender still compiles, no answer yet */
+await wait(5000); console.log(`H80 default_taa=${taa}`); /* the MP lite value this build applies */
 for (const n of NS) {
   const f0 = await frames(); const ts = Date.now(); setAck = null; await cmd(String(n));
   /* the command file holds one command: wait for the ack before the next write (a '?' would overwrite the set) */

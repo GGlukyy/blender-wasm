@@ -2,7 +2,7 @@
 // a file keeps its original path; after a manual save the autosave is not older than the file; Discard is for good and valid once.
 import { readFileSync } from "node:fs";
 const { chromium } = await import(process.env.PW || "playwright-core");
-const Q = process.env.Q || "", SIM = /webkit_sim=1/.test(Q), BASE = process.env.BASE || "http://localhost:5173/";
+const Q = process.env.Q || "", SIM = /webkit_sim=1/.test(Q + (process.env.SIM_Q || "")), BASE = process.env.BASE || "http://localhost:5173/";
 const bytes = [...readFileSync("blends/blend64_ref.blend")];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const PY = `import bpy, os, json

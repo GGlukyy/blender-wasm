@@ -2,10 +2,10 @@
 # H87: GPU subdivision = CPU subdivision on the web, one screenshot pair per step (h87_subdiv_test.py). Env: Q, ONLY=step,step
 # H87CPU=1: expect the CPU fallback (Q with env=WGPU_CAP_SSBO_STAGE=8, limited device).
 # SEEDOUT=1: merge the live WGSL translations into demo/public + web wgsl-cache.json (run in both modes after a key change); SEEDMISS must be 0.
-# n40 (pixels differing > 40) <= LIM. Worst clean steps: wireframe line AA 74, SIMPLE normals 65; a real difference (weight -1 marker) = 4690. Output: out/win/h87s/{cpu,gpu}_<step>.png, out/win/h87_subdiv.txt
+# n40 (pixels differing > 40) <= LIM. Worst clean steps: wireframe line AA 74, SIMPLE normals 65; a real difference (weight -1 marker) = 4690. Output: out/win/h87s[_sim]/{cpu,gpu}_<step>.png, out/win/h87_subdiv[_sim].txt
 export Q SEEDOUT OPS_PRE="H87ONLY='${ONLY:-}'" WSLENV="Q:SEEDOUT:OPS_PRE${WSLENV:+:$WSLENV}"
 U=${WINUSER:-$(ls /mnt/c/Users | grep -v -i -E 'public|default|all users|desktop.ini' | head -1)}
-W=/mnt/c/Users/$U/p2win; ROOT=$(cd "$(dirname "$0")/.." && pwd); D=$ROOT/out/win/h87s; R=$ROOT/out/win/h87_subdiv.txt
+W=/mnt/c/Users/$U/p2win; ROOT=$(cd "$(dirname "$0")/.." && pwd); T=$( [ -n "$Q$SIM_Q" ] && echo _sim ); D=$ROOT/out/win/h87s$T; R=$ROOT/out/win/h87_subdiv$T.txt   # own output per mode: both regresses run at once
 CH='set CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe&& set PW=playwright-core'
 cp "$ROOT/scripts/h87_subdiv_test.py" "$ROOT/scripts/ops_test.mjs" "$ROOT/scripts/imgdiff.mjs" "$W/"
 mkdir -p "$W/out/h87s" "$D"; find "$W/out/h87s" "$D" -name '*.png' -delete
