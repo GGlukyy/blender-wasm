@@ -6,7 +6,7 @@ export Q OPS_ALL OPS_MAXS WSLENV="Q:OPS_ALL:OPS_MAXS${WSLENV:+:$WSLENV}"
 W=/mnt/c/Users/$U/p2win; ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cp "$ROOT/scripts/blend_thumb_test.py" "$ROOT/scripts/ops_test.mjs" "$W/"; mkdir -p "$W/out" "$ROOT/out/win"
 if [ -n "$THUMB_DESK" ]; then
-  (cd "$W" && VPR_DIR="C:\\Users\\$U\\p2win" WSLENV=VPR_DIR timeout 120 "/mnt/c/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe" --factory-startup --window-geometry 0 0 1400 850 --python blend_thumb_test.py 2>&1 | tr -d '\r' | grep -a -E "^OPS" > "$ROOT/scripts/blend_thumb_desk.txt")
+  (cd "$W" && VPR_DIR="C:\\Users\\$U\\p2win" WSLENV=VPR_DIR DESK_SEC=120 "$ROOT/scripts/desk_gui.sh" --factory-startup --window-geometry 0 0 1400 850 --python blend_thumb_test.py 2>&1 | tr -d '\r' | grep -a -E "^OPS" > "$ROOT/scripts/blend_thumb_desk.txt")
 fi
 cd "$W" && cmd.exe /c "set OPS_PY=blend_thumb_test.py&& set CHROME=C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe&& set PW=playwright-core&& node ops_test.mjs" 2>&1 | tr -d '\r' > "$ROOT/out/win/blend_thumb_result.txt"
 python3 - "$ROOT/out/win/blend_thumb_result.txt" "$ROOT/scripts/blend_thumb_desk.txt" <<'PY'

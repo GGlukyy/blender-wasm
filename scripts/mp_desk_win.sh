@@ -17,7 +17,7 @@ grep -a -E "OPS step" "$R" | head -60
 B="/mnt/c/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"
 if [ -x "$B" ] && { [ -n "$MP_DESK" ] || [ ! -f "$W/out/mpd/mp_default.png" ]; }; then
   (cd "$W" && { [ -f mp_start.blend ] || "$B" -b --factory-startup --python-expr "import bpy; bpy.ops.wm.save_as_mainfile(filepath=r'C:\\Users\\$U\\p2win\\mp_start.blend')" >/dev/null 2>&1; }
-   rm -f out/mpd/*.png; H67_SHOTDIR="C:\\Users\\$U\\p2win\\out\\mpd" WSLENV=H67_SHOTDIR timeout 300 "$B" --factory-startup --window-geometry 0 0 1400 850 mp_start.blend --python mp_desk_test.py 2>&1 | tr -d '\r' | grep -a -E "ERR|OPS_DONE")
+   rm -f out/mpd/*.png; H67_SHOTDIR="C:\\Users\\$U\\p2win\\out\\mpd" WSLENV=H67_SHOTDIR DESK_SEC=300 "$ROOT/scripts/desk_gui.sh" --factory-startup --window-geometry 0 0 1400 850 mp_start.blend --python mp_desk_test.py 2>&1 | tr -d '\r' | grep -a -E "ERR|OPS_DONE")
 fi
 cp "$W"/out/mpd/*.png "$ROOT/out/win/mpd/" 2>/dev/null
 FAIL=0

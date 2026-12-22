@@ -21,6 +21,7 @@ bpy.app.timers.register(go, first_interval=8.0)`;
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME,
   args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 850 } })).newPage();
+page.on("dialog", (d) => { console.log("MCP asked: " + d.message().slice(0, 60)); d.accept(); }); /* S1: the page asks before it connects */
 page.on("console", (m) => { if (/MCP/.test(m.text())) console.log(m.text().slice(0, 200)); });
 await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, expr);
 await page.goto(`http://localhost:5173/?mp=0`, { waitUntil: "load" });
