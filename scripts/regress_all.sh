@@ -225,6 +225,7 @@ run g10_bhead scripts/g10_bhead_win.sh # G10: unique 32-bit block addresses in a
 run g13_update scripts/g13_win.sh update # 22. 12. G13.1/.2: update while Blender runs never throws away a render / export / work done during the copy
 TAILN=24 run g13_autosave scripts/g13_win.sh autosave # G13.4-.7: unopened autosaves are kept, one autosave per tab, red bar when it fails
 run g13_localdir scripts/g13_win.sh localdir # G13.3: picked folder changed by another program (new / deleted files, .blend1)
+TAILN=24 run g13_save scripts/g13_win.sh save # 22. 12. review: File > Save from the menu downloads (iPad), same-name files, restore keeps the open scene, undelivered exports
 run a1_round scripts/a1_round_win.sh # 22. 12. A1: desktop project -> web -> every way to save -> desktop: every RNA property the same (~25000)
 run h87_subdiv scripts/h87_subdiv_win.sh # H87: GPU subdivision (OpenSubdiv compute) = CPU subdivision, 29 scenes; WGSL seed has its shaders
 run p2_boolean scripts/p2_boolean_win.sh # P2: exact boolean (per-thread GMP cache) = desktop 5.3.1

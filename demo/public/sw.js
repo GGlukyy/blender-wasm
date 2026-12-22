@@ -103,7 +103,7 @@ self.addEventListener("message", (e) => {
   } else if (m.type === "update") {
     /* G10 #7: only the tab that asked reloads now; the others save their work first (main.js "peer-updated"). */
     e.waitUntil(keepPrev().then(() => caches.delete(CACHE)).then(async () => {
-      if (e.source) e.source.postMessage({ type: "updated" });
+      if (e.source) e.source.postMessage({ type: "updated", v: m.v });
       for (const c of await self.clients.matchAll()) if (!e.source || c.id !== e.source.id) c.postMessage({ type: e.source ? "peer-updated" : "updated", v: m.v });
     }));
   }
