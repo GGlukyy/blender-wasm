@@ -575,7 +575,7 @@ const wasmName = () => {
   return ((q.get("cycles") ?? ((IPAD_DEVICE || LOW_RAM) && !FULL_EXP ? "0" : "1")) === "1" && manifest["blender-pc.wasm.zst"]) ? "blender-pc" : "blender";
 };
 /* P0: CJK font (10,9 MB) není v assets.tar (scripts/.link53.sh) → font-cjk.woff2 zvlášť. Hned při startu: PC build, volba
- * „Fonty pro CJK (experimentální)“ (localStorage `cjk_exp`, ?cjk=1), jazyk zařízení zh/ja/ko. Jinak až když Blender přepne jazyk (WEB_CJK_NEED). */
+ * „Fonty pro CJK (experimentální)“ (localStorage `cjk_exp`, ?cjk=1), jazyk zařízení zh/ja/ko. Jinak až když ho potřebuje název v souboru (WEB_CJK_NEED). */
 const CJK_PATH = "5.3/datafiles/fonts/Noto Sans CJK Regular.woff2";
 const _cjkLang = (l) => /^(zh|ja|ko)/i.test(l || "");
 const cjkEager = () => { const c = new URLSearchParams(location.search).get("cjk"); return c === "1" || (c !== "0" && (wasmName() === "blender-pc" || _lsGet("cjk_exp") === "1" || _cjkLang(navigator.language))); };
@@ -995,7 +995,7 @@ async function tarToDisk(bytes, index, tok) {
 }
 const assetProvider = makeAssetProvider(assetIndex);
 let cjkLate = false; /* a stalled font must not hold the start; _cjk_tick then asks for it at once and reloads the UI fonts when it is here */
-if (cjkEager()) await Promise.race([loadCjkFont("start"), new Promise((r) => setTimeout(() => { cjkLate = true; r(); }, 10000))]);
+if (cjkEager()) cjkLate = !(await Promise.race([loadCjkFont("start"), new Promise((r) => setTimeout(r, 10000))]));
 log(`assets indexed ${assetIndex.disk ? "on disk" : "zero-copy"}: ${assetsTarMB} MB · wasm ${(wasmBytes.length / 1048576) | 0} MB`);
 setProgress({ phase: "ready", percent: 1, message: "Ready to launch" });
 setUiPhase("ready");
@@ -1367,7 +1367,7 @@ const scan = (t) => {
   if (/^WEB_AUTOSAVE_OK\b/.test(t.trim())) { window.__AS_FAIL__ = false; document.getElementById("autosave-bad")?.remove(); }
   { const m = /^WEB_COPY_READY (\/tmp\/webcopy\/.+)$/.exec(t.trim()); if (m) window.__blenderSaveDownload(m[1]); }
   { const m = /^WEB_RESTORED (\d+)/.exec(t.trim()); if (m) showRestored(m[1]); }
-  if (/^WEB_CJK_NEED\b/.test(t.trim())) loadCjkFont("lang").then((ok) => { if (ok) try { FS.writeFile("/tmp/cjk_ready.txt", "1"); } catch (_) {} });
+  if (/^WEB_CJK_NEED\b/.test(t.trim())) (function want() { loadCjkFont("lang").then((ok) => { if (!ok) setTimeout(want, 30000); /* no network now */ else try { FS.writeFile("/tmp/cjk_ready.txt", "1"); } catch (_) {} }); })();
   /* H62: the first BLF stack entry of the font sometimes stays glyph-less for the whole session (a fresh load of the same
    * bytes under another path renders fine) → offer the bytes under a 2nd name; the next font reinit loads it as a new entry. */
   if (t.trim() === "WEB_CJK_ALT" && cjkBytes) cjkBytes.then((b) => {
