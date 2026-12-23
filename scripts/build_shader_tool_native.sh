@@ -14,7 +14,7 @@ ST="$ROOT/blender/source/blender/gpu/shader_tool"
 
 mkdir -p "$SYSROOT/bin"
 ( cd "$ST"
-  g++ -std=c++20 -O2 -I. -Ilexit $(ls *.cc) $(ls lexit/*.cc 2>/dev/null) \
-    -o "$SYSROOT/bin/shader_tool" )
-echo ">> built native shader_tool → $SYSROOT/bin/shader_tool"
-"$SYSROOT/bin/shader_tool" --help >/dev/null 2>&1 || true
+  g++ -std=c++20 -O2 -I. -Ibsl -Ilexit $(ls *.cc) $(ls bsl/*.cc lexit/*.cc 2>/dev/null) \
+    -o "$SYSROOT/bin/shader_tool_53" )   # name in source/blender/gpu/shader_tool/CMakeLists.txt
+echo ">> built native shader_tool → $SYSROOT/bin/shader_tool_53"
+"$SYSROOT/bin/shader_tool_53" --help >/dev/null 2>&1 || true

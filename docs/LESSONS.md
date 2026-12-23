@@ -117,3 +117,4 @@
 - 23. 12. Sim regress exports NODE_OPTIONS with a WINDOWS path: every Linux `node`/`npx vite` in a runner dies → `unset NODE_OPTIONS` at the TOP of the runner. A runner that ends with `kill $SRV` returns kill's exit code: end with a grep for PASS.
 - 23. 12. `const` helpers in main.js used by the launcher must be above the first top-level `await`: callbacks run before the rest of the module (TDZ ReferenceError, swallowed by a promise).
 - 23. 12. A documented env switch may be dead (`SIM=1 pages_win.sh` tested the PC build for 2 weeks) → print in the test WHICH build/URL ran.
+- 23. 12. 20:36: `gpu/shader_tool` (new BSL builtin): the build runs the NATIVE copy `wasm-sysroot/bin/shader_tool` → after editing its sources run `scripts/build_shader_tool_native.sh` (15 min lost on 'Unknown function name').
