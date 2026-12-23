@@ -63,7 +63,7 @@ await page.keyboard.press("Escape");
 await page.locator("#restored-note button", { hasText: "Discard" }).click();
 await wait(3000); lines = []; replies = []; await boot(); s = await state();
 check("Discard: the scene is not restored", s[1].length === 0, s);
-check("Discard: valid once (not in the URL)", !/restore=/.test(page.url()), page.url());
+check("Discard: valid once (not in the URL, S1: only our button can ask for it)", !/restore=discard/.test(page.url()) && (await page.evaluate(() => sessionStorage.getItem("restore_once"))) === null, page.url());
 const fl = await py("r = sorted(f for f in os.listdir('/opfs/home') if f.startswith('_autosave'))");
 check("Discard: the file is moved aside", fl.includes("_autosave_discarded.blend") && !fl.includes("_autosave_prev.blend"), fl);
 
