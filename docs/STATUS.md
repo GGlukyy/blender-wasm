@@ -1,3 +1,28 @@
+# RUN Tue 22. 12. 20:34 → Wed 23. 12. 12:00 (Opus 5.6, QUIET) — data safety, security, input, boot; everything compared with desktop
+Výsledek: 🟡 @@RESULT@@
+**Lukáš: publish as soon as you can.** The published build (P4) has a hole: a LINK to the page can run Python in the visitor's Blender without a click (`?auto=tmpl&tmpl=…`, `?shadowpool=…`), and on the iPad File ▸ Save from the MENU downloads nothing from the 2nd save on (Ctrl+S / 💾 works). Both fixed in `out/pages`.
+*Co jsem udělal* (details + proof in BACKLOG G13, G14, G15, S1, Q2, H section):
+- **G13 data safety**: 7 leads + 16 more from two architect reviews, all reproduced by failing tests first. Worst: File ▸ Save from the menu = memory only (iPad); PC: Ctrl+S could write scene A into another file of the same name; Save As in a picked folder replaced files of other programs without a warning; an update threw away finished renders / exports; two tabs shared one autosave; unopened autosaves were overwritten; private window never started.
+- **S1 security**: links, file names and scripts in a .blend can no longer run code / drop data / connect a relay; Puter analytics script removed from index.html.
+- **G14 input**: Pencil pressure + tilt per event (was one value per frame, none at the end of a stroke), stroke starts where the Pencil touched (was up to a frame late), cancelled palm does not click, no stuck buttons, tap + stroke at once, second finger during G, hardware Shift/Ctrl/Cmd with finger or Pencil, G/S that picks a Sculpt brush, Czech keyboard (Alt+Z, G X -2, dead keys), Cmd+Tab.
+- **G15 boot**: errors before Launch are shown (were an endless "Preparing…"), stalled downloads restart, unsupported browser is told before the download, wifi login pages are not cached, phones + 4 GB PCs get the lean build, offline between Ready and Launch works.
+- **Q2**: desktop Blender for tests runs on a hidden Windows desktop (`scripts/desk_gui.sh`), it cannot take your mouse.
+- **Web = desktop 5.3.1, new tests**: `a1_round` (desktop project → web → 4 ways to save → desktop: all ~25000 properties the same), `opfx` (13324 operator calls, whole file compared: no port bug), `evsim` (119 interactive tools with real events, undo after reopen), `a1_big` (129 MB file), `wk_shell` (launcher + service worker + Pencil layer in a real WebKit engine).
+*Důkaz*: @@PROOF@@
+*Stav buildů*: @@BUILDS@@
+*Co nefunguje*: nothing new known. Not testable here: real Safari storage writes, iPad Pencil feel, Safari download prompts. Upstream crashes found: UPSTREAM.md #10-#13.
+*Co otestovat na iPadu* (after publishing, in this order):
+1. **File ▸ Save from the menu**: new scene → 💾 (download 1) → move the cube → File ▸ Save in the menu → a 2nd download must appear.
+2. **Pencil**: Sculpt or Texture Paint, light → strong → light stroke: thickness follows the pressure smoothly, the end is thin, the start is where you touched. Quick dots: light = small. Rest your palm on the glass while drawing.
+3. **Keyboard**: Cmd + tap an object, let go of Cmd, press G → the object moves. Sculpt: press G (Grab) → the Pencil sculpts. Czech: G X -2 Enter, Alt+Z = X-Ray.
+4. **Tap + stroke**: tap, then draw at once; double tap in the Outliner = rename.
+5. Leave Safari with unsaved work, come back → restored; File menu lists older autosaves.
+6. Private tab: Blender starts and a red bar says there is no autosave.
+7. Older list: H82 dots, H87 posing, H88 pinch, P5 orbit (run 22. 12. below).
+*Rozhodnutí pro tebe*: (a) own domain before the public launch: every other Pages repo of the same GitHub account shares the browser storage with this page (security #7). (b) iPad undo limit 256 MB / 16 steps lower? (c) test tool: I installed Playwright's WebKit into `p2win\\pw-browsers` (~150 MB, delete the folder if you do not want it).
+*Co dál*: @@NEXT@@
+*Pushed*: @@PUSHED@@
+
 # RUN Tue 22. 12. 08:22 → 20:00 (Opus 5.6, QUIET) — P4 deployed; P8/P9/P15 + G12 RAM built and tested, NOT deployed
 Výsledek: 🟡 P4 ✅ (PC + sim, iPad pending). New builds: 0 FAIL in everything that ran, but most of the PC regress and 31 sim journeys are missing, so they are not deployed.
 *Co jsem udělal*:
