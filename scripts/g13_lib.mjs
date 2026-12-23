@@ -15,7 +15,7 @@ def _g13():
         g = {'bpy': bpy, 'os': os, 'r': None}
         try: exec(src, g)
         except Exception as e: g['r'] = 'ERR ' + str(e)
-        print('G13R ' + json.dumps(g['r']), flush=True)
+        print('G13R ' + json.dumps(g['r'], default=str), flush=True)
     return 0.1
 bpy.app.timers.register(_g13, first_interval=2.0, persistent=True)`;
 export const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });

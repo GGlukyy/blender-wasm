@@ -17,7 +17,7 @@ if [ -n "${RF_DESK:-}" ] || [ ! -s "$O/desk/rendered.png" ]; then
   cp "$W/rf/$RUN-d"/*.png "$O/desk/"; rm -f "$W/rf/$N.blend"; grep -a "^RFD" "$O/desk/gui.log" | grep -av "alive\|shot"
 fi
 [ -n "${RF_DESKONLY:-}" ] && exit 0
-NODE_OPTIONS= node -e 'const fs=require("fs");require("http").createServer((q,r)=>{r.writeHead(200,{"Access-Control-Allow-Origin":"*","Cross-Origin-Resource-Policy":"cross-origin"});fs.createReadStream(process.argv[1]).pipe(r);}).listen(4182)' "$F" & SRV=$!
+pkill -f "listen[(]4182" ; NODE_OPTIONS= node -e 'const fs=require("fs");require("http").createServer((q,r)=>{r.writeHead(200,{"Access-Control-Allow-Origin":"*","Cross-Origin-Resource-Policy":"cross-origin"});fs.createReadStream(process.argv[1]).pipe(r);}).listen(4182)' "$F" & SRV=$!
 export RF_NAME=$N RF_OUTDIR="rf\\$RUN" WSLENV="Q:BASE:G13_LOG:RF_NAME:RF_OUTDIR:RF_STOP${WSLENV:+:$WSLENV}"; cp "$S"/{g13_lib,rf_test,hang_stack}.mjs "$S/rf_view.py" "$S/rf_dump.py" "$W/"
 D=$O/$M; [ -d "$D" ] && mv "$D" "$O/old-$RUN"; mkdir -p "$D"; R=$D/result.txt
 (cd "$W" && timeout 1500 cmd.exe /c "set CHROME=C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe&& node rf_test.mjs" 2>&1 | stdbuf -oL tr -d '\r' > "$R"); kill $SRV

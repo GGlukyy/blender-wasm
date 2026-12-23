@@ -33,9 +33,10 @@ await page.evaluate(async (n) => { const b = await (await fetch("http://localhos
   const ck = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type !== "file") return ck.call(this); const dt = new DataTransfer(); dt.items.add(f); this.files = dt.files; this.dispatchEvent(new Event("change")); }; }, NAME);
 let t0 = Date.now(); await page.evaluate(() => { window.__blenderFileOpenHook(); }); await wait(500);
 if (await page.locator("#dz-files").isVisible().catch(() => false)) await page.locator("#dz-files").click();
-const P = await until(async () => { if (crashed) return "CRASH"; const r = await t.py("r = bpy.data.filepath", 120); return typeof r === "string" && r.includes(NAME) ? r : 0; }, 90);
-rep("open_s", (Date.now() - t0) / 1000); check("opens", !!P && P !== "CRASH", P);
-if (!P || P === "CRASH") { await shot("open"); rep("bars", await bars()); await mem("fail"); if (!crashed) await stacks(browser).catch(() => {}); rep("tail", t.lines.slice(-12).map((l) => l.slice(0, 160))); await end(); }
+let quiet = 0;
+const P = await until(async () => { if (crashed) return "CRASH"; const r = await t.py("r = bpy.data.filepath", 90); if (r === undefined && ++quiet > 1) return "HANG"; return typeof r === "string" && r.includes(NAME) ? r : 0; }, 90);
+rep("open_s", (Date.now() - t0) / 1000); const bad = !P || P === "CRASH" || P === "HANG"; check("opens", !bad, P);
+if (bad) { await shot("open"); rep("bars", await bars()); await mem("fail"); if (!crashed) await stacks(browser).catch(() => {}); rep("tail", t.lines.slice(-12).map((l) => l.slice(0, 160))); await end(); }
 /* settled = no 3D view draw for 2.5 s, asked in Python (the answer itself is the heartbeat) */
 const VIEW = readFileSync("rf_view.py").toString("base64");
 await t.py(`import base64, time, sys
