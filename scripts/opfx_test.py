@@ -58,7 +58,9 @@ def state():
                     if y is None: continue
                     if isinstance(y, ID): L.append(path + '.%s[%d] ' % (n, i) + y.name_full)
                     else: walk(y, path + '.%s[%d]' % (n, i), depth + 1)
-            else: L.append(path + '.' + n + ' = ' + sc(v))
+            else:
+                try: L.append(path + '.' + n + ' = ' + sc(v))
+                except Exception as e: L.append(path + '.' + n + ' = EXC') # getter of an add-on
     for c in COLS:
         for x in sorted(getattr(D, c), key=lambda i: i.name_full):
             if x.library is None: walk(x, c + '[' + x.name + ']', 0)
@@ -216,6 +218,7 @@ def all_ops():
             if n.startswith('_') or m + '.' + n in SKIP: continue
             yield m + '.' + n
 def polls(kind):
+    if ADD['ops']: globals()['all_ops'] = lambda: sorted(ADD['ops'] - SKIP)
     load(kind); r = []
     with bpy.context.temp_override(**over(kind)):
         for n in all_ops():
@@ -240,7 +243,23 @@ def variants(name):
 WHERE = {'mesh': 'mesh_v mesh_e mesh_f', 'uv': 'uv mesh_f', 'curve': 'curve nurbs', 'surface': 'surf object', 'font': 'font', 'mball': 'mball', 'armature': 'arm pose', 'pose': 'pose', 'lattice': 'lattice', 'curves': 'hair', 'grease_pencil': 'gp_edit gp_draw object',
          'pointcloud': 'points', 'sculpt': 'sculpt', 'sculpt_curves': 'hair', 'paint': 'wpaint vpaint tpaint sculpt', 'transform': 'object mesh_v uv curve arm pose lattice gp_edit hair', 'node': 'n_shader n_geo n_comp', 'graph': 'graph drivers', 'action': 'dope action', 'nla': 'nla',
          'sequencer': 'seq', 'image': 'image tpaint', 'text': 'text', 'outliner': 'outliner', 'marker': 'dope', 'anim': 'object graph pose seq', 'constraint': 'object pose', 'geometry': 'object mesh_v', 'palette': 'tpaint', 'mask': 'image', 'object': 'object'}
+# Stage 6.3: OPFX_ADDONS=<dir of .zip>: the add-ons are installed first ("OPFX_ADDON id ok|error"), the tasks are their operators only.
+ADD = {'ops': set(), 'log': {}}
+def addons(path):
+    ls = lambda: {m + '.' + n for m in dir(bpy.ops) if not m.startswith('_') for n in dir(getattr(bpy.ops, m)) if not n.startswith('_')}
+    old = ls()
+    for f in sorted(os.listdir(path)):
+        if not f.endswith('.zip'): continue
+        i = f[:-4]; m = 'bl_ext.user_default.' + i
+        try:
+            r = bpy.ops.extensions.package_install_files(filepath=path + '/' + f, repo='user_default', enable_on_install=True, overwrite=True)
+            if m not in bpy.context.preferences.addons: bpy.ops.preferences.addon_enable(module=m)
+            new = ls() - old; old |= new; ADD['ops'] |= new; ADD['log'][i] = 'ok %d operators' % len(new) if m in bpy.context.preferences.addons and m in sys.modules else 'NOT ENABLED ' + str(r)
+        except Exception as e: ADD['log'][i] = 'ERROR ' + str(e).replace('\n', ' | ')[:300]
+        say('OPFX_ADDON', i, ADD['log'][i])
+ADDON_KINDS = 'object mesh_v mesh_e mesh_f uv'.split()
 def natural(kind, n):
+    if ADD['ops']: return n in ADD['ops'] and kind in ADDON_KINDS
     m, o = n.split('.')
     if kind in WHERE.get(m, 'object').split(): return True
     if o.startswith('primitive_') or o == 'add': return kind == 'object'
@@ -265,6 +284,7 @@ def step(T, i, detail=None):
 def main():
     global PASS1
     m = E.get('OPFX')
+    if E.get('OPFX_ADDONS') and m != 'build': addons(E['OPFX_ADDONS'])
     if m == 'build': return build()
     if m == 'tasks': return tasks()
     T = json.load(open(DIR + '/tasks.json'))['tasks']

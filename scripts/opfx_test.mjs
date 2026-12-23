@@ -1,6 +1,6 @@
 // opfx web side: node opfx_test.mjs run|detail. Reads opfx/ (made by desktop), writes out/opfx_web.json (+ out/opfx_detail/*.txt).
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync } from "node:fs";
-import { newTab, url, wait, finish } from "./g13_lib.mjs";
+import { newTab, url, wait, check, finish } from "./g13_lib.mjs";
 const mode = process.argv[2], D = "/tmp/opfx", all = JSON.parse(readFileSync("opfx/tasks.json", "utf8")).tasks;
 const ids = mode === "detail" ? JSON.parse(readFileSync("opfx/detail.json", "utf8")) : all.map((_, i) => i);
 const res = {}; let start = +(process.env.OPFX_START || 0), t = null; const T0 = Date.now(), b64 = (f) => readFileSync(f).toString("base64");
@@ -11,6 +11,15 @@ while (start < ids.length) {
   await t.py(`os.makedirs('${D}', exist_ok=True)`);
   for (const f of readdirSync("opfx")) if (/\.(blend|json)$/.test(f)) await put(D + "/" + f, b64("opfx/" + f));
   await put(D + "/t.py", b64("opfx_test.py"));
+  if (process.env.OPFX_ADDONS) { /* installed once, then the page is loaded again: they have to be there and enabled */
+    const G = `import json\ng = {'__name__': 'opfx', 'OPFX_ENV': {'OPFX_DIR': '${D}'}}\nexec(compile(open('${D}/t.py').read(), 'opfx_test.py', 'exec'), g)\n`;
+    const have = () => t.py("r = sorted(k.split('.')[-1] for k in bpy.context.preferences.addons.keys() if k.startswith('bl_ext.user_default'))");
+    if (!start) { await t.py(`os.makedirs('${D}/addons', exist_ok=True)`); for (const f of readdirSync("opfx/addons")) await put(`${D}/addons/${f}`, b64("opfx/addons/" + f));
+      const log = await t.py(G + `g['addons']('${D}/addons'); r = g['ADD']['log']`, 300); for (const [k, v] of Object.entries(log || { NONE: "no answer" })) console.log("ADDON", k, v);
+      const a = await have(); await wait(15000); await t.page.close(); t = await newTab(); await t.go(url("autosave=9000&restore=no&mcp=0")); await wait(2000); await t.input(); await t.page.keyboard.press("Escape");
+      const b = await have(), miss = (a || []).filter((x) => !(b || []).includes(x)); check("the add-ons survive a reload", a && a.length && !miss.length, miss.length ? miss : (b || []).length);
+      await t.py(`os.makedirs('${D}', exist_ok=True)`); for (const f of readdirSync("opfx")) if (/\.(blend|json)$/.test(f)) await put(D + "/" + f, b64("opfx/" + f)); await put(D + "/t.py", b64("opfx_test.py")); }
+  }
   let cur = null, end = false, last = Date.now(); const got = [];
   t.page.on("console", (m) => { const s = m.text(); let r = /OPFX_TRY (\d+)/.exec(s); if (r) { cur = +r[1]; last = Date.now(); } r = /^OPFX (\d+)\t([\s\S]*)/.exec(s); if (r) { res[r[1]] = r[2]; if (mode === "detail") got.push(+r[1]); cur = null; } if (s.startsWith("OPFX_END")) end = true; t.lines.length = 0; });
   let dead = false; t.page.on("crash", () => { dead = true; }); t.page.on("pageerror", (e) => { if (/unreachable|out of bounds|Aborted|RuntimeError|null function/.test(String(e))) dead = String(e).slice(0, 200); });

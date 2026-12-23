@@ -2780,6 +2780,55 @@ class _WebBrowser(_wb.BaseBrowser):
 _wb.register('blender-web', None, _WebBrowser('blender-web'), preferred=True)
 _cap_pool()
 bpy.app.handlers.load_post.append(_on_new)
+# The iPad build has no Cycles, so nobody updated the Cycles settings of an old file, but the saved file says "5.3": the next desktop Blender then
+# used its new defaults (samples 128 → 4096 …). Same rules as intern/cycles/blender/addon/version_update.py, for files from 2.79 on.
+def _cy_props(id):
+    p = id.bl_system_properties_get(do_create=True)
+    if 'cycles' not in p: p['cycles'] = {}
+    return p['cycles']
+def _cy_ver(fp='', *_):
+    v = tuple(bpy.data.version)
+    if not fp or v > (5, 0, 77) or v < (2, 79, 0) or hasattr(bpy.types.Scene, 'cycles'): return
+    try:
+        for sc in bpy.data.scenes:
+            if sc.library: continue
+            c = _cy_props(sc); d = lambda k, x: k in c or c.__setitem__(k, x)
+            if not c.get('use_auto_tile', True): c['use_auto_tile'] = True; c['tile_size'] = 8192
+            if v <= (2, 79, 0): d('blur_glossy', 0.0); d('sample_clamp_indirect', 0.0)
+            if v <= (2, 92, 4) and sc.render.engine == 'CYCLES':
+                for vl in sc.view_layers:
+                    g = _cy_props(vl); vl.use_pass_cryptomatte_object = bool(g.get('use_pass_crypto_object', False)); vl.use_pass_cryptomatte_material = bool(g.get('use_pass_crypto_material', False))
+                    vl.use_pass_cryptomatte_asset = bool(g.get('use_pass_crypto_asset', False)); vl.pass_cryptomatte_depth = g.get('pass_crypto_depth', 6)
+            if v <= (2, 93, 7) and sc.render.engine == 'CYCLES':
+                for vl in sc.view_layers:
+                    for o in _cy_props(vl).get('aovs', []):
+                        n = o.get('name', 'AOV')
+                        if n not in vl.aovs: x = vl.aovs.add(); x.name = n; x.type = 'COLOR' if o.get('type', 1) == 1 else 'VALUE'
+            if v <= (2, 93, 16):
+                x, y = c.get('ao_bounces', 0), c.get('ao_bounces_render', 0)
+                if sc.render.use_simplify and (x or y): c['use_fast_gi'] = True; c['ao_bounces'] = x; c['ao_bounces_render'] = y
+                else: c['ao_bounces'] = 1; c['ao_bounces_render'] = 1
+            if v <= (3, 0, 25):
+                d('samples', 128); d('preview_samples', 32)
+                if 'use_adaptive_sampling' not in c: c['use_adaptive_sampling'] = False; c['use_preview_adaptive_sampling'] = False
+                d('use_denoising', False); d('use_preview_denoising', False)
+                if c.get('use_square_samples', False):
+                    c['samples'] = c['samples'] ** 2; c['preview_samples'] = c['preview_samples'] ** 2; c['use_square_samples'] = False
+                    for vl in sc.view_layers: vl.samples *= vl.samples
+            if v <= (3, 5, 3): d('use_light_tree', False)
+            if v <= (4, 2, 52): c['sampling_pattern'] = 1 # TABULATED_SOBOL
+        for w in bpy.data.worlds:
+            if not w.library and (v <= (2, 79, 4) or (2, 80, 0) <= v <= (2, 80, 18)):
+                c = _cy_props(w)
+                if 'sampling_method' not in c: c['sampling_method'] = 2 if c.get('sample_as_light', True) else 0
+        for m in bpy.data.materials:
+            if m.library or v > (3, 5, 3): continue
+            c = _cy_props(m)
+            if v <= (2, 79, 6) or (2, 80, 0) <= v <= (2, 80, 41):
+                if c.get('displacement_method', -1) == -1: c['displacement_method'] = 0 if v <= (2, 79, 2) else 1
+            if v <= (3, 5, 3) and not c.get('sample_as_light', True): c['emission_sampling'] = 0
+    except Exception as e: print('CYCLES_VERSION ERR', e)
+bpy.app.handlers.load_post.append(persistent(_cy_ver))
 bpy.app.handlers.save_pre.append(persistent(_pool_save_pre)); bpy.app.handlers.save_post.append(persistent(_pool_save_post))
 # B3k: lite platí i po File ▸ New / otevření souboru (persistent). Původní hodnoty si pamatuje a do .blend je při ukládání
 # vrátí (save_pre), po uložení zase lite (save_post), takže soubor z iPadu má na PC svoje stíny / vzorky.
@@ -3618,6 +3667,27 @@ window.Module = {
         return origRP.call(this, { label: "invalid_after_throw", layout: "auto", vertex: { module: badMod, entryPoint: "nope" } });
       }
     };
+    /* Stage 6 (23. 12.): pipelines of materials in the viewport compile in the background (webgpu_async_pipeline.hh). Chrome compiles
+     * them in parallel; WebKit (Safari 26, sim too) compiles inside the call and answers later: one at a time, Blender draws in between. */
+    const origRPA = P.createRenderPipelineAsync, origCPA = P.createComputePipelineAsync, serial = sim || /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent);
+    const pq = []; let pRun = 0;
+    const pNext = () => {
+      while (pq.length && pRun < (serial ? 1 : 12)) {
+        const q = pq.shift(); pRun++;
+        const done = () => { pRun--; if (serial) setTimeout(pNext, 30); else pNext(); };
+        let r;
+        try {
+          stats.pipes++; stats.async = (stats.async || 0) + 1;
+          specialize(q.dev, q.d.vertex); specialize(q.dev, q.d.fragment); specialize(q.dev, q.d.compute);
+          const t = q.d.fragment && q.d.fragment.targets;
+          if (t) for (let i = 0; i < t.length; i++) if (t[i] === undefined) t[i] = null;
+          if (failTest && failTest[1] === "all") throw new TypeError("Type error (simulated)");
+          r = q.d.compute ? (sim ? Promise.resolve(origCP.call(q.dev, q.d)) : origCPA.call(q.dev, q.d)) : sim ? Promise.resolve(origRP.call(q.dev, q.d)) : origRPA.call(q.dev, q.d);
+        } catch (e) { r = Promise.reject(e); }
+        r.then((pl) => { q.res(pl); done(); }, (e) => { note("PIPE_ASYNC '" + q.d.label + "' " + String(e && e.message || e).slice(0, 160)); q.rej(typeof GPUPipelineError === "function" && !(e instanceof GPUPipelineError) ? new GPUPipelineError(String(e), { reason: "validation" }) : e); done(); });
+      }
+    };
+    P.createRenderPipelineAsync = P.createComputePipelineAsync = function (d) { return new Promise((res, rej) => { pq.push({ dev: this, d, res, rej }); pNext(); }); };
     P.createComputePipeline = function (d) {
       stats.cpipes = (stats.cpipes || 0) + 1;
       if (globalThis.__MEMTOP_PIPE__) globalThis.__MEMTOP_PIPE__(d, true);

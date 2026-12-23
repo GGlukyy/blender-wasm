@@ -1,6 +1,6 @@
 # opfx: compare the md5 results; opfx_cmp.py <desk.json> <web.json> [detail.json out]
 import json, sys, collections
-D = '/tmp/opfx'; T = json.load(open(D + '/tasks.json'))['tasks']; a, b = (json.load(open(p)) for p in sys.argv[1:3])
+import os; D = os.environ.get('OPFX_DIR', '/tmp/opfx'); T = json.load(open(D + '/tasks.json'))['tasks']; a, b = (json.load(open(p)) for p in sys.argv[1:3])
 diff = []; n = collections.Counter()
 for i, t in enumerate(T):
     x, y = a.get(str(i)), b.get(str(i))

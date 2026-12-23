@@ -18,10 +18,10 @@ const pick = async (n) => { await t.py("bpy.ops.wm.save_as_mainfile(filepath='/t
 await pick("ok.blend"); check("nothing missing: no offer", !(await page.locator("#open-folder-offer").count()));
 const key = () => page.evaluate(() => localStorage.getItem("opening_file"));
 check("remembered while it opens", /ok\.blend/.test((await key()) || "")); await wait(10000); check("forgotten when it runs", !(await key()));
-await pick("miss.blend"); const offer = await page.locator("#open-folder-offer").textContent().catch(() => ""); check(sim ? "Safari: no folder offer" : "a missing texture: offer", sim ? !offer : /^1 texture or library is missing/.test(offer), offer);
+await pick("miss.blend"); const txt = (s) => page.evaluate((s) => (document.querySelector(s) || {}).textContent || "", s).catch(() => ""), offer = await txt("#open-folder-offer"); check(sim ? "Safari: no folder offer" : "a missing texture: offer", sim ? !offer : /^1 texture or library is missing/.test(offer), offer);
 /* the tab is killed while it opens a file (no pagehide) */
 await page.goto("chrome://crash").catch(() => {}); await wait(1500); t = await newTab(); page = t.page; await start();
-const note = await page.locator("#opening-crashed-note").textContent().catch(() => ""); check("killed while opening: said at the next start", /“miss\.blend” \([\d.]+ MB\)/.test(note), note);
+const note = await txt("#opening-crashed-note"); check("killed while opening: said at the next start", /“miss\.blend” \([\d.]+ MB\)/.test(note), note);
 /* a short stall with an unrelated error is not a death */
 await page.evaluate(() => setTimeout(() => { throw new Error("test"); }, 0)); await wait(6000); check("a harmless error: no bar", !(await page.locator("#blender-died").count()));
 /* memory full → abort */
