@@ -88,7 +88,8 @@ def run(t):
     kind, name, args = t
     load(kind); import random; random.seed(1)
     try:
-        with bpy.context.temp_override(**over(kind)): r = str(sorted(op(name)(**{k: tuple(v) if isinstance(v, list) else set(v['set']) if isinstance(v, dict) else v for k, v in args.items()})))
+        import contextlib, io # some add-ons print thousands of lines
+        with bpy.context.temp_override(**over(kind)), contextlib.redirect_stdout(io.StringIO()): r = str(sorted(op(name)(**{k: tuple(v) if isinstance(v, list) else set(v['set']) if isinstance(v, dict) else v for k, v in args.items()})))
     except Exception as e: r = 'EXC ' + str(e).strip().replace('\n', ' | ').replace('\t', ' ')[:200]
     f = flush(kind) or ''
     return r + f, state()

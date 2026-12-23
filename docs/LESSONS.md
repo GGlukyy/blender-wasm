@@ -118,3 +118,8 @@
 - 23. 12. `const` helpers in main.js used by the launcher must be above the first top-level `await`: callbacks run before the rest of the module (TDZ ReferenceError, swallowed by a promise).
 - 23. 12. A documented env switch may be dead (`SIM=1 pages_win.sh` tested the PC build for 2 weeks) → print in the test WHICH build/URL ran.
 - 23. 12. 20:36: `gpu/shader_tool` (new BSL builtin): the build runs the NATIVE copy `wasm-sysroot/bin/shader_tool` → after editing its sources run `scripts/build_shader_tool_native.sh` (15 min lost on 'Unknown function name').
+- 23. 12. WebGPU has no early fragment tests: "only one fragment per pixel thanks to the stencil test" is false for a shader that writes to storage. Symptom = streaks of ONE colour channel (race of the first component), too bright (double add), hidden objects in passes. Grep `early_fragment_tests` first when an EEVEE pass differs.
+- 23. 12. A metric can say PASS while the picture shows the bug (h89: noise inside of the sphere, the bug was on its outline). Look at the pictures of the first run before trusting a new test; also "0.00 different" with a constant std = maybe an empty picture.
+- 23. 12. BSL shaders know only the builtins listed in `gpu/shader_tool/bsl/symbol_table.cc`; `promote_int_sampler_texture()` matches by the PARAMETER NAME of samplers (a float sampler called like an int sampler in the same file breaks).
+- 23. 12. Element indices of generated meshes (UV sphere) differ between platforms: compare by position.
+- 23. 12. `pkill -f "x.s[h]"` still kills your own shell when the same command line contains x.sh elsewhere: put the edit into a file, kill by PID.
