@@ -34,16 +34,16 @@ It is a fork of [HeyPuter/blender-wasm](https://github.com/heyputer/blender-wasm
 - Open, save, import, export (.blend, OBJ, FBX, glTF, PLY…).
 - Python and add-ons installed from disk.
 - Touch: 1-finger orbit, 2-finger pan + pinch zoom, long press = right click, Apple Pencil as the mouse (with pressure and tilt), on-screen key bar, hardware keyboard.
-- 2-finger tap = Undo, 3-finger tap = Redo.
+- 2-finger tap = Undo, 3-finger tap = Redo (beta).
 - Autosave every 30 s into browser storage. After a crash it reopens your work.
 - Offline after the first load ("Add to Home Screen" on iPad).
-- Desktop build adds Cycles (CPU), fluid simulation and video export. On iPad these are an opt-in "full version (experimental)" — needs more memory.
+- Full build (default on computers with more than 4 GB RAM) adds Cycles (CPU), fluid simulation and video export (MP4 without sound). On iPad it is an opt-in "full version (experimental)" — needs more memory.
 
 ### Requirements
 - **Desktop:** Chrome or Edge with WebGPU and a real GPU. Without a GPU the page warns you (software rendering is extremely slow). Other browsers: not tested.
 - **iPad:** iPadOS 26+ with Safari (WebGPU since Safari 26: https://github.com/gpuweb/gpuweb/wiki/Implementation-Status).
 - **Tested on:** iPad Air (M1, 8 GB). Blender uses about 2 GB on iPad. iPads with less memory: untested, likely to crash.
-- **First load:** about 70 MB download. Later starts come from the cache.
+- **First load:** about 65 MB download on iPad, 80 MB for the full build. Later starts come from the cache.
 - First open of a workspace may show "compiling shaders" for a moment. Cached afterwards.
 
 ### Known limitations
@@ -54,7 +54,6 @@ It is a fork of [HeyPuter/blender-wasm](https://github.com/heyputer/blender-wasm
 - iPad: heavy scenes (high Subdivision, big Remesh) can crash the tab. A memory meter warns you; save often.
 - iPad: "Out of memory" → close the tab completely and open it again.
 - Long session → switching to Rendered can freeze. Save first.
-- Some web-page messages (banners, tooltips) are still in Czech.
 - Running it in two tabs doubles memory; the page warns you.
 - If desktop Blender does the same thing, it is a Blender bug, not this port's.
 
@@ -76,8 +75,9 @@ Form: `FEEDBACK_FORM_URL` · Issues: https://github.com/GGlukyy/blender-wasm/iss
 Please include: device, browser, steps, screenshot.
 
 ### Credits and licence
-- Blender © Blender Foundation and contributors (GPL).
-- Original web port: [HeyPuter/blender-wasm](https://github.com/heyputer/blender-wasm).
+- Blender © Blender Authors (GPL).
+- Original web port: [HeyPuter/blender-wasm](https://github.com/heyputer/blender-wasm) and [HeyPuter/blender](https://github.com/heyputer/blender), modified 2026.
+- All licence texts and the exact source commits: "Licences and source code" on the start screen.
 - Reference for some WebGPU fixes and the OpenSubdiv build: [gessa-ai/blender-web](https://github.com/gessa-ai/blender-web) (GPL-2.0-or-later). Full list incl. libraries: `docs/THIRD_PARTY.md`.
 - Touch ideas inspired by [-=S=-](https://github.com/arshlevon/-S-); no code copied.
 - Node assets: Blender Essentials (CC0).

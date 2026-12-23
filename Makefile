@@ -1,8 +1,8 @@
 # Blender → WebAssembly build orchestration.
 #
-# Reproducible from scratch:  make all
-# Target MVP: headless Cycles CPU rendering in the browser, then scene
-# loading/manipulation, then GUI (WebGL2). WebGPU backend is out of scope for now.
+# Target: full Blender 5.3 as WebAssembly + WebGPU (iPad build and full build).
+# Steps from an empty folder to demo/public: README.md, section Build.
+# (`make all` = toolchain + source only; the cycles-* targets are HeyPuter's first headless MVP.)
 #
 # Emscripten decisions baked in here:
 #   * pthreads enabled            (-pthread, requires COOP/COEP on the web server)

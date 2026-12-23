@@ -61,10 +61,10 @@ Open **⋯** → **F3** (or press F3 on a keyboard), then use **⌨** to bring t
 
 ## Install as an app, offline, updates
 - Safari → Share → **Add to Home Screen**: full screen, no Safari bars, and offline after the first full load.
-- Updates are checked at startup; if a new version appears while you work, it waits until you are idle, saves your scene to autosave, then reloads and restores it. If you have a finished render or an export you did not download, it asks first (*Update now* saves them to 📁). A short "✅ Aktualizováno" (= Updated) note appears.
+- Updates are checked at startup; if a new version appears while you work, it waits until you are idle, saves your scene to autosave, then reloads and restores it. If you have a finished render or an export you did not download, it asks first (*Update now* saves them to 📁). A short "✅ Updated" note appears.
 
 ## Running twice (warning)
-If Blender is already open in another tab/window (or the Home Screen app), a warning appears ("⚠️ Blender je otevřený i jinde" = already open elsewhere): two Blenders = double memory on the iPad and may crash. Close the other one (the page can save its work first).
+If Blender is already open in another tab/window (or the Home Screen app), a warning appears ("⚠️ Blender is already open elsewhere"): two Blenders = double memory on the iPad and may crash. Close the other one (the page can save its work first).
 
 ## Good to know
 - No sound. No Cycles in the default iPad build (opt-in "full version (experimental)" on the start screen has it, but needs more memory). Blender UI in English only. Full list: see the project page.
