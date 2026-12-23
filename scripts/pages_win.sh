@@ -1,9 +1,9 @@
 #!/bin/bash
 # O1b: GitHub-Pages simulace: out/pages (scripts/package_pages.sh) servíruje server BEZ COOP/COEP pod /blender-wasm/ ; 1. návštěva se sama izoluje (SW + reload),
-# Blender naběhne, pak server vypnut a 2. start OFFLINE. Chrome (Playwright) — sim varianta: SIM=1 přidá ?webkit_sim=1.
+# Blender naběhne, pak server vypnut a 2. start OFFLINE. Chrome (Playwright) — SIM=1: lean iPad build + ?webkit_sim=1.
 U=${WINUSER:-$(ls /mnt/c/Users | grep -v -i -E 'public|default|all users|desktop.ini' | head -1)}
 W=/mnt/c/Users/$U/p2win; ROOT=$(cd "$(dirname "$0")/.." && pwd)
-export AUTOL WSLENV="AUTOL${WSLENV:+:$WSLENV}"  # AUTOL=1: offline start by auto-launch (L6b)
+export AUTOL SIM WSLENV="AUTOL:SIM${WSLENV:+:$WSLENV}"  # AUTOL=1: offline start by auto-launch (L6b)
 [ "${SKIP_BUILD:-0}" = 1 ] || bash "$ROOT/scripts/package_pages.sh" || exit 1
 cp "$ROOT/scripts/pwa_offline_test.mjs" "$W/"; mkdir -p "$W/out"; rm -rf "$W/pages_profile"
 node "$ROOT/scripts/pages_server.mjs" "$ROOT/out/pages" 4174 /blender-wasm/ >/tmp/pages_srv.log 2>&1 &

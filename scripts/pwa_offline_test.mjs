@@ -9,7 +9,7 @@ const errs = []; page.on("pageerror", (e) => errs.push(e.message.slice(0, 150)))
 /* 13. 12.: the WGSL seed is read by a SYNC XHR in the Blender worker — must work offline too (else every shader is translated live) */
 let seed = ""; page.on("console", (m) => { const t = m.text(); if (/^WGSL seed (loaded|load failed)/.test(t)) seed = t.slice(0, 120); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-await page.goto(url + "?mp=0", { waitUntil: "load" });
+await page.goto(url + "?mp=0" + (process.env.SIM ? "&cycles=0&webkit_sim=1&ipad=1" : ""), { waitUntil: "load" });
 if (phase === "online" && process.env.SELF_RELOAD) { /* O1b: hosting bez COOP/COEP (GitHub Pages) — stránka se po zaregistrování SW musí sama znovu načíst a být izolovaná; test ji NErestartuje */
   for (let i = 0; i < 80 && !(await page.evaluate(() => crossOriginIsolated).catch(() => false)); i++) await wait(500);
   console.log("self-reload: crossOriginIsolated", await page.evaluate(() => crossOriginIsolated));
@@ -38,6 +38,7 @@ const info = await page.evaluate(async () => {
   const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : {};
   return { cached: ks.length, hasWasm: ks.some((k) => k.endsWith("blender-pc.wasm.zst") || k.endsWith("blender.wasm.zst")), hasAssets: ks.some((k) => k.endsWith("assets.tar.zst")), hasIndex: ks.some((k) => k.endsWith("/")), usageMB: Math.round((est.usage || 0) / 1048576), quotaMB: Math.round((est.quota || 0) / 1048576) };
 });
+console.log("lean build:", await page.evaluate(async () => (await (await caches.open("blender-web-offline")).keys()).some((r) => r.url.endsWith("/blender.wasm.zst"))), page.url().replace(/.*\?/, "?"));
 console.log(phase, "blender up:", up, JSON.stringify(info), "pageerrors:", errs.length, errs[0] || "", "| seed:", seed || "none");
 await page.screenshot({ path: `out/pwa_${phase}.png` });
 const ok = up && info.hasWasm && info.hasAssets && info.hasIndex && errs.length === 0 && /^WGSL seed loaded: [1-9]/.test(seed);
