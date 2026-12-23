@@ -32,7 +32,7 @@ await wait(9000);
 const st = await page.evaluate(() => ({ calls: window.__PICK_CALLS, chooser: !!document.getElementById("open-chooser"), offer: !!document.getElementById("open-folder-btn"), opts: window.__PICK_OPTS, input: !!window.__PICK_INPUT, fsa: typeof window.showDirectoryPicker === "function" }));
 await page.screenshot({ path: "out/u3_open.png" });
 console.log(JSON.stringify(st), "filepath=" + fp);
-/* Chrome: picker + nabídka složky; Safari/sim (bez File System Access): jeden <input type=file>, nabídka složky tam není */
-const ok = st.calls === 1 && !st.chooser && (st.input ? !st.offer : st.offer) && fp.endsWith("/" + name);
+/* nothing is missing in this file → no folder offer (since 23. 12.; a file with a missing texture → offer: died_test.mjs) */
+const ok = st.calls === 1 && !st.chooser && !st.offer && fp.endsWith("/" + name);
 console.log(ok ? "PASS u3_open" : "FAIL u3_open");
 await browser.close(); process.exit(ok ? 0 : 1);

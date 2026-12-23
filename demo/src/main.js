@@ -1118,6 +1118,42 @@ const showGpuLost = (reason, msg) => {
   b.innerHTML = "The GPU was lost (" + reason + "). Reload the page — " + asWhere() + ". <button style='margin-left:12px;font-size:16px' onclick='location.reload()'>" + "Reload" + "</button>";
   document.body.appendChild(b);
 };
+/* Stage 6 (23. 12.): when Blender dies while it runs (memory full, abort, a dead thread) the last picture stayed with "working…" for ever.
+ * Shown when its main loop stands still for 3 s after the error, taken back when it moves again. */
+let _oomAt = 0;
+const showDied = (why) => {
+  telEvent("died", { why, oom: _oomAt ? 1 : 0 });
+  const f = () => { try { return window.Module._blender_web_main_steps(); } catch (_) { return -1; } };
+  let last = f(), still = 0;
+  let moved = 0;
+  const t = setInterval(() => {
+    const s = f(), old = document.getElementById("blender-died");
+    if (window.__BLENDER_QUIT__ || window.__GPU_LOST__) { clearInterval(t); old?.remove(); return; }
+    if (s !== last) { last = s; still = 0; if (old) { old.remove(); clearInterval(t); } else if (++moved > 30) clearInterval(t); return; }
+    if (++still < 3 || old) return;
+    window.__BLENDER_DIED__ = _oomAt ? "memory" : "error"; log("Blender stopped: " + window.__BLENDER_DIED__ + " (" + why + ")");
+    const b = document.createElement("div"); b.id = "blender-died";
+    b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:14px 18px;background:#b3261e;color:#fff;font:16px system-ui;text-align:center";
+    b.innerHTML = (_oomAt ? "<b>Blender ran out of memory and stopped.</b> This scene needs more than a browser can give (" + (IPAD_DEVICE ? "the iPad allows even less than a computer" : "at most 4 GB") + "). Make it smaller on a computer: lower Subdivision, fewer or hidden heavy objects, smaller textures. "
+      : "<b>Blender stopped because of an internal error.</b> ") + "Reload the page — " + asWhere() + ". <button style='margin-left:12px;font-size:16px' onclick='__leave(() => location.reload())'>Reload</button>";
+    document.body.appendChild(b);
+  }, 1000);
+};
+addEventListener("error", (e) => { if (window.__rtInit) showDied(String(e.message || e.error || e).slice(0, 120)); });
+/* The iPad kills the whole tab instead, no message is possible then: remember what was being opened, say it at the next start. */
+const OPENING_KEY = "opening_file";
+const noteOpening = (name, bytes) => { try { localStorage.setItem(OPENING_KEY, JSON.stringify({ name, mb: Math.round(bytes / 1048576 * 10) / 10 })); } catch (_) { /* no storage */ } };
+const openedFine = () => { const f = () => { try { return window.Module._blender_web_main_steps(); } catch (_) { return 0; } }, a = f(); /* 10 s later it still draws */
+  setTimeout(() => { if (f() > a && !window.__BLENDER_DIED__) try { localStorage.removeItem(OPENING_KEY); } catch (_) { /* no storage */ } }, 10000); };
+addEventListener("pagehide", () => { try { localStorage.removeItem(OPENING_KEY); } catch (_) { /* no storage */ } }); /* a normal reload / leave, a killed tab does not send it */
+const showOpeningCrashed = () => {
+  let o = null; try { o = JSON.parse(localStorage.getItem(OPENING_KEY) || "null"); localStorage.removeItem(OPENING_KEY); } catch (_) { /* no storage */ }
+  if (!o || !o.name) return;
+  const n = document.createElement("div"); n.id = "opening-crashed-note";
+  n.style.cssText = "position:fixed;left:50%;bottom:60px;transform:translateX(-50%);z-index:99997;background:rgba(110,50,10,.95);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
+  n.append("⚠️ Last time Blender stopped while it was opening “" + o.name + "” (" + o.mb + " MB). " + (o.mb >= 30 ? "The file is probably too big for the memory of this " : "Maybe the scene needs more memory than this ") + (IPAD_DEVICE ? "iPad" : "browser") + (o.mb >= 30 ? "" : " can give") + ": make it smaller on a computer (smaller textures, lower Subdivision, fewer objects). ");
+  const x = document.createElement("button"); x.textContent = "OK"; x.style.cssText = "margin-left:8px;font-size:15px"; x.onclick = () => n.remove(); n.append(x); document.body.appendChild(n);
+};
 /* File ▸ Quit / Ctrl+Q: Blender prints "Blender quit" and the runtime halts, leaving the LAST FRAME frozen
  * on the canvas with no hint. Say so and offer a reload. */
 const showQuit = () => {
@@ -1352,6 +1388,7 @@ window.__openLauncher = () => {
   if (!confirm("Back to the launcher? The page reloads — unsaved work is lost (autosave offers it after start).")) return;
   const u = new URL(location.href); u.searchParams.set("splash", "1"); u.searchParams.delete("autostart"); window.__leave(() => { location.href = u.href; });
 };
+let _offerFolder = false; /* a picked single file: offer its folder when textures or libraries are missing */
 const scan = (t) => {
   telLog(t);
   if (/^WEB_LAUNCHER\b/.test(t.trim())) window.__openLauncher();
@@ -1399,6 +1436,9 @@ const scan = (t) => {
       console.log("WEB_DROP_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
+  if (/^(Malloc|Calloc|Realloc)\b.* returns null: /.test(t.trim())) _oomAt = performance.now();
+  { const m = /^OPEN_MISSING (\d+)$/.exec(t.trim()); if (m) { openedFine(); if (+m[1] && _offerFolder) offerOpenFolder(+m[1]); _offerFolder = false; } }
+  if (/^OPEN_REQ failed/.test(t.trim())) try { localStorage.removeItem(OPENING_KEY); } catch (_) { /* no storage */ }
   /* 4. 12.: otevření .blend (File ▸ Open bez prohlížeče) / import přes systémový výběr (U3) selhal — výjimka z Pythonu, Blender ji v UI neukáže. */
   { const m = /^(OPEN_REQ|U3_DIRECT) failed (.*)$/.exec(t.trim());
     if (m && !document.getElementById("open-bad")) {
@@ -2234,12 +2274,12 @@ async function pickSingleBlendFS() {
   }
 }
 /* U3: po přímém otevření nabídnout původní cestu (celá složka → textury vedle souboru). */
-function offerOpenFolder() {
+function offerOpenFolder(missing) {
   let n = document.getElementById("open-folder-offer");
   if (n) n.remove();
   n = document.createElement("div"); n.id = "open-folder-offer";
   n.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99997;background:rgba(20,50,90,.95);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
-  n.append("Textures missing? ");
+  n.append(missing + (missing === 1 ? " texture or library is" : " textures or libraries are") + " missing. ");
   const b = document.createElement("button"); b.id = "open-folder-btn"; b.textContent = "📁 Open the whole folder…"; b.style.cssText = "margin-left:8px;font-size:15px";
   b.onclick = async () => {
     if (pickerBusy) return; /* one mount at a time (a single pending key in localdir_backend.cpp) */
@@ -2258,6 +2298,7 @@ function offerOpenFolder() {
 function openBlendDirect(path) {
   const FS = window.Module.FS;
   if (isDirty() && !window.confirm("The current scene has unsaved changes. Open the file and discard them?")) { if (openedBlends.has(path)) forgetBlend(path); return; }
+  try { noteOpening(path.split("/").pop(), FS.stat(path).size); } catch (_) { /* only for the note */ }
   window.__fsw("/tmp/open_req.txt", path);
   log("open .blend directly: " + path);
 }
@@ -2306,7 +2347,7 @@ window.__blenderFileOpenHook = async () => {
     if (HAS_FSACCESS && !OPEN_CHOOSER) {
       /* U3: rovnou systémový výběr SOUBORU (Stažené povoluje; blokuje jen výběr celé složky). Složka s texturami = nabídka po otevření. */
       mountPoint = await pickSingleBlendFS();
-      if (mountPoint) offerOpenFolder();
+      _offerFolder = !!mountPoint;
     } else if (HAS_FSACCESS) {
       const choice = await openChooser();
       if (choice === "folder") {
@@ -3106,6 +3147,11 @@ def _pack_uploads():
         _pack_fail[k] = _pack_fail.get(k, 0) + 1
         try: d.pack(); print('H54 packed', d.name)
         except Exception as e: print('H54 pack failed', d.name, e)
+def _missing():
+    # textures / libraries outside of the file that are not there (the page offers to open the whole folder)
+    ex = lambda i: os.path.exists(bpy.path.abspath(i.filepath, library=i.library).replace('<UDIM>', '1001').replace('<UVTILE>', 'u1_v1'))
+    try: return len([i for i in bpy.data.images if i.source in {'FILE', 'SEQUENCE', 'MOVIE', 'TILED'} and i.filepath and not i.packed_files and not ex(i)]) + len([i for i in bpy.data.libraries if not i.packed_file and not ex(i)])
+    except Exception: return 0
 def _open_tick():
     try:
         _pack_uploads()
@@ -3120,7 +3166,7 @@ def _open_tick():
             print('OPEN_REQ', fp)
             # like desktop File ▸ Open: "Allow Execution" for an earlier file does not count for this one
             bpy.ops.wm.open_mainfile(filepath=fp, use_scripts=bpy.context.preferences.filepaths.use_scripts_auto_execute)
-            print('OPEN_DONE', fp, flush=True)
+            print('OPEN_DONE', fp, flush=True); print('OPEN_MISSING', _missing(), flush=True)
         p = '/tmp/drop_req.txt'
         if os.path.exists(p):
             with open(p) as f: fps = [x for x in f.read().split('\\n') if x]
@@ -3311,7 +3357,7 @@ window.Module = {
      * rows) was never read and its PUT hook never reached from the worker → dropped (−4 MB JS strings on main). */
   }],
   onRuntimeInitialized: () => {
-    autoStart();
+    autoStart(); showOpeningCrashed();
     startMcp(_mcp, canvas, log);
     window.__rtInit = true; /* telemetry heartbeat waits for this (calledRun is set BEFORE initRuntime) */
     /* Parent of the local-folder mount points (wm_open_mainfile also creates
@@ -3329,7 +3375,7 @@ window.Module = {
     let st = ""; try { st = String(new Error().stack).slice(0, 1500); } catch (e) {}
     const ws = String(w), i = ws.indexOf(" @@STACK@@ ");
     telEvent("abort", { what: ws.slice(0, i < 0 ? 200 : Math.min(i, 200)), stack: i < 0 ? st : ws.slice(i + 11, i + 4011) });
-    log("ABORT: " + w); status("Failed to start: " + w);
+    log("ABORT: " + w); if (window.__rtInit) showDied("abort " + w); else status("Failed to start: " + w);
   },
 };
 
