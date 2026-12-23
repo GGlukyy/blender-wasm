@@ -25,6 +25,10 @@ await wait(5000); await t.ctx.setOffline(true); await t.p.locator("#start-btn").
 { let portal = true; t = await open({}, null, (c) => c.route(/blender-pc\.wasm\.zst|wgsl-cache\.json|blender-pc\.js/, (r) => portal && r.request().serviceWorker?.() !== undefined ? r.fulfill({ status: 200, contentType: "text/html", body: "<html>login</html>" }) : r.continue()));
   await until(() => panel(t.p), 40); portal = false; const poisoned = await t.p.evaluate(async () => { const o = []; for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) { const x = await c.match(r); if (/\.(zst|js|json)$/.test(new URL(r.url).pathname) && /html/.test(x.headers.get("content-type") || "")) o.push(r.url.split("/").pop()); } } return o; });
   await t.p.goto(BASE); check("#3 after the login page of a wifi the next load works", !!(await until(() => ready(t.p), 60)) && poisoned.length === 0, poisoned); await t.ctx.close(); }
+/* CJK font of the PC build: never-ending or a login page */
+t = await open({}, null, (c) => c.route("**/font-cjk.woff2*", (r) => r.continue({ url: STALL }))); check("the CJK font stalls: the start goes on", !!(await until(() => ready(t.p), 40))); await t.ctx.close();
+t = await open({}, null, (c) => c.route("**/font-cjk.woff2*", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<html>login</html>" }))); await until(() => ready(t.p), 40);
+check("a login page is not kept as the CJK font", await t.p.evaluate(async () => !(await (await caches.open("blender-bin-v1")).match("font-cjk.woff2"))) && await ready(t.p)); await t.ctx.close();
 /* #9 worker that dies while decoding */
 t = await open({}, () => { const W = window.Worker; let n = 0; window.Worker = class extends W { postMessage(m, x) { if (m && m.buf && n++ < 1) { setTimeout(() => this.onerror && this.onerror({ message: "killed" }), 50); return; } super.postMessage(m, x); } }; });
 check("#9 the unpacking worker dies: goes on without a new download", !!(await until(() => ready(t.p), 60)) && t.urls.filter((u) => u === "assets.tar.zst").length <= 4, t.urls.filter((u) => /\.zst$/.test(u)).length); await t.ctx.close();

@@ -28,6 +28,7 @@ r = await seq(at(`P("down",1,"touch",X,Y); await Z(90); P("move",1,"touch",X+20,
 check("#3 finger orbit, then Pencil: nothing stays pressed, orbit ends before the stroke", net(r) === "" && /up1@.*down0@/.test(s(r)), s(r));
 r = await seq(at(`P("down",1,"pen",X,Y); await Z(30); P("move",1,"pen",X+10,Y); for (const i of [2,3,4]) P("down",i,"touch",X-100+i*60,Y+80); await Z(30); P("move",1,"pen",X+30,Y); P("up",1,"pen",X+30,Y); for (const i of [2,3,4]) P("up",i,"touch",X-100+i*60,Y+80);`));
 check("#3 three palm contacts during a stroke: the stroke goes on and ends", s(r) === `down0@${X},${Y} up0@${X + 30},${Y}`, s(r));
+r = await seq(at(`P("down",1,"pen",X,Y); await Z(30); P("move",1,"pen",X+10,Y); P("down",2,"touch",X+200,Y+90); await Z(20); window.dispatchEvent(new Event("blur")); await Z(30); P("up",1,"pen",X+10,Y); P("up",2,"touch",X+200,Y+90);`)); check("#3 focus lost with a palm on the glass: the stroke ends at the Pencil", s(r) === `down0@${X},${Y} up0@${X + 10},${Y}`, s(r));
 r = await seq(at(`P("down",1,"pen",X,Y); await Z(30); P("move",1,"pen",X+10,Y); window.dispatchEvent(new Event("blur")); await Z(30); P("up",1,"pen",X+10,Y);`)); check("#3 focus lost during a stroke: released", net(r) === "" && r.filter((m) => m[0] === "up").length === 1, s(r));
 /* #8 order of tap and the next stroke */
 r = await seq(at(`P("down",1,"touch",X,Y); await Z(10); P("up",1,"touch",X,Y); await Z(35); P("down",2,"pen",X+100,Y); await Z(30); P("move",2,"pen",X+130,Y); await Z(60); P("up",2,"pen",X+130,Y);`));
@@ -57,6 +58,10 @@ await page.keyboard.down("Shift"); l = await log(`const f = window.Module._blend
 check("#4 hardware Shift + tap", l.some((e) => e[0] === "LEFTMOUSE" && e[1] === "PRESS" && e[5] === "S"), l.filter((e) => e[0] === "LEFTMOUSE"));
 await page.keyboard.down("Meta"); l = await log(`const f = window.Module._blender_web_modal_running; window.Module._blender_web_modal_running = () => 0; P("down",1,"pen",X,Y,{metaKey:true}); await Z(20); P("up",1,"pen",X,Y,{metaKey:true}); await Z(150); window.Module._blender_web_modal_running = f;`); await page.keyboard.up("Meta");
 check("#4 Cmd + Pencil = Ctrl", l.some((e) => e[0] === "LEFTMOUSE" && e[1] === "PRESS" && e[5] === "C"), l.filter((e) => e[0] === "LEFTMOUSE"));
+/* the key alone, without a click in between: a click would hide a stuck Ctrl */
+await page.keyboard.down("Meta"); await seq(at(`P("down",1,"pen",X,Y,{metaKey:true}); await Z(20); P("up",1,"pen",X,Y,{metaKey:true}); await Z(150);`)); await page.keyboard.up("Meta"); await wait(200);
+{ await t.py(OV + "with bpy.context.temp_override(**ov): bpy.ops.wm.g14('INVOKE_DEFAULT')"); await wait(300); await page.keyboard.press("k"); await wait(300); const q = await t.py("r = [c for c in bpy.types.Operator.__subclasses__() if c.__name__ == 'G14'][0].L"); await page.evaluate(() => { for (const n of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(n, { code: "F19", key: "F19", bubbles: true })); }); await wait(300);
+  check("#4 Ctrl is gone when Cmd is let go", (q || []).some((e) => e[0] === "K" && e[5] === ""), (q || []).filter((e) => e[0] === "K")); }
 await seq(at(`P("down",1,"touch",X,Y); await Z(20); P("up",1,"touch",X,Y);`)); l = await log(`const f = window.Module._blender_web_modal_running; window.Module._blender_web_modal_running = () => 0; P("down",1,"touch",X,Y); await Z(20); P("up",1,"touch",X,Y); await Z(150); window.Module._blender_web_modal_running = f;`);
 check("#4 no modifier is left afterwards", l.filter((e) => e[0] === "LEFTMOUSE").every((e) => e[5] === ""), l.filter((e) => e[0] === "LEFTMOUSE"));
 /* #7 a key that picks a brush is not a modal operator */

@@ -11,7 +11,7 @@ const INIT = (blend) => {
   sw.controller = { postMessage: (m) => { sw.msgs.push(m); if (m.type === "check") setTimeout(() => sw.send({ type: "version-ok" }), 50); } };
   sw.ready = Promise.resolve({ active: sw.controller }); sw.register = async () => ({}); window.__SW = sw;
   Object.defineProperty(Navigator.prototype, "serviceWorker", { configurable: true, get: () => sw });
-  window.__WR = [];
+  window.__WR = []; window.__BL = blend;
   window.__pick = (tag, name) => { window.showOpenFilePicker = async () => [{ name, kind: "file", getFile: async () => new File([new Uint8Array(blend)], name), queryPermission: async () => "granted", requestPermission: async () => "granted",
     createWritable: async () => ({ write: async () => { window.__WR.push(tag); }, close: async () => {}, abort: async () => {} }) }]; };
   window.showDirectoryPicker = async () => { throw new DOMException("mock cancel", "AbortError"); };
@@ -36,16 +36,24 @@ check("save, then a new file at once: downloaded", dls.length === 4, dls);
 const f = await t.py("with bpy.data.libraries.load('/opfs/home/_autosave.blend') as (a, b): r = sorted(o for o in a.objects if o.startswith('G13'))");
 check("… and the empty scene does not replace the autosave", Array.isArray(f) && f.includes("G13_3"), f);
 
+/* 1b: a restored session whose place is gone: a 2nd copy (/uploads/2), a dropped folder */
+for (const d of ["/uploads/2", "/mnt/gone"]) {
+  await t.go(U("no", SIMQ)); await wait(2500); await t.py(`os.makedirs('${d}', exist_ok=True)\nbpy.ops.wm.save_as_mainfile(filepath='${d}/hero.blend')`); await wait(1500); await t.edit("G13_P"); await t.hide();
+  await t.go(U("auto", SIMQ)); await until(() => t.saw(/^WEB_RESTORED/), 15); await wait(1500); const n0 = dls.length;
+  r = await t.py(EXEC("bpy.ops.wm.save_mainfile('EXEC_AREA')")); await wait(2500); check("File ▸ Save after a restore, file was in " + d, dls.length === n0 + 1 && dls[n0] === "hero.blend", { r, dls: dls.slice(n0), p: await t.py("r = bpy.data.filepath") }); }
+await t.go(U("no", SIMQ)); await wait(2500);
 /* 7 */
 await page.evaluate(() => { window.__blenderFileOpenHook(); }); await page.locator("#localdir-dropzone").waitFor({ timeout: 5000 });
 await page.evaluate(() => { const f = { name: "a.txt", isDirectory: false, isFile: true, file: (ok) => ok(new File(["x"], "a.txt")) };
-  const d = { name: "proj", isDirectory: true, createReader: () => { let n = 0; return { readEntries: (ok) => ok(n++ ? [] : [f]) }; } };
+  const d = { name: "proj", isDirectory: true, createReader: () => { let n = 0; return { readEntries: (ok) => ok(n++ ? [] : [f, { name: "p.blend", isDirectory: false, isFile: true, file: (k) => k(new File([new Uint8Array(window.__BL)], "p.blend")) }]) }; } };
   const e = new Event("drop", { bubbles: true, cancelable: true }); e.dataTransfer = { items: [{ webkitGetAsEntry: () => d }], files: [] }; document.getElementById("localdir-dropzone").dispatchEvent(e); });
 await wait(3000); await page.locator("#dz-cancel").click({ timeout: 500 }).catch(() => {}); await page.keyboard.press("Escape");
 r = await t.py("bpy.ops.mesh.primitive_cube_add()\nr = [str(bpy.ops.wm.obj_export(filepath='/mnt/proj/m.obj', export_materials=False)), os.path.exists('/mnt/proj/m.obj') and os.path.getsize('/mnt/proj/m.obj')]", 30);
 const b7 = page.locator("#export-bar .export-dl", { hasText: "m.obj" }); await b7.waitFor({ timeout: 8000 }).catch(() => {}); let n = dls.length; await b7.click({ timeout: 1000 }).catch(() => {}); await wait(1500);
 check("export into a dropped folder is offered", dls.length === n + 1 && dls[n] === "m.obj", { r, dls });
 
+await t.py("bpy.ops.wm.open_mainfile(filepath='/mnt/proj/p.blend')", 40); await wait(1500); await t.edit("G13_D"); n = dls.length; r = await t.py(EXEC("bpy.ops.wm.save_mainfile('EXEC_AREA')")); await wait(3000);
+check("File ▸ Save, project open from a dropped folder", dls.length === n + 1 && dls[n] === "p.blend", { r, dls: dls.slice(n) });
 /* 5 */
 await t.go(U("no")); await wait(4500); await t.input();
 await t.py("os.makedirs('/uploads', exist_ok=True)\nfor i in range(8): bpy.ops.wm.stl_export(filepath='/uploads/e%d.stl' % i)", 30); await until(() => page.locator("#export-bar .export-dl").count(), 10); await wait(1500);

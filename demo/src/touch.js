@@ -194,6 +194,8 @@ export function installTouch(canvas) {
   const hw = { Shift: false, Control: false, Alt: false };
   for (const n of ["keydown", "keyup"]) window.addEventListener(n, (e) => { if (e.isTrusted && e.key in hw) hw[e.key] = n === "keydown"; }, true);
   const pm = { s: false, c: false, a: false };   /* the same from the finger / Pencil event (Cmd never gets to the listener above) */
+  window.addEventListener("keyup", (e) => { if (e.key === "Shift") pm.s = false; else if (e.key === "Control") pm.c = false; else if (e.key === "Alt") pm.a = false; }, true);
+  window.__touchMods = () => { pm.c = false; };   /* Cmd let go (main.js) */
   const setMods = (e) => { pm.s = e.shiftKey; pm.c = e.ctrlKey || e.metaKey; pm.a = e.altKey; };
   /* G14 #1: the Pencil sample (pressure, tilt) goes into the event itself (screenX/Y, GHOST does not use them otherwise; whole numbers
    * under 2^24, they pass through a float). Blender reads several events per frame: a shared "latest sample" gave all of them the last
@@ -350,7 +352,7 @@ export function installTouch(canvas) {
   const endPad = () => { mode = "idle"; setTimeout(() => { if (mode !== "pad") padNoMods = false; }, 150); };
   const resetGesture = () => {
     clearTimeout(longTimer); flushClick();
-    const p = [...pointers.values()].pop(), x = p ? p.x : curX, y = p ? p.y : curY;
+    const all = [...pointers.values()], p = (mode === "pen" && all.find((q) => q.type === "pen")) || all.pop(), x = p ? p.x : curX, y = p ? p.y : curY;
     if (mode === "pen") { mouse("mouseup", x, y, penBtn, 0); penData(false, {}); }
     else if (mode === "penmodal") penData(false, {});
     else if (mode === "orbit") mouse("mouseup", x, y, 1, 0);

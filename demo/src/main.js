@@ -854,12 +854,13 @@ async function loadZst(url, key, msg) {
 let assetIndex = null, cjkLoading = null;
 /* Vloží CJK font do indexu /assets (provider backend čte index při každém stat/readdir, BLF ho najde při znovunačtení fontů). */
 let cjkBytes = null;
+const isFont = async (r) => new TextDecoder().decode((await r.clone().arrayBuffer()).slice(0, 4)) === "wOF2"; /* a wifi login page is "200 OK" too */
 const fetchCjk = () => cjkBytes || (cjkBytes = (async () => {
   let cache = null; try { cache = await caches.open(BIN_CACHE); } catch {}
     let r = cache && await cache.match("font-cjk.woff2").catch(() => null);
     if (!r) {
       for (let i = 0; ; i++) {
-        try { r = await fetch("font-cjk.woff2"); if (!r.ok) throw new Error("HTTP " + r.status); break; }
+        try { r = await fetch("font-cjk.woff2", { signal: AbortSignal.timeout(120000) }); if (!r.ok || !(await isFont(r))) throw new Error("HTTP " + r.status + " / not a font"); break; }
         catch (e) { if (i >= 2) throw e; await new Promise((res) => setTimeout(res, 1000 * (i + 1))); }
       }
       if (cache) await cache.put("font-cjk.woff2", r.clone()).catch(() => {});
@@ -881,7 +882,7 @@ function loadCjkFont(why) {
 if (cjkEager()) fetchCjk().catch(() => {}); /* souběžně se stažením wasm */
 /* P0: jinak font za 90 s po startu jen stáhnout na disk (Cache API, ne do RAM) → přepnutí na ja/zh/ko funguje i offline. */
 else setTimeout(async () => {
-  try { const c = await caches.open(BIN_CACHE); if (!(await c.match("font-cjk.woff2"))) { await c.add("font-cjk.woff2"); console.log("WEB_CJK font cached (disk)"); } }
+  try { const c = await caches.open(BIN_CACHE); if (!(await c.match("font-cjk.woff2"))) { const r = await fetch("font-cjk.woff2"); if (!r.ok || !(await isFont(r))) throw new Error("not a font"); await c.put("font-cjk.woff2", r); console.log("WEB_CJK font cached (disk)"); } }
   catch (e) { console.warn("WEB_CJK cache failed", String(e)); }
 }, +(new URLSearchParams(location.search).get("cjkcache_ms") ?? 90000));
 /* P0 (28. 11.): výsledné pole z `await Promise.all` drží generátor modulu (top-level await) navždy → 144 MB wasm bajtů
@@ -987,7 +988,7 @@ async function tarToDisk(bytes, index, tok) {
   }
 }
 const assetProvider = makeAssetProvider(assetIndex);
-if (cjkEager()) await loadCjkFont("start");
+if (cjkEager()) await Promise.race([loadCjkFont("start"), new Promise((r) => setTimeout(r, 10000))]); /* a stalled font must not hold the start; it is loaded later when a CJK language needs it (WEB_CJK_NEED) */
 log(`assets indexed ${assetIndex.disk ? "on disk" : "zero-copy"}: ${assetsTarMB} MB · wasm ${(wasmBytes.length / 1048576) | 0} MB`);
 setProgress({ phase: "ready", percent: 1, message: "Ready to launch" });
 setUiPhase("ready");
@@ -1556,7 +1557,15 @@ const CMD_KEEP = new Set(["KeyR", "KeyT", "KeyW", "KeyN", "KeyQ", "KeyL", "KeyH"
 let cmdCtrlDown = false;
 const cmdKey = (type, code, key, shiftKey, altKey, repeat) =>
   window.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true, ctrlKey: true, shiftKey, altKey, repeat: !!repeat }));
+/* Cmd + click / tap = Ctrl + click: press Ctrl like for a Cmd chord, so that letting go of Cmd releases it (cmdRelease) */
+const cmdPress = (e) => {
+  if (!e.metaKey || e.ctrlKey || cmdCtrlDown || !window.Module) return;
+  cmdCtrlDown = true;
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "ControlLeft", key: "Control", ctrlKey: true, bubbles: true, cancelable: true }));
+};
+for (const n of ["pointerdown", "mousedown"]) window.addEventListener(n, (e) => { if (e.target && e.target.id === "canvas") cmdPress(e); }, true);
 const cmdRelease = () => {
+  window.__touchMods && window.__touchMods("Meta");
   if (!cmdCtrlDown) return;
   cmdCtrlDown = false;
   window.dispatchEvent(new KeyboardEvent("keyup", { code: "ControlLeft", key: "Control", bubbles: true, cancelable: true }));
@@ -1925,7 +1934,7 @@ const dropMountPaths = new Set();
  * read-only at /mnt/<name> via the ProviderBackend. Bytes are pulled lazily
  * (File.arrayBuffer) only when Blender opens a file. */
 async function mountDropEntry(rootEntry) {
-  const taken = (p) => { try { window.Module.FS.stat(p); return true; } catch { return dropMountPaths.has(p); } };
+  const taken = (p) => { if (dropMountPaths.has(p)) return true; try { window.Module.FS.stat(p); return true; } catch { return false; } }; /* no FS call into a dropped folder: Blender may be reading it */
   let mountPoint = MOUNT_ROOT + "/" + rootEntry.name;
   for (let i = 2; taken(mountPoint); i++) mountPoint = MOUNT_ROOT + "/" + rootEntry.name + "_" + i;
   const readDir = (dirEntry) => new Promise((res, rej) => {
@@ -2793,7 +2802,7 @@ def _as_rotate():
         _AS_T[os.path.basename(_PREV)] = _as_time(dead[-1])
         os.replace(dead[-1], _PREV); print('AUTOSAVE previous session kept as ' + _PREV)
     _as_old[:] = sorted(('/opfs/home/' + f for f in os.listdir('/opfs/home') if f.startswith('_autosave_old_')), reverse=True)
-    while len(_as_old) > 3: os.remove(_as_old.pop())
+    while len(_as_old) > 8: os.remove(_as_old.pop())
 try: _as_rotate()
 except Exception as e: print('AUTOSAVE rotate ERR', e)
 _offer = {'tries': 0}
@@ -2858,9 +2867,13 @@ def _as_save():
     try:
         try: _as_write()
         except Exception:
-            # G13.6: 2nd failure in a row, most likely no space → the oldest set-aside autosave goes, the current work is worth more
+            # G13.6: 2nd failure in a row, most likely no space → the oldest set-aside autosaves go (max 3), the current work is worth more
             if _as['fail'] != 1 or not _as_old: raise
-            os.remove(_as_old.pop()); _as_write()
+            for i in range(3):
+                os.remove(_as_old.pop())
+                try: _as_write(); break
+                except Exception:
+                    if i == 2 or not _as_old: raise
     except Exception as e:
         _as['fail'] += 1
         if _as['fail'] == 2: print('WEB_AUTOSAVE_FAIL', str(e).replace(chr(10), ' '), flush=True)
@@ -2965,7 +2978,9 @@ def _autosave_req():
         if os.path.exists('/tmp/copy_req.txt'): _web_copy()
         if os.path.exists('/tmp/restore_req.txt'):
             os.remove('/tmp/restore_req.txt'); mt = _as_time(_PREV); print('RESTORE_AUTO', os.path.getsize(_PREV), flush=True)
-            bpy.ops.wm.web_restore(filepath=_PREV); print('WEB_RESTORED', mt, flush=True); return 0.5
+            try: bpy.ops.wm.web_restore(filepath=_PREV); print('WEB_RESTORED', mt, flush=True)
+            except Exception as e: print('OPEN_REQ failed', str(e).replace(chr(10), ' ') + ' The autosave is still in the File menu (Restore last work).', flush=True)
+            return 0.5
         # žádost zůstává, dokud není co uložit (scéna nezměněná = nic nehrozí ztratit)
         # G10 #6: 'hidden' = stránka šla na pozadí; ukládá se i uprostřed modalu (iPad může tab hned zabít)
         if os.path.exists('/tmp/autosave_req.txt') and bpy.data.is_dirty and bpy.context.window_manager.windows:

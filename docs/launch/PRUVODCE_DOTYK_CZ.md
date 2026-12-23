@@ -12,7 +12,7 @@ Pro iPad (Safari, iPadOS 26+). Neoficiální port, beta.
 - **Menu prstem**: táhni po položkách a pusť. Dlouhé menu posunuješ **2 prsty**.
 - **Sochání / malování**: Pencil kreslí, prsty jen pohybují pohledem (žádné náhodné tahy). Začni s méně polygony.
 - **Hardwarová klávesnice**: lišta se po první klávese schová do malé pilulky ⌨, klepnutím se vrátí.
-- **Ukládání**: 💾 / Ctrl+S → stáhne se .blend do Souborů. Otevření: File ▸ Open. Import/export přes 📁. Autosave každých 30 s (`_autosave.blend` v 📁). Po pádu se práce otevře sama (banner „Restored from…", tlačítko Discard). Starší neotevřené zálohy: **File ▸ Restore autosave from …** (poslední 3). Červená lišta „The autosave does not work" = plné úložiště prohlížeče, klepni *Download a copy now*. Soubory jen v 📁 může Safari po 7 dnech bez návštěvy smazat (ne u aplikace na ploše), stáhni si je. Soukromé okno = bez autosave.
+- **Ukládání**: 💾 / Ctrl+S → stáhne se .blend do Souborů. Otevření: File ▸ Open. Import/export přes 📁. Autosave každých 30 s (`_autosave.blend` v 📁). Po pádu se práce otevře sama (banner „Restored from…", tlačítko Discard). Starší neotevřené zálohy: **File ▸ Restore autosave from …** (posledních 8). Červená lišta „The autosave does not work" = plné úložiště prohlížeče, klepni *Download a copy now*. Soubory jen v 📁 může Safari po 7 dnech bez návštěvy smazat (ne u aplikace na ploše), stáhni si je. Soukromé okno = bez autosave.
 - **Aplikace**: Sdílet → *Přidat na plochu* = celá obrazovka + offline po prvním načtení.
 - **Aktualizace**: sama, když nic neděláš. Práce se uloží a obnoví („✅ Updated"). Když máš hotový render nebo nestažený export, nejdřív se zeptá.
 - **Dvě karty najednou** = varování (dvojnásobná paměť, hrozí pád). Zavři tu druhou.

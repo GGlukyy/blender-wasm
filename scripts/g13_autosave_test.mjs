@@ -38,7 +38,7 @@ await a.go(U("auto")); await until(() => a.saw(/^WEB_RESTORED/), 15); await wait
 check("session 4 restored", ((await a.objs()) || []).includes("G13_LOST")); check("session 4 autosaved", await a.hide());
 await a.go(U("no")); const h2 = await a.home(); const n2 = (h2 || []).filter((f) => f.startsWith("_autosave_old_")).length;
 for (let i = 0; i < 3; i++) { await a.edit("G13_N" + i); await a.hide(); await wait(1100); await a.go(U("no")); }
-const h3 = await a.home(); check("restored work is not set aside, at most 3 are kept", n2 === 2 && (h3 || []).filter((f) => f.startsWith("_autosave_old_")).length === 3, { h2, h3 });
+const h3 = await a.home(); check("restored work is not set aside, at most 8 are kept", n2 === 2 && (h3 || []).filter((f) => f.startsWith("_autosave_old_")).length === 5, { h2, h3 });
 
 /* G13.7 */
 await a.edit("G13_PREV"); await a.hide(); await a.go(U("auto", "g13early=1")); await wait(9000);
