@@ -1052,7 +1052,7 @@ if (new URLSearchParams(location.search).get("perf") === "1") {
   note.textContent = "⏳ Compiling shaders… (first time only, may take a few seconds)";
   const attach = () => document.body.appendChild(note);
   if (document.body) attach(); else document.addEventListener("DOMContentLoaded", attach);
-  const COMPILE_TXT = note.textContent, BUSY_TXT = "⏳ Blender pracuje…";
+  const COMPILE_TXT = note.textContent, BUSY_TXT = "⏳ Blender is working…";
   let first = 0, hideT = 0, lastCompile = -1e9;
   const hide = () => { note.style.display = "none"; first = 0; window.__COMPILE_SHOWN__ = false; };
   /* 2 = one compile that alone blocks for seconds starts now (H78: live WGSL translation of a big

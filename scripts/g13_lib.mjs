@@ -18,7 +18,7 @@ def _g13():
         print('G13R ' + json.dumps(g['r']), flush=True)
     return 0.1
 bpy.app.timers.register(_g13, first_interval=2.0, persistent=True)`;
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
+export const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--window-size=1500,950"] });
 export const ctx = await browser.newContext({ viewport: { width: 1400, height: 850 }, acceptDownloads: true });
 export const finish = async (name) => { console.log(res.length && res.every(Boolean) ? "PASS " + name : "FAIL " + name); await browser.close(); process.exit(0); };
 
@@ -26,11 +26,12 @@ export async function newTab(init, arg) {
   const page = await ctx.newPage(), t = { page, lines: [], replies: [], loads: 0 };
   page.on("console", (m) => { const s = m.text(); t.lines.push(s); const i = s.indexOf("G13R "); if (i >= 0) t.replies.push(JSON.parse(s.slice(i + 5)));
     if (process.env.G13_LOG && /G13|AUTOSAVE|ERR|RESTOR|Error|O1D|WEB_|localdir/.test(s)) console.log("   ", s.slice(0, 220)); });
+  page.on("crash", () => { t.dead = true; });
   page.on("dialog", (d) => d.accept().catch(() => {}));
   page.on("framenavigated", (f) => { if (f === page.mainFrame()) t.loads++; });
   await page.addInitScript((e) => { window.__BARGS = ["--python-expr", e]; }, PY);
   if (init) await page.addInitScript(init, arg);
-  t.py = async (src, s = 20) => { const n = t.replies.length; await page.evaluate((c) => window.__fsw("/tmp/g13_cmd", c), src).catch(() => {}); await until(() => t.replies.length > n, s); return t.replies[n]; };
+  t.py = async (src, s = 20) => { const n = t.replies.length; await page.evaluate((c) => window.__fsw("/tmp/g13_cmd", c), src).catch(() => {}); await until(() => t.dead || t.replies.length > n, s); return t.replies[n]; };
   t.saw = (re) => t.lines.some((l) => re.test(l));
   t.ready = async () => {
     await until(() => page.evaluate(() => (window.__BGUI__ || {}).window).catch(() => false), 200);
