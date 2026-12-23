@@ -226,7 +226,7 @@ run g13_update scripts/g13_win.sh update # 22. 12. G13.1/.2: update while Blende
 TAILN=24 run g13_autosave scripts/g13_win.sh autosave # G13.4-.7: unopened autosaves are kept, one autosave per tab, red bar when it fails
 run g13_localdir scripts/g13_win.sh localdir # G13.3: picked folder changed by another program (new / deleted files, .blend1)
 TAILN=24 run g13_save scripts/g13_win.sh save # 22. 12. review: File > Save from the menu downloads (iPad), same-name files, restore keeps the open scene, undelivered exports
-TAILN=20 run evsim scripts/evsim_win.sh # 22. 12.: 77 interactive tools (modal G/R/S, bevel, loop cut, knife, selections, strokes, node / graph editor, undo after reopen) with real events = desktop 5.3.1
+TAILN=20 run evsim scripts/evsim_win.sh # 22. 12.: 119 interactive tools (modal G/R/S, bevel, loop cut, knife, selections, strokes, node / graph editor, undo after reopen) with real events = desktop 5.3.1
 run a1_big scripts/a1_big_win.sh # 23. 12. A1: 129 MB .blend open -> edit -> Ctrl+S -> desktop
 run a1_round scripts/a1_round_win.sh # 22. 12. A1: desktop project -> web -> every way to save -> desktop: every RNA property the same (~25000)
 run h87_subdiv scripts/h87_subdiv_win.sh # H87: GPU subdivision (OpenSubdiv compute) = CPU subdivision, 29 scenes; WGSL seed has its shaders
@@ -252,6 +252,6 @@ run s1_links scripts/s1_links_win.sh # 22. 12. S1: published build: a link / fil
 run wk_shell env SKIP_BUILD=1 scripts/wk_shell_win.sh # 23. 12.: launcher, service worker, offline, Pencil layer in a REAL WebKit engine (no WebGPU there)
 run g15_boot env SKIP_BUILD=1 scripts/g15_boot_win.sh # 22. 12. G15: bad network, no isolation, no WebGPU, phones, offline before Launch
 TAILN=24 run g14_input scripts/g14_input_win.sh # 22. 12. G14: Pencil pressure per event, palm, stuck buttons, tap + stroke, hardware modifiers, Czech keyboard
-run s1_mcp_link node scripts/s1_mcp_link_test.mjs # 22. 12. S1: a ?mcp= LINK may not connect Blender to a remote relay (remote Python)
+run s1_mcp_link env -u NODE_OPTIONS node scripts/s1_mcp_link_test.mjs # 22. 12. S1: a ?mcp= LINK may not connect Blender to a remote relay (remote Python)
 run seed_verify scripts/wgsl_seed_win.sh verify
 echo "=== hotovo" | tee -a $L
