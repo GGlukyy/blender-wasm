@@ -113,3 +113,7 @@
 - 23. 12.: Playwright's WebKit on Windows (`p2win/pw-browsers`) runs the web shell in the real engine (no WebGPU, no sync access handles) → `wk_shell_win.sh`. Playwright hides nothing from the page: `navigator.webdriver` is true, override it when testing what a visitor gets.
 - 23. 12.: comparing "every RNA property of every ID" before/after (`a1_round_dump.py`, `opfx_test.py`) finds in one run what 20 hand-written checks miss, and needs no expected values: desktop is the reference.
 - 23. 12.: an inline `# comment` appended by a script to a line with `; st = …` behind it swallowed the assignment (15 min). Insert a newline.
+- 23. 12. A flake that "sticks" for a whole session = look for a cache keyed by an address. H62 (CJK boxes, 3 weeks, 2 workarounds) was a Blender bug: FreeType's cmap cache is keyed by FontBLF*, entries survive when the face was evicted. Reading what is cached per KEY + one desktop script with a control found it in 20 min; retry loops only hid it.
+- 23. 12. Sim regress exports NODE_OPTIONS with a WINDOWS path: every Linux `node`/`npx vite` in a runner dies → `unset NODE_OPTIONS` at the TOP of the runner. A runner that ends with `kill $SRV` returns kill's exit code: end with a grep for PASS.
+- 23. 12. `const` helpers in main.js used by the launcher must be above the first top-level `await`: callbacks run before the rest of the module (TDZ ReferenceError, swallowed by a promise).
+- 23. 12. A documented env switch may be dead (`SIM=1 pages_win.sh` tested the PC build for 2 weeks) → print in the test WHICH build/URL ran.

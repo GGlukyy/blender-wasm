@@ -19,6 +19,7 @@ Linux desktop 5.3.0 (official tarball, same hash) for cross-OS checks: `~/ref/bl
 | 11 | `grease_pencil.select_ends(amount_start=2)` in Draw Mode damages memory | seen, not minimised (23. 12.) | crash in Linux 5.3.1 -b, on the web the next Python call failed with "object does not support vectorcall"; Windows GUI finished. Found by `opfx_test.py` (kind gp_draw). |
 | 12 | `grease_pencil.convert_curve_type(type='NURBS')` leaves uninitialised attributes | **REPRODUCED** (23. 12., `opfx`) | handle positions = random numbers (1e+30, nan), different in every run, desktop Windows + Linux + web. |
 | 13 | Sculpt ▸ Color Filter ▸ Smooth depends on the order of the vertices | seen (23. 12., `opfx`) | smooths in place: Windows and web differ on a 5×5 grid. |
+| 14 | Text turns into boxes after the UI fonts are reloaded (stale FreeType character cache) | **REPRODUCED** (23. 12., Linux 5.3.0 + 5.3.1 -b) | `blf_stale_cmap.py`: control 0/8, evicted face 7-8/8, face reopened before the unload 0/8. Cause of our H62 (CJK flake since 4. 12.); on the web avoided in `main.js` `_fonts_reload`. |
 
 
 
@@ -79,3 +80,17 @@ Script: `scripts/upstream/slim_two_vert_boundary.py`.
 **Actual:** pixel (4, 15) alpha CPU 1.0, GPU 0.0 (printed list `DILATE differing pixels`).
 
 Script: `scripts/upstream/compositor_dilate_gpu_end_y.py`. Reproduced on Windows and Linux. (Web build matches CPU result: v2_cm2 baseline uses `DESKCPU=1`.)
+
+## Report #14 (ready to paste)
+**Title:** Characters disappear (empty boxes) after fonts are reloaded: `blf_font_free` leaves stale entries in the FreeType character map cache
+
+**System:** Blender 5.3.1 and 5.3.0, Linux x64 official builds, background mode.
+
+**Description:** `blf_font_free()` calls `FTC_Manager_RemoveFaceID()` only `if (font->face)`. FreeType's manager keeps at most `BLF_CACHE_MAX_FACES` (8) faces; when more fonts are in use a face is evicted and `blf_face_finalizer` sets `font->face = nullptr`. Freeing such a font then leaves its entries in `ftc_charmap_cache`. They are keyed by the `FontBLF` pointer, so a new font allocated at the same address gets the old answers, usually "no glyph". `style_init()` (changing the UI font in the Preferences) frees and loads all fallback fonts, so text of some scripts can turn into boxes until restart.
+
+**Steps:** `blender -b --factory-startup --python blf_stale_cmap.py`. It asks Inter for Japanese text (not in the font), uses 12 more fonts, unloads Inter, loads Noto Sans CJK and measures the text.
+**Expected:** the width is always the same (114.0).
+**Actual:** wrong width in 7-8 of 8 rounds; 0 of 8 without the 12 fonts, 0 of 8 when the face is opened again before the unload.
+**Suggested fix:** in `blf_font_free()` call `FTC_Manager_RemoveFaceID(ftc_manager, font)` always (it does nothing for an unknown id), not only when `font->face` is set.
+
+Script: `scripts/upstream/blf_stale_cmap.py`.

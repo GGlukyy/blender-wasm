@@ -13,6 +13,7 @@ def g(tag, which):
     m = re.search(rf'^{tag}: OPS cjk {which} exists (\w+) w ([\d.]+)', t, re.M); return (m.group(1), float(m.group(2))) if m else (None, None)
 lb, la, pb, pa, ob = g('lean', 'before'), g('lean', 'after'), g('pc', 'before'), g('pc', 'after'), g('opt', 'before')
 ok = (lb[0] == 'False' and la[0] == 'True' and pb[0] == 'True' and ob[0] == 'True' and la[1] == pa[1] == ob[1] and lb[1] != la[1]
+      and all(re.search(rf'^{k}: OPS cjk reload wrong raw \d+ fn 0 of 20', t, re.M) for k in ('lean', 'pc', 'opt'))
       and all(f'{k}: OPS_DONE' in t for k in ('lean', 'pc', 'opt')))
-print('CJK', 'PASS' if ok else 'FAIL', 'lean before', lb, 'after', la, '| pc', pb, '| lean+cjk=1', ob)
+print('CJK', 'PASS' if ok else 'FAIL', 'lean before', lb, 'after', la, '| pc', pb, '| lean+cjk=1', ob, re.findall(r'reload wrong (.*)', t))
 PY

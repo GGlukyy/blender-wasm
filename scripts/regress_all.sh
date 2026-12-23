@@ -128,6 +128,7 @@ run v2_read scripts/v2_read_win.sh # V2h: čtení PNG paleta/16bit/tRNS, PSD, BM
 run v2_io scripts/v2_io_win.sh # V2i: export→import OBJ/FBX/glTF/STL/PLY = desktop
 run v2_fluid scripts/v2_fluid_win.sh # F4: Mantaflow bake kapalina+kouř = desktop (lean: jen hláška, P0)
 TAILN=3 run cjk scripts/cjk_win.sh # P0: CJK font líně (lean) = PC
+run cjk_reload scripts/cjk_reload.sh # H62: 23. 12. root cause (stale FreeType cache, Blender bug UPSTREAM #14): our font reload, 40x
 run p0opts scripts/p0opts_win.sh # P0: přepínače Plná verze / CJK, CJK font offline na disk
 run v2_stamp scripts/v2_stamp_win.sh # V2h: Burn Into Image = desktop
 run v2_bigimg scripts/v2_bigimg_win.sh # F8: obří obrázky + pixels nespadnou

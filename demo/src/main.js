@@ -3141,6 +3141,21 @@ _cjk = {'asked': False, 'done': os.path.exists(_CJK_FONT), 'ready': False, 'trie
 def _cjk_w():
     import blf
     blf.size(0, 20.0); return blf.dimensions(0, '日本語')[0]
+# H62 cause = Blender bug (docs/UPSTREAM.md #14, desktop too): FreeType's character cache is keyed by the address of the font. A font whose face
+# was evicted (more than 8 in use) is freed without clearing its entries, the next font at that address gets the old "no glyph" answers = squares.
+# A new size opens the face again, then the unload clears them.
+def _fonts_reload():
+    import blf
+    d = os.path.dirname(_CJK_FONT)
+    for f in sorted(os.listdir(d)):
+        p = os.path.join(d, f)
+        if not f.endswith('.woff2') or f in ('Inter.woff2', 'DejaVuSansMono.woff2'): continue
+        blf.size(blf.load(p), 33.0)
+        for _ in range(3): blf.unload(p)
+    blf.size(0, 33.0); blf.size(1, 33.0)
+    v = bpy.context.preferences.view
+    v.font_path_ui = v.font_path_ui  # update = BLF_cache_clear + reinit_font → BLF_load_font_stack najde nový soubor
+bpy.app.driver_namespace['_web_fonts_reload'] = _fonts_reload  # for scripts/cjk_test.py
 def _cjk_tick():
     try:
         if _cjk['done']: return None
@@ -3150,8 +3165,7 @@ def _cjk_tick():
         if os.path.exists('/tmp/cjk_ready.txt'):
             os.remove('/tmp/cjk_ready.txt'); _cjk['ready'] = True; _cjk['w0'] = _cjk_w()
         if _cjk['ready']:
-            v = bpy.context.preferences.view
-            v.font_path_ui = v.font_path_ui  # update = BLF_cache_clear + reinit_font → BLF_load_font_stack najde nový soubor
+            _fonts_reload()
             _cjk['tries'] += 1
             # H62: the reload sometimes doesn't pick the new font up (width = tofu) → retry next tick (max 10×)
             if _cjk_w() != _cjk['w0'] or _cjk['tries'] >= 10:

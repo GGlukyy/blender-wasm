@@ -22,6 +22,14 @@ def _wait():
             out('WEB_CJKDBG fresh id', f2, 'w', round(blf.dimensions(f2, S)[0], 1))
             import hashlib; b = open(FONT, 'rb').read(); out('WEB_CJKDBG size', os.path.getsize(FONT), 'read', len(b), 'md5', hashlib.md5(b).hexdigest(), 'head', b[:4])
         except Exception as e: out('WEB_CJKDBG read ERR', e)
+        # H62: 20 more reloads of the UI fonts, the Japanese text must keep its width every time (the late-font case itself, deterministic: cjk_reload.sh)
+        fn = bpy.app.driver_namespace.get('_web_fonts_reload'); v = bpy.context.preferences.view; good = w(); res = {}
+        def raw(): v.font_path_ui = v.font_path_ui
+        for name, f in (('raw', raw), ('fn', fn or raw)):
+            res[name] = 0
+            for i in range(20): w(); f(); res[name] += w() != good
+        if fn: fn()
+        out('OPS cjk reload wrong raw', res['raw'], 'fn', res['fn'], 'of 20')
         for a in bpy.context.screen.areas: a.tag_redraw()
         bpy.app.timers.register(lambda: (out('OPS_DONE'), None)[1], first_interval=4.0)
         return None
