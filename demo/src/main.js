@@ -994,7 +994,8 @@ async function tarToDisk(bytes, index, tok) {
   }
 }
 const assetProvider = makeAssetProvider(assetIndex);
-if (cjkEager()) await Promise.race([loadCjkFont("start"), new Promise((r) => setTimeout(r, 10000))]); /* a stalled font must not hold the start; it is loaded later when a CJK language needs it (WEB_CJK_NEED) */
+let cjkLate = false; /* a stalled font must not hold the start; _cjk_tick then asks for it at once and reloads the UI fonts when it is here */
+if (cjkEager()) await Promise.race([loadCjkFont("start"), new Promise((r) => setTimeout(() => { cjkLate = true; r(); }, 10000))]);
 log(`assets indexed ${assetIndex.disk ? "on disk" : "zero-copy"}: ${assetsTarMB} MB · wasm ${(wasmBytes.length / 1048576) | 0} MB`);
 setProgress({ phase: "ready", percent: 1, message: "Ready to launch" });
 setUiPhase("ready");
@@ -3135,7 +3136,8 @@ def _prune_recent():
     except Exception as e: print('RECENT prune failed', e)
     return None
 bpy.app.timers.register(_prune_recent, first_interval=1.5)
-# P0: CJK font se načítá líně (main.js loadCjkFont). Jazyk zh/ja/ko → požádat JS, po /tmp/cjk_ready.txt znovu načíst fonty UI.
+# P0: CJK font se načítá líně (main.js loadCjkFont): požádat JS, po /tmp/cjk_ready.txt znovu načíst fonty UI. The web build has no UI languages
+# (WITH_INTERNATIONAL=OFF) → ask when a name in the file is Chinese / Japanese / Korean, or when the font did not make it to the start (cjkLate).
 _CJK_FONT = os.path.join(bpy.utils.system_resource('DATAFILES'), 'fonts', 'Noto Sans CJK Regular.woff2')
 _cjk = {'asked': False, 'done': os.path.exists(_CJK_FONT), 'ready': False, 'tries': 0}
 def _cjk_w():
@@ -3156,12 +3158,21 @@ def _fonts_reload():
     v = bpy.context.preferences.view
     v.font_path_ui = v.font_path_ui  # update = BLF_cache_clear + reinit_font → BLF_load_font_stack najde nový soubor
 bpy.app.driver_namespace['_web_fonts_reload'] = _fonts_reload  # for scripts/cjk_test.py
+def _is_cjk(t):
+    return not t.isascii() and any('\\u1100' <= c <= '\\u11ff' or '\\u2e80' <= c <= '\\u9fff' or '\\uac00' <= c <= '\\ud7af' or '\\uf900' <= c <= '\\ufaff' or '\\uff00' <= c <= '\\uffef' for c in t)
+def _cjk_names():
+    d, o = bpy.data, bpy.context.view_layer.objects.active
+    lists = (d.objects, d.collections, d.materials, d.meshes, d.scenes, d.images, d.actions, d.node_groups, d.texts)
+    m = o and o.active_material
+    sig = (d.filepath, o and o.name, m and m.name, o.data.body if o and o.type == 'FONT' else '', *map(len, lists))
+    if sig == _cjk.get('sig'): return False  # look through all names only when something changed
+    _cjk['sig'] = sig
+    return any(_is_cjk(t) for t in sig[:4] if t) or any(_is_cjk(i.name) for l in lists for i in l) or any(_is_cjk(c.body) for c in d.curves if hasattr(c, 'body'))
 def _cjk_tick():
     try:
         if _cjk['done']: return None
-        lang = bpy.context.preferences.view.language
-        if lang[:2] in ('zh', 'ja', 'ko') and not _cjk['asked']:
-            _cjk['asked'] = True; print('WEB_CJK_NEED', lang, flush=True)
+        if not _cjk['asked'] and (${cjkLate ? "True" : "False"} or _cjk_names()):
+            _cjk['asked'] = True; print('WEB_CJK_NEED', flush=True)
         if os.path.exists('/tmp/cjk_ready.txt'):
             os.remove('/tmp/cjk_ready.txt'); _cjk['ready'] = True; _cjk['w0'] = _cjk_w()
         if _cjk['ready']:
