@@ -168,6 +168,9 @@ if (_swWanted && "serviceWorker" in navigator && window.self === window.top) {
 }
 
 installTelemetry();
+/* L7: exact source of the running page and wasm (version.json). Up here: used by the launcher before the module is through its top-level awaits. */
+const srcUrl = (repo, c) => "https://github.com/GGlukyy/" + repo + (c ? "/tree/" + c.replace("-dirty", "") : "");
+const buildSrc = () => { const j = window.__BUILD_SRC__ || {}, w = (wasmName() === "blender-pc" ? j.pc : j.lean) || {}; return { page: j.page || "", fork: w.fork || "" }; };
 /* O1c: build date on the splash (version.json of the running build; the SW serves the cached copy, so it matches what runs).
  * H77 (Lukáš iPad 9. 12.: after an update Edit Mode in MP drew garbage until site data was cleared): a new build drops
  * everything persistent that belongs to the OLD build — compressed wasm/assets in the bin cache, the dead IndexedDB of old
@@ -175,6 +178,7 @@ installTelemetry();
 window.__buildCheck = fetch("version.json", { cache: "no-cache", signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then(async (j) => {
   const el = document.getElementById("build-version");
   if (!j || !j.v) return;
+  window.__BUILD_SRC__ = j; /* L7: exact commits (vite.config.js buildSource) */
   window.__BUILD_V__ = j.v; /* M3: lock name + telemetry, to match a Jetsam log with a build */
   if (el) el.textContent = "build " + new Date(j.v).toLocaleString(csen("cs-CZ", "en-GB"), { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
   let prev = null; try { prev = localStorage.getItem("build_v"); } catch { return; }
@@ -897,6 +901,8 @@ const BRAND = "Blender Web (unofficial)"; /* L1: the one place to rename once Lu
   net(); addEventListener("online", net); addEventListener("offline", net);
   (window.__buildCheck || Promise.resolve()).finally(() => set("sp-build", window.__BUILD_V__
     ? new Date(window.__BUILD_V__).toLocaleString(csen("cs-CZ", "en-GB"), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "dev"));
+  (window.__buildCheck || Promise.resolve()).finally(() => { const b = buildSrc(), e = document.getElementById("sp-src"); if (!e) return;
+    for (const [repo, c, t] of [["blender-wasm", b.page, "page "], ["blender", b.fork, "Blender "]]) { const a = document.createElement("a"); a.href = srcUrl(repo, c); a.target = "_blank"; a.rel = "noreferrer"; a.textContent = t + (c.slice(0, 7) || "–") + (c.endsWith("-dirty") ? "+" : ""); if (e.childNodes.length) e.append(" · "); else e.textContent = ""; e.append(a); } });
   window.__spStorage = () => navigator.storage && navigator.storage.estimate
     ? navigator.storage.estimate().then((e) => set("sp-storage", Math.round((e.usage || 0) / 1048576) + csen(" MB obsazeno", " MB used"))).catch(() => set("sp-storage", "–"))
     : set("sp-storage", "–");
@@ -3187,17 +3193,18 @@ def _h30_tick():
     except Exception: pass
     return 0.5
 bpy.app.timers.register(_h30_tick, first_interval=1.0, persistent=True)`;
-/* U2: credit + zdroje natively in Blender (GPL: source links stay reachable), no HTML over the canvas. */
-const CREDIT_PY = `import bpy
+/* U2: credit + zdroje natively in Blender (GPL: source links stay reachable), no HTML over the canvas. L7: links lead to the commits of the running build (buildSrc). */
+const creditPy = () => `import bpy
 _WEB_LINKS = (
     ("About Blender Web (unofficial)", "https://github.com/GGlukyy/blender-wasm#readme"),
-    ("GitHub: GGlukyy/blender-wasm", "https://github.com/GGlukyy/blender-wasm"),
+    ("Source code (GPL): blender-wasm ${buildSrc().page.slice(0, 10)}", "${srcUrl("blender-wasm", buildSrc().page)}"),
     ("itch.io: ggluki", "https://ggluki.itch.io/blender-web-unofficial-test"),
-    ("Source code (GPL): GGlukyy/blender", "https://github.com/GGlukyy/blender"),
+    ("Source code (GPL): Blender fork ${buildSrc().fork.slice(0, 10)}", "${srcUrl("blender", buildSrc().fork)}"),
+    ("Licences", "${new URL("licenses/index.html", document.baseURI)}"),
     ("Based on HeyPuter/blender-wasm", "https://github.com/heyputer/blender-wasm"),
 )
 def _web_status(self, context):
-    self.layout.operator("wm.url_open", text="Unofficial web port \u00b7 GGluki", emboss=False).url = _WEB_LINKS[1][1]
+    self.layout.operator("wm.url_open", text="Unofficial web port \u00b7 GGluki", emboss=False).url = "https://github.com/GGlukyy/blender-wasm"
 class WM_OT_web_launcher(bpy.types.Operator):
     """Back to the launch screen (settings, auto-launch, clear data). Reloads the page"""
     bl_idname = "wm.web_launcher"
@@ -3218,7 +3225,7 @@ const THREADS_N = _qp.has("threads") ? (parseInt(_qp.get("threads"), 10) || 0) :
 const _mcp = mcpConfig(_qp);
 window.Module = {
   poolSize: POOL_N,
-  arguments: ["--factory-startup", ...(THREADS_N > 0 ? ["-t", String(THREADS_N)] : []) /* H50e: ?threads=N omezí vlákna Blenderu (−15 MB/worker) */, "--python-expr", SHADOW_POOL_PY, "--python-expr", OPEN_REQ_PY, "--python-expr", CREDIT_PY, ...autoArgs(), ...mcpPyArgs(_mcp), ...(telEnabled ? ["--python-expr", H30_PROBE_PY] : []), ...(window.__BARGS || [])],
+  arguments: ["--factory-startup", ...(THREADS_N > 0 ? ["-t", String(THREADS_N)] : []) /* H50e: ?threads=N omezí vlákna Blenderu (−15 MB/worker) */, "--python-expr", SHADOW_POOL_PY, "--python-expr", OPEN_REQ_PY, "--python-expr", creditPy(), ...autoArgs(), ...mcpPyArgs(_mcp), ...(telEnabled ? ["--python-expr", H30_PROBE_PY] : []), ...(window.__BARGS || [])],
   canvas,
   print: (t) => { log(t); scan(t); },
   printErr: (t) => { log("[err] " + t); scan(t); },

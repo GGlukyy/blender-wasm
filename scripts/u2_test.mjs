@@ -43,7 +43,7 @@ let u = await page.evaluate(() => window.__LAST_OPEN_URL__);
 check(u === "https://github.com/GGlukyy/blender-wasm", `klik ve stavové liště otevře ${u}`);
 /* Help menu: skutečný klik, obsah = screenshot; každý odkaz přes operátor */
 const links = (await py("[list(x) for f in bpy.types.TOPBAR_MT_help._dyn_ui_initialize() if f.__name__ == '_web_help' for x in f.__globals__['_WEB_LINKS']]")) ?? [];
-check(links.length === 5, `Help má ${links.length} odkazů`);
+check(links.length === 6, `Help má ${links.length} odkazů`);
 for (const [t, url] of links) {
   await page.evaluate(() => { window.__LAST_OPEN_URL__ = ""; });
   await py(`bpy.ops.wm.url_open(url='${url}') and 1`); await wait(400);
@@ -53,7 +53,7 @@ const X = process.env.HELPX ? +process.env.HELPX : 222;
 await page.mouse.move(box.x + X, box.y + 12, { steps: 3 }); await wait(400); await page.mouse.down(); await wait(80); await page.mouse.up(); await wait(1200);
 await page.screenshot({ path: "out/u2_help.png" });
 await page.evaluate(() => { window.__LAST_OPEN_URL__ = ""; });
-await page.mouse.move(box.x + 275, box.y + 230, { steps: 3 }); await wait(500); await page.mouse.down(); await wait(80); await page.mouse.up(); await wait(1200);
+await page.mouse.move(box.x + 275, box.y + 250, { steps: 3 }); await wait(500); await page.mouse.down(); await wait(80); await page.mouse.up(); await wait(1200);
 u = await page.evaluate(() => window.__LAST_OPEN_URL__); check(u === links[2][1], `skutečný klik v Help na itch.io otevře ${u}`);
 console.log(`RESULT fail=${fail} errors=${errors}`);
 await browser.close(); process.exit(fail || errors ? 1 : 0);

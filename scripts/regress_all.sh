@@ -253,5 +253,7 @@ run wk_shell env SKIP_BUILD=1 scripts/wk_shell_win.sh # 23. 12.: launcher, servi
 run g15_boot env SKIP_BUILD=1 scripts/g15_boot_win.sh # 22. 12. G15: bad network, no isolation, no WebGPU, phones, offline before Launch
 TAILN=24 run g14_input scripts/g14_input_win.sh # 22. 12. G14: Pencil pressure per event, palm, stuck buttons, tap + stroke, hardware modifiers, Czech keyboard
 run s1_mcp_link env -u NODE_OPTIONS node scripts/s1_mcp_link_test.mjs # 22. 12. S1: a ?mcp= LINK may not connect Blender to a remote relay (remote Python)
+run l7_licenses scripts/l7_licenses_win.sh # 23. 12. L7: licence texts + exact source commits in the package, packager refuses an unknown library / wrong stamp
+run u2 scripts/u2_win.sh # U2 + L7: credit, source and licence links in Blender (status bar, Help menu)
 run seed_verify scripts/wgsl_seed_win.sh verify
 echo "=== hotovo" | tee -a $L

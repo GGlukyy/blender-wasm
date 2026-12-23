@@ -208,5 +208,6 @@ open(os.path.join(out, "manifest.json"), "w").write(json.dumps(sizes))
 print("manifest:", sizes)
 PYEOF
 
+python3 "$ROOT/scripts/source_stamp.py" "$BUILD" "$OUT"  # L7: exact source of this wasm
 ls -la "$OUT"
 echo ">> done"

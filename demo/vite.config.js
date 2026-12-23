@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 /* M0 telemetry: the page (demo/src/telemetry.js) POSTs JSON samples to /__telemetry;
  * each line is appended to out/ipad/tel_<date>.jsonl so iPad runs can be read on the PC. */
@@ -60,31 +61,25 @@ const isolationHeaders = {
   "Cross-Origin-Resource-Policy": "cross-origin",
 };
 
-/* R0: RELEASE=1 (scripts/package_itch.sh) builds the itch.io page: no Puter analytics/branding (credit + source links are in Blender: status bar, Help menu; main.js CREDIT_PY), telemetry code disabled (__RELEASE__). */
+/* R0: RELEASE=1 (scripts/package_itch.sh) builds the itch.io page: telemetry code disabled (__RELEASE__); credit + source links are in Blender (status bar, Help menu; main.js creditPy). */
 const PAGES = !!process.env.PAGES, RELEASE = !!process.env.RELEASE || PAGES; /* O1b: GitHub Pages build (RELEASE + service worker) */
-const releasePlugin = () => ({
-  name: "blender-release-html",
-  transformIndexHtml(html) {
-    if (!RELEASE) return html;
-    let out = html
-      .replace(/<meta property="og:site_name"[^>]*>/, '<meta property="og:site_name" content="Blender in the Browser (unofficial)" />')
-      .replace(/<meta (?:property="og:image"|name="twitter:image")[^>]*>\s*/g, "")
-      .replace(/<meta (?:property="og:image:(?:width|height|alt)"|name="twitter:image:alt")[^>]*>\s*/g, "")
-      .replace(/<div class="nav-left">[\s\S]*?<\/div>\s*<div class="nav-links">/, '<div class="nav-left"></div>\n        <div class="nav-links">')
-      .replace(/https:\/\/github\.com\/heyputer\/blender-wasm" target="_blank" rel="noreferrer">\s*<svg/, 'https://github.com/GGlukyy/blender-wasm" target="_blank" rel="noreferrer">\n            <svg');
-    return out;
-  },
-});
 
-/* O1a: version.json (build time) for the service worker's update check. */
+/* O1a: version.json (build time) for the service worker's update check. L7: + the exact source of this page and of both wasm files
+ * (public/source.json, written when a build is linked: scripts/source_stamp.py). */
+const buildSource = () => {
+  const git = (...a) => { try { return execFileSync("git", ["-C", __dirname, ...a], { encoding: "utf8" }).trim(); } catch { return ""; } };
+  let src = {}; try { src = JSON.parse(fs.readFileSync(path.resolve(__dirname, "public/source.json"), "utf8")); } catch { /* no stamp: package_licenses.py stops the packaging */ }
+  const pick = (s) => s && { fork: s.fork, port: s.port };
+  return { page: git("rev-parse", "HEAD") + (git("status", "--porcelain", "--", ".") ? "-dirty" : ""), lean: pick(src.blender), pc: pick(src["blender-pc"]) };
+};
 const versionPlugin = () => ({
   name: "blender-version-json",
-  generateBundle() { this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ v: Date.now() }) }); },
+  generateBundle() { this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ v: Date.now(), ...buildSource() }) }); },
 });
 
 export default defineConfig({
   define: { __RELEASE__: JSON.stringify(RELEASE), __PAGES__: JSON.stringify(PAGES) },
-  plugins: [telemetryPlugin(), abortStackPlugin(), releasePlugin(), versionPlugin()],
+  plugins: [telemetryPlugin(), abortStackPlugin(), versionPlugin()],
   /* Emit relative asset URLs (./assets/...) so the built site works when served
    * from any subpath, not just the domain root. The runtime fetches
    * (blender.wasm.zst, assets.tar.zst, manifest.json, blender.js) are already

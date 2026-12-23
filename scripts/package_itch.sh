@@ -7,9 +7,10 @@ OUT="$ROOT/out/itch_$(date +%Y-%m-%d_%H%M).zip"
 cd "$ROOT/demo"
 rm -rf dist
 RELEASE=1 pnpm build
+python3 "$ROOT/scripts/package_licenses.py" "$ROOT/demo/dist"   # L7
 # kontrola: v releasu nesmí zůstat Puter analytika / branding
-if grep -rEil "plausible|developer\.puter\.com|Brought to you by" dist/index.html dist/assets/*.js 2>/dev/null | grep -q .; then
-  echo "CHYBA: v dist zůstala Puter analytika/branding:"; grep -rEil "plausible|developer\.puter\.com|Brought to you by" dist/index.html dist/assets/*.js; exit 1
+if grep -rEil "plausible|puter\.com|Puter Labs|Brought to you by" dist/index.html dist/assets/*.js 2>/dev/null | grep -q .; then
+  echo "CHYBA: v dist zůstala Puter analytika/branding:"; grep -rEil "plausible|puter\.com|Puter Labs|Brought to you by" dist/index.html dist/assets/*.js; exit 1
 fi
 ( cd dist && zip -qr "$OUT" . )
 echo "OK $OUT"; ls -la "$OUT"

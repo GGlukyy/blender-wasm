@@ -53,6 +53,7 @@
 /demo/public/assets.tar.zst
 /demo/public/font-cjk.woff2
 /demo/public/manifest.json
+/demo/public/source.json
 /demo/public/wgsl-cache.json
 
 # misc

@@ -5,10 +5,14 @@ source "$(dirname "$0")/dep_common.sh"
 
 # --- x264 ---
 x264src="$SRC/x264"
+X264_REV=0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee  # the commit in the published builds (L7: exact source)
 if [ ! -d "$x264src" ]; then
-  git clone --depth 1 https://code.videolan.org/videolan/x264.git "$x264src" 2>/dev/null \
-    || git clone --depth 1 https://github.com/mirror/x264.git "$x264src"
+  git init -q "$x264src"
+  git -C "$x264src" fetch -q --depth 1 https://code.videolan.org/videolan/x264.git $X264_REV \
+    || git -C "$x264src" fetch -q --depth 1 https://github.com/mirror/x264.git $X264_REV
+  git -C "$x264src" checkout -q FETCH_HEAD
 fi
+[ "$(git -C "$x264src" rev-parse HEAD)" = $X264_REV ] || { echo "x264: $x264src is not at $X264_REV"; exit 1; }
 b="$BLD/x264"; rm -rf "$b"; mkdir -p "$b"; cd "$b"
 emconfigure "$x264src/configure" --host=i686-gnu --prefix="$SYSROOT" --enable-static --disable-cli --disable-thread \
   --disable-asm --disable-opencl --disable-avs --disable-swscale --disable-lavf --disable-ffms --disable-gpac --disable-lsmash \
