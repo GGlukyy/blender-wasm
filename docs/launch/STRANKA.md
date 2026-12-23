@@ -56,6 +56,7 @@ It is a fork of [HeyPuter/blender-wasm](https://github.com/heyputer/blender-wasm
 - Long session → switching to Rendered can freeze. Save first.
 - Running it in two tabs doubles memory; the page warns you.
 - If desktop Blender does the same thing, it is a Blender bug, not this port's.
+- Add-ons written in pure Python work (13 of 14 popular ones tested: LoopTools, Bool Tool, F2, Magic UV…). Add-ons with compiled parts or `ctypes` (UniV) do not.
 
 ### FAQ
 **Is it official?** No. Independent, unofficial port. Not affiliated with the Blender Foundation.
