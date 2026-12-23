@@ -40,3 +40,4 @@ render_engines	BLENDER_WORKBENCH
 render_engines	CYCLES
 render_engines	HydraRenderEngine
 ops	wm.web_launcher
+ops	wm.web_restore
