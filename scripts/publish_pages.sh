@@ -15,8 +15,8 @@ echo "Nahrávám: $(cat "$ROOT/out/pages/version.json" 2>/dev/null); blender.was
 T=$(mktemp -d); cp -a "$ROOT/out/pages/." "$T/"; cd "$T"
 git init -q -b gh-pages; git add -A; git -c user.name="${GIT_AUTHOR_NAME:-GGlukyy}" -c user.email="${GIT_AUTHOR_EMAIL:-noreply@users.noreply.github.com}" commit -qm "pages $(date +%F_%H%M)"
 git push -f "$REPO" gh-pages
-TAG=pages-$(date +%F_%H%M)
+TAG=pages-$(date +%F_%H%M)  # --no-verify in blender: its git-lfs hook wants to upload to projects.blender.org; the commit itself is already on GitHub
 git -C "$ROOT" tag "$TAG" $PAGE && git -C "$ROOT" push -q origin "$TAG" || echo "POZOR: tag $TAG v blender-wasm se nepovedl"
-git -C "$ROOT/blender" tag "$TAG" $LF && git -C "$ROOT/blender" push -q origin "$TAG" || echo "POZOR: tag $TAG v blender se nepovedl"
-[ "$PF" = "$LF" ] || { git -C "$ROOT/blender" tag "$TAG-pc" $PF && git -C "$ROOT/blender" push -q origin "$TAG-pc"; }
+git -C "$ROOT/blender" tag "$TAG" $LF && git -C "$ROOT/blender" push -q --no-verify origin "$TAG" || echo "POZOR: tag $TAG v blender se nepovedl"
+[ "$PF" = "$LF" ] || { git -C "$ROOT/blender" tag "$TAG-pc" $PF && git -C "$ROOT/blender" push -q --no-verify origin "$TAG-pc"; }
 echo "Hotovo. Settings → Pages → Deploy from branch → gh-pages / (root). Adresa: https://<uživatel>.github.io/<repo>/"
