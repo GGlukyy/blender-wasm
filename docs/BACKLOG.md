@@ -75,7 +75,12 @@ Every item: failing test first. Severity = my estimate.
   - [~] #7 asset files >= 32 KB leave the heap on close (`demo/provider_backend.cpp`).
   - Sum: touched wasm Solid 157 -> 141 MB, MP 199 -> 163 MB, volume scene 218 -> 175 MB; renderer private -20 to -50 MB; GPU process unchanged.
   - [x] #6 NOT CONFIRMED: the buffer pool holds 0.3-5 MB, not 48. #19 skipped (the 2nd buffer only exists after a resize, dropping it brings back create/destroy churn). #5 0 MB while shadows are off (iPad default). #15 skipped: a recreated shader would need a slow live translation.
-  - [ ] open: #13 imm ring size (not measured), #10, #18, #20, #11 (uploaded image stays in /uploads after pack; deleting it hides it from Blender's file browser), #1, #2 leftovers, #12 undo limit = Lukáš decides (fewer undo steps).
+  - **23. 12. open items triaged by reading + old telemetry / logs (nothing built):**
+    - [x] #13 NOT WORTH IT: `imm_ring` in all telemetry (Windows + iPad/Mac): 1 MB in 81 % of samples, 2 MB 16 %, 8 MB max (0.5 %, last seen 6. 11.), never 32.
+    - [x] #18 NOT WORTH IT: the only alias copies ever logged are EEVEE shadow tilemap `light_buf` (amend, bounds) = one small buffer per distinct size of the light list.
+    - [ ] #20 CONFIRMED by reading, not measured: `~WebGPUContext` does not release bind_group_cache_, snapshot_*, uni_arena_*, null_attr_buffer_ and the backbuffer. Contexts are made per window, per Render, once for DRW → matters only for closed windows / freed renders. Cheap: release them in the destructor. Test = open + close a 2nd window 10x, `gst.tex_mb` / buffer count back to the start.
+    - [ ] #10 CONFIRMED by reading: `WebGPUTexturePool::reset` runs only on redraw, `max_unused_cycles_` = 8. After Material Preview → Solid the pool goes after 8 redraws, but a closed editor / other workspace never redraws its pool. MEASURE FIRST: `gst.tex_mb` right after MP → Solid, after 10 redraws, after a workspace switch. Only then a fix (iPad: 2 cycles). Take #20 + #10 in one build, then a full regress.
+  - [ ] open: #11 (uploaded image stays in /uploads after pack; deleting it hides it from Blender's file browser), #1, #2 leftovers, #12 undo limit = Lukáš decides (fewer undo steps).
 
 ## G11 — Performance audit (Gemini Neon, `docs/PERF_AUDIT.md`, 22 findings, gains are ESTIMATES, unverified)
 - **22. 12. progress** (targeted tests only; the full regress of these builds is still to do):
