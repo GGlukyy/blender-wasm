@@ -18,6 +18,7 @@ import { autoArgs, autoScan, autoStart } from "./autotest.js";
 import { installTelemetry, telEnabled, telLog, telEvent, telAdapterLimits } from "./telemetry.js";
 import { instanceGate, instanceRunning } from "./instance.js";
 import { csen, applyStaticLang, LANG_PREF } from "./i18n.js";
+import WEB_LZMA from "./web_lzma.py?raw";
 applyStaticLang(); /* L2: Czech splash texts before anything awaits */
 /* G10 #8: WasmFS FS.writeFile does not truncate an existing file (a shorter text/file kept the old tail) → unlink first. */
 window.__fsw = (path, data) => { const FS = window.Module.FS; try { FS.unlink(path); } catch (_) { /* new file */ } FS.writeFile(path, data); };
@@ -2588,6 +2589,11 @@ def _mp_guard():
     except Exception as e: print('MPGUARD ERR', e)
     return 0.5
 if '${MP_GUARD}' == '1': bpy.app.timers.register(_mp_guard, first_interval=1.0, persistent=True)
+# Add-ons packed with LZMA (LoopTools, Magic UV …): the web's Python has no lzma module, zipfile gets ours (web_lzma.py).
+try: import lzma
+except ImportError:
+    import sys, types, zipfile
+    sys.modules['lzma'] = zipfile.lzma = types.ModuleType('lzma'); exec(${JSON.stringify(WEB_LZMA)}, zipfile.lzma.__dict__)
 # H24: bl_pkg (Extensions ▸ Install from Disk / Install) spouští blender_ext.py jako podproces → na webu OSError 138
 # (emscripten nepodporuje procesy). Nahraď command_output_from_json_0 verzí, která CLI spustí V PROCESU a vrátí stejné zprávy.
 def _bl_pkg_inproc(args, use_idle, *, python_args):

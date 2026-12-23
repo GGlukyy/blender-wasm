@@ -343,6 +343,7 @@ export function installTouch(canvas) {
        * Ctrl/Shift so later keyboard shortcuts (Tab, Ctrl+Z...) are not seen as Ctrl+Tab etc. */
       mouse("mousemove", two.ax, two.ay, 0, 0);
     }
+    if (two && two.kind === "nav" && window.Module && window.Module._blender_web_touch_nav_end) window.Module._blender_web_touch_nav_end();
     two = null;
   };
 
