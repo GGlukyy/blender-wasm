@@ -22,6 +22,11 @@ def solid(interp, alpha):
     return f
 def eevee():
     solid('Linear', 'STRAIGHT')(); ctx()['area'].spaces[0].shading.type = 'RENDERED'
+def proj(p):
+    def f():
+        t = bpy.data.materials['M'].node_tree; T.projection = p; m = t.nodes.get('Map') or t.nodes.new('ShaderNodeMapping'); m.name = 'Map'; c = t.nodes.new('ShaderNodeTexCoord'); m.inputs['Scale'].default_value = (2, 2, 2); m.inputs['Location'].default_value = (-.5, -.5, -.5)
+        t.links.new(c.outputs['Generated'], m.inputs[0]); t.links.new(m.outputs[0], T.inputs[0]); o = bpy.data.objects['Cube']; o.location = (0, 0, 1); o.scale = (3, 3, 3); o.rotation_euler = (.5, .4, .3); o.data.materials.clear(); o.data.materials.append(bpy.data.materials['M'])
+    return f
 def comp_on():
     bpy.context.scene.compositing_node_group = G; ctx()['area'].spaces[0].shading.use_compositor = 'ALWAYS'
 def comp(name, **kw):
@@ -38,12 +43,12 @@ def comp(name, **kw):
         else:
             c = [i for i in ov.inputs if i.type == 'RGBA']; G.links.new(rl.outputs[0], c[0]); G.links.new(last, c[1]); G.links.new(ov.outputs[0], o.inputs[0])
     return f
-S = [('solid_linear', solid('Linear', 'STRAIGHT')), ('solid_closest', solid('Closest', 'STRAIGHT')), ('solid_noalpha', solid('Linear', 'NONE')), ('eevee', eevee), ('warm', comp_on),
+S = [('solid_linear', solid('Linear', 'STRAIGHT')), ('solid_closest', solid('Closest', 'STRAIGHT')), ('solid_noalpha', solid('Linear', 'NONE')), ('eevee', eevee), ('p_box', proj('BOX')), ('p_sphere', proj('SPHERE')), ('p_tube', proj('TUBE')), ('p_flat', proj('FLAT')), ('warm', comp_on),
      ('c_nearest', comp('', Interpolation='Nearest')), ('c_bilinear', comp('', Interpolation='Bilinear')), ('c_bicubic', comp('', Interpolation='Bicubic')), ('c_aniso', comp('', Interpolation='Anisotropic')),
      ('c_lens', comp('CompositorNodeLensdist', Distortion=-.4, Dispersion=.1)), ('c_lens_fit', comp('CompositorNodeLensdist', Distortion=.5)), ('c_lens_horizontal', comp('CompositorNodeLensdist', Type='Horizontal', Dispersion=.9)),
      ('c_dblur', comp('CompositorNodeDBlur', Samples=5, Scale=.4, Rotation=.5)),
      ('c_ghosts', comp('CompositorNodeGlare', Type='Ghosts', Threshold=.05, Strength=1.0)), ('c_streaks', comp('CompositorNodeGlare', Type='Streaks', Threshold=.05, Strength=1.0)), ('c_sunbeams', comp('CompositorNodeGlare', Type='Sun Beams', Threshold=.05, Strength=1.0))]
-Q = [(build, 6.0), ('warm', 2.0)] + [x for n, f in S for x in ((f, 9.0 if n in ('eevee', 'warm') and not DESK else 3.0), (n, .8))]
+Q = [(build, 6.0), ('warm', 2.0)] + [x for n, f in S for x in ((f, 25.0 if n == 'eevee' and not DESK else 9.0 if (n in ('eevee', 'warm') or n[:2] == 'p_') and not DESK else 3.0), (n, .8))]
 def tick():
     x, w = Q.pop(0)
     try:

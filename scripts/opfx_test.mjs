@@ -22,6 +22,7 @@ while (start < ids.length) {
   }
   let cur = null, end = false, last = Date.now(); const got = [];
   t.page.on("console", (m) => { const s = m.text(); let r = /OPFX_TRY (\d+)/.exec(s); if (r) { cur = +r[1]; last = Date.now(); } r = /^OPFX (\d+)\t([\s\S]*)/.exec(s); if (r) { res[r[1]] = r[2]; if (mode === "detail") got.push(+r[1]); cur = null; } if (s.startsWith("OPFX_END")) end = true; t.lines.length = 0; });
+  let msgs = 0; t.page.on("console", () => { msgs++; }); const show = setInterval(() => console.log("at", cur, cur !== null ? all[cur][1] : "", Object.keys(res).length, "done,", msgs, "messages", Math.round((Date.now() - T0) / 1000) + " s"), 30000);
   let dead = false; t.page.on("crash", () => { dead = true; }); t.page.on("pageerror", (e) => { if (/unreachable|out of bounds|Aborted|RuntimeError|null function/.test(String(e))) dead = String(e).slice(0, 200); });
   await t.py(`import types, json
 g = {'__name__': 'opfx', 'OPFX_ENV': {'OPFX_DIR': '${D}'}}
@@ -39,8 +40,8 @@ def tick():
     return 0.01
 bpy.app.timers.register(tick, first_interval=0.1, persistent=True)`);
   const fetchDetail = async () => { while (got.length) { const i = got.shift(); const s = await t.page.evaluate((p) => { try { const r = new TextDecoder().decode(window.Module.FS.readFile(p)); window.Module.FS.unlink(p); return r; } catch (e) { return null; } }, `${D}/d/${i}.txt`).catch(() => null); if (s) writeFileSync(`out/opfx_detail/${i}.txt`, s); } };
-  let shown = Date.now(); while (!end && !dead && Date.now() - last < 90000) { await wait(500); if (Date.now() - shown > 60000) { shown = Date.now(); console.log("at", cur, cur !== null ? all[cur][1] : "", Math.round((Date.now() - T0) / 1000) + " s"); } if (mode === "detail") await fetchDetail(); }
-  if (mode === "detail" && !dead) await fetchDetail();
+  while (!end && !dead && Date.now() - last < 90000) { await wait(500); if (mode === "detail") await fetchDetail(); }
+  clearInterval(show); if (mode === "detail" && !dead) await fetchDetail();
   if (!end) { if (cur === null) { console.log("stopped without a try", start, dead); break; } res[cur] = dead ? "CRASH" : "HANG"; console.log(res[cur], cur, JSON.stringify(all[cur]), dead); start = ids.indexOf(cur) + 1; }
   writeFileSync("out/opfx_web.json", JSON.stringify(res)); console.log("progress", Object.keys(res).length, "of", ids.length, Math.round((Date.now() - T0) / 1000) + " s");
   if (end) break; await Promise.race([t.page.close(), wait(5000)]);
