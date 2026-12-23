@@ -253,6 +253,18 @@ run fuzz_obj scripts/fuzz_obj_win.sh
 run s1_links scripts/s1_links_win.sh # 22. 12. S1: published build: a link / file name / script in a .blend cannot run Python, delete data, connect a relay
 run wk_shell env SKIP_BUILD=1 scripts/wk_shell_win.sh # 23. 12.: launcher, service worker, offline, Pencil layer in a REAL WebKit engine (no WebGPU there)
 run g15_boot env SKIP_BUILD=1 scripts/g15_boot_win.sh # 22. 12. G15: bad network, no isolation, no WebGPU, phones, offline before Launch
+# 23. 12. (Stage 6 + 7)
+[ -z "$SIM_Q" ] && for v in vpcomp vpclip volgrey occl; do run "vc_$v" env VC_LIM=$([ $v = volgrey ] || [ $v = occl ] && echo 1 || echo 3) scripts/viewcmp_win.sh $v; done # pictures of the 3D view = desktop: viewport compositor (71 nodes), Clip / border, volumes, hidden surfaces in render passes. PC only: the iPad profile has no shadows.
+[ -z "$SIM_Q" ] && run v2_tr scripts/v2_tr_win.sh # H79: SSS plane lit from behind
+run previews scripts/previews_win.sh # Preview panels of material / light / world do not freeze Blender
+run died scripts/died_win.sh # Blender that dies says so
+[ -z "$SIM_Q" ] && run rt_refl scripts/rt_refl_win.sh # raytraced reflections per denoise setting, hair attributes = desktop
+run asyncpipe env TEST=asyncpipe scripts/asyncpipe_win.sh # materials compile in the background, same picture as before
+run asyncrisk env TEST=asyncrisk scripts/asyncpipe_win.sh # F12, undo, delete, open a file while they compile
+run h89 env TEST=h89 scripts/asyncpipe_win.sh # volumes do not flicker while two fingers zoom
+run g16_select scripts/g16_select_win.sh # 484 box / circle / lasso / click selections in Edit Mode + paint masks = desktop
+run g16_ui env TEST=g16_ui scripts/asyncpipe_win.sh # Render Animation, Save after a restore, Save Copy, finger on tool settings
+run g16_misc env TEST=g16_misc scripts/asyncpipe_win.sh
 TAILN=24 run g14_input scripts/g14_input_win.sh # 22. 12. G14: Pencil pressure per event, palm, stuck buttons, tap + stroke, hardware modifiers, Czech keyboard
 run s1_mcp_link env -u NODE_OPTIONS node scripts/s1_mcp_link_test.mjs # 22. 12. S1: a ?mcp= LINK may not connect Blender to a remote relay (remote Python)
 run l7_licenses scripts/l7_licenses_win.sh # 23. 12. L7: licence texts + exact source commits in the package, packager refuses an unknown library / wrong stamp
