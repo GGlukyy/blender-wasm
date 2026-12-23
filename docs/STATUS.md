@@ -1,5 +1,5 @@
 # RUN Tue 22. 12. 20:34 → Wed 23. 12. 12:00 (Opus 5.6, QUIET) — data safety, security, input, boot; everything compared with desktop
-Výsledek: 🟡 @@RESULT@@
+Výsledek: 🟡 ✅ PC + sim: Stage 5 items done, full regress green, builds deployed to `demo/public`, package ready in `out/pages`. iPad: nothing confirmed yet.
 **Lukáš: publish as soon as you can.** The published build (P4) has a hole: a LINK to the page can run Python in the visitor's Blender without a click (`?auto=tmpl&tmpl=…`, `?shadowpool=…`), and on the iPad File ▸ Save from the MENU downloads nothing from the 2nd save on (Ctrl+S / 💾 works). Both fixed in `out/pages`.
 *Co jsem udělal* (details + proof in BACKLOG G13, G14, G15, S1, Q2, H section):
 - **G13 data safety**: 7 leads + 16 more from two architect reviews, all reproduced by failing tests first. Worst: File ▸ Save from the menu = memory only (iPad); PC: Ctrl+S could write scene A into another file of the same name; Save As in a picked folder replaced files of other programs without a warning; an update threw away finished renders / exports; two tabs shared one autosave; unopened autosaves were overwritten; private window never started.
@@ -8,8 +8,8 @@ Výsledek: 🟡 @@RESULT@@
 - **G15 boot**: errors before Launch are shown (were an endless "Preparing…"), stalled downloads restart, unsupported browser is told before the download, wifi login pages are not cached, phones + 4 GB PCs get the lean build, offline between Ready and Launch works.
 - **Q2**: desktop Blender for tests runs on a hidden Windows desktop (`scripts/desk_gui.sh`), it cannot take your mouse.
 - **Web = desktop 5.3.1, new tests**: `a1_round` (desktop project → web → 4 ways to save → desktop: all ~25000 properties the same), `opfx` (13324 operator calls, whole file compared: no port bug), `evsim` (119 interactive tools with real events, undo after reopen), `a1_big` (129 MB file), `wk_shell` (launcher + service worker + Pencil layer in a real WebKit engine).
-*Důkaz*: @@PROOF@@
-*Stav buildů*: @@BUILDS@@
+*Důkaz*: full regress on the final builds (248 sections each): PC `out/regress_pc_1223.log`, sim lean iPad `out/regress_sim_lean_1223.log`: journeys 113/113 both, seed_verify 0 translations both, web2desk + desk2web PASS, evsim 119/119 both. 7 FAILs, none a page bug, all rerun PASS: PC `h42` (list did not know our operator `wm.web_restore`), `g10_restore` (test expected the old Discard address), `cjk` (known flake H62); sim `s1_links`, `wk_shell`, `g15_boot`, `s1_mcp_link` (runner broke on a Windows path in NODE_OPTIONS; they run without sim flags by design, `out/rerun_sim_1223.log`). `package_pages` + `pages_win` PASS online + offline, PC build and lean iPad build (`SIM=1` was silently ignored until today, older "SIM=1 PASS" lines tested the PC build). Q2: window sampler every minute, 463 samples over both regresses, 0 test windows (`out/q2_windows.log`; it does not record the cursor).
+*Stav buildů*: `demo/public` = `out/pages` = `out/bak_1223/` = fork 328153fbe6c (`BLENDER_REF`), lean + PC. Contains Stage 3/4 (P8/P9/P15, G12 RAM) and all of G13-G15 + S1. Roll back: `out/bak_1222_p4/` (has the security hole).
 *Co nefunguje*: nothing new known. Not testable here: real Safari storage writes, iPad Pencil feel, Safari download prompts. Upstream crashes found: UPSTREAM.md #10-#13.
 *Co otestovat na iPadu* (after publishing, in this order):
 1. **File ▸ Save from the menu**: new scene → 💾 (download 1) → move the cube → File ▸ Save in the menu → a 2nd download must appear.
@@ -20,8 +20,8 @@ Výsledek: 🟡 @@RESULT@@
 6. Private tab: Blender starts and a red bar says there is no autosave.
 7. Older list: H82 dots, H87 posing, H88 pinch, P5 orbit (run 22. 12. below).
 *Rozhodnutí pro tebe*: (a) own domain before the public launch: every other Pages repo of the same GitHub account shares the browser storage with this page (security #7). (b) iPad undo limit 256 MB / 16 steps lower? (c) test tool: I installed Playwright's WebKit into `p2win\\pw-browsers` (~150 MB, delete the folder if you do not want it).
-*Co dál*: @@NEXT@@
-*Pushed*: @@PUSHED@@
+*Co dál*: 1. iPad results from Lukáš (list above). 2. G12 open RAM items (#13, #10, #18, #20, #11; needs new builds + full regress). 3. H71 (irradiance volume bake refuses with a hint), H79 (SSS lit from behind) parked, low impact. 4. H62 CJK flake: root cause unknown (BACKLOG).
+*Pushed*: master, fork `ipad-5.3.1` 328153fbe6c. Pages NOT published (Lukáš: `scripts/publish_pages.sh`).
 
 # RUN Tue 22. 12. 08:22 → 20:00 (Opus 5.6, QUIET) — P4 deployed; P8/P9/P15 + G12 RAM built and tested, NOT deployed
 Výsledek: 🟡 P4 ✅ (PC + sim, iPad pending). New builds: 0 FAIL in everything that ran, but most of the PC regress and 31 sim journeys are missing, so they are not deployed.

@@ -15,7 +15,7 @@ Needs Lukas: #2 name + own icon (`ICON=1 scripts/rename_brand.sh`), own origin, 
 - Likely cause (not proven): Windows desktop Blender started with a GUI by h86_select, h67_points, ovl_desk, mp_desk, paint_desk, vpr_cmp, blend_thumb, objpick (web2desk to check); `--window-geometry 0 0` = screen corner. The web tests are headless and cannot do it.
 - [x] (h86, objpick: `DESK_REF`) Desktop results are constant for one Blender version: cache them (`out/desk_ref/<test>_<blender version>_<hash of the test script>`), run the desktop part only when the cache misses. h86 already has DESKTOP=0. Never regenerate a reference to make a test pass.
 - [x] (22. 12.: `scripts/desk_gui.sh` = CreateDesktop "blendertest" + lpDesktop; h86 answer identical to the visible run; all 8 GUI tests + rna_sweep use it) When desktop GUI must run: Linux Blender in Xvfb if the result is the same, else Windows on a separate hidden desktop (CreateDesktop + STARTUPINFO.lpDesktop: a process there cannot move the user's cursor or take focus). Not possible -> only between 01:00 and 06:00.
-- [ ] Proof: passive cursor + foreground window sampler (like q1_focus) over the whole regress.
+- [x] Proof 23. 12.: window sampler (1/min) over PC + sim regress: 463 samples, 0 test windows (`out/q2_windows.log`). Cursor position not recorded; Lukáš confirms.
 
 ## G15 - Boot audit, first visit (Gemini Carbon 22. 12., `docs/BOOT_AUDIT.md`, 10 findings) - release relevant, after G14
 Supervisor read the code: #1 #2 #4 #6 #7 #8 #9 hold in main.js. #3 #5 #10 plausible, not checked.
