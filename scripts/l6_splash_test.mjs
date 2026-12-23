@@ -1,8 +1,8 @@
-// L6/L6b (13. 12.): launch screen v2 screenshots per variant (a = v2, old) × viewport (iPad landscape/portrait, desktop, phone)
+// L6/L6b (13. 12.): launch screen v2 screenshots per variant (a = v2; the old HeyPuter variant is gone since 23. 12.) × viewport (iPad landscape/portrait, desktop, phone)
 // + popovers (⚙ ⓘ ↗) + auto-launch (on → starts by itself, Stop cancels, ?splash=1 shows the launcher, crash guard turns it off).
 // Output: L6 lines + "L6 DONE". Screens out/v2_<variant>_<view>.png, out/v2_pop_<name>_<view>.png. Env L6V (variants), L6VIEW (views), L6AUTO=0 skips auto-launch.
 const { chromium } = await import(process.env.PW || "playwright");
-const VARS = (process.env.L6V || "a,old").split(",");
+const VARS = (process.env.L6V || "a").split(",");
 const VIEWS = { ipad_land: [1180, 820, 2, true], ipad_port: [820, 1180, 2, true], desktop: [1440, 900, 1, false], phone: [390, 844, 3, true], split: [320, 700, 2, true] }; /* split = iPad Split View 1/3 */
 const pick = (process.env.L6VIEW || Object.keys(VIEWS).join(",")).split(",");
 const browser = await chromium.launch({ headless: false, executablePath: process.env.CHROME, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] });
@@ -25,7 +25,8 @@ for (const v of VARS) for (const name of pick) {
     icons: [...document.querySelectorAll(".sp-icon")].map((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); }) }));
   const btnOk = (await btn.isEnabled().catch(() => false)) && await vis(page, "#start-btn");
   await page.screenshot({ path: `out/v2_${v}_${name}.png` });
-  if (v === "old") { chk(btnOk && st.splash === "old" && st.theme === "#ffffff", `old ${name} ${JSON.stringify(st)}`); await ctx.close(); continue; }
+  const un = await page.evaluate(() => ({ title: document.title, metas: [...document.querySelectorAll('meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"]')].filter((m) => !/unofficial/i.test(m.content)).length, puter: /puter\.com|Puter Labs/i.test(document.documentElement.outerHTML) }));
+  chk(/unofficial/i.test(un.title) && un.metas === 0 && !un.puter, `a ${name} says unofficial, no Puter ${JSON.stringify(un)}`);
   /* above the fold: button + quiet line, no status list; 3 icons >= 44 px, all on screen */
   const fold = { btn: btnOk, sub: await vis(page, ".sp-sub"), statusHidden: !(await vis(page, "#sp-status")), icons: st.icons.length === 3 && st.icons.every((s) => s >= 44) && await vis(page, "#sp-btn-links") && await vis(page, "#sp-btn-set") };
   chk(Object.values(fold).every(Boolean) && st.splash === "a" && st.theme === "#1d1d1d", `a ${name} fold ${JSON.stringify({ ...fold, ...st })}`);

@@ -83,92 +83,6 @@ input {
   display: none;
 }
 
-/* --- top nav ------------------------------------------------------------- */
-.top-nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 24px;
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid rgba(209, 213, 219, 0.3);
-}
-
-.nav-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.nav-brand {
-  display: inline-flex;
-  align-items: center;
-}
-
-.nav-brand-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #333;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  transition: opacity 0.15s cubic-bezier(0.4, 0, 0.6, 1);
-}
-
-.nav-brand-label:hover {
-  opacity: 0.7;
-}
-
-/* Puter brand blue (not the page's Blender orange): this is the Puter Labs
-   mark, matched to the other Puter Labs demos. */
-.labs-badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(29, 73, 231, 0.09);
-  color: #1d49e7;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.nav-brand img {
-  display: block;
-  height: 30px;
-  width: auto;
-}
-
-.nav-links {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.nav-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #333;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  opacity: 0.7;
-  transition: opacity 0.15s cubic-bezier(0.4, 0, 0.6, 1);
-}
-
-.nav-link:hover {
-  opacity: 1;
-}
-
 /* --- centered stage ------------------------------------------------------ */
 .stage {
   position: relative;
@@ -193,60 +107,6 @@ input {
   align-items: center;
   text-align: center;
   overflow-y: auto;
-}
-
-.logo-lockup {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin: 0 0 30px;
-}
-
-.logo-tile {
-  width: 76px;
-  height: 76px;
-  padding: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(180deg, #fcfcfd 0%, #eff1f4 100%);
-  border: 1px solid #ececec;
-  border-radius: 20px;
-}
-
-.project-logo,
-.wasm-mark {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.logo-x {
-  color: #c4c8cf;
-  font-size: 24px;
-  font-weight: 300;
-  line-height: 1;
-  user-select: none;
-}
-
-.splash-title {
-  margin: 0;
-  font-size: 46px;
-  line-height: 1.1;
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  color: #111827;
-}
-
-.project-copy {
-  margin: 16px 0 0;
-  /* Wide enough that each sentence (split with <br>) sits on one line. */
-  max-width: 62ch;
-  color: #6b7280;
-  font-size: 17px;
-  font-weight: 300;
-  line-height: 1.6;
 }
 
 /* --- launch panel (loading / ready / console) ---------------------------- */
@@ -662,28 +522,14 @@ input {
   .stage {
     padding: 88px 20px 44px;
   }
-
-  .splash-title {
-    font-size: 34px;
-  }
-
-  .project-copy {
-    font-size: 16px;
-  }
 }
 
 /* --- L6b (13. 12.): launch screen v2 ---------------------------------------
- * html[data-splash] = a (default) | old, set by the inline script in index.html. One DOM for both: the old HeyPuter parts
- * carry .sp-old, the new ones .sp-new; ids used by main.js and the tests are shared. Colours = Blender's default theme
+ * (html[data-splash] is static, it only keeps these rules stronger than the base ones above.) Colours = Blender's default theme
  * (userdef_default_theme.c): header back #1d1d1d, region #303030, panel #3d3d3d, button #545454 / outline #3d3d3d,
  * menu back #181818 / outline #242424, text #e6e6e6, menu text #999, selected blue #4772b3. Above the fold only brand,
  * pitch, one Launch button and one quiet line; the rest sits behind the icon row (⚙ ⓘ ↗) in popovers. */
-html:not([data-splash="old"]) .sp-old,
-html[data-splash="old"] .sp-new {
-  display: none !important;
-}
-
-html:not([data-splash="old"]) {
+html[data-splash] {
   color-scheme: dark;
   --sp-bg: #1d1d1d;
   --sp-region: #303030;
@@ -697,18 +543,18 @@ html:not([data-splash="old"]) {
   --sp-accent: #4772b3;
 }
 
-html:not([data-splash="old"]) body,
-html:not([data-splash="old"]) #splash {
+html[data-splash] body,
+html[data-splash] #splash {
   background: var(--sp-bg);
   color: var(--sp-text);
 }
 
-html:not([data-splash="old"]) .stage {
+html[data-splash] .stage {
   padding: 72px 24px 48px;
   align-items: safe center;
 }
 
-html:not([data-splash="old"]) .stage-inner {
+html[data-splash] .stage-inner {
   max-width: 560px;
 }
 
@@ -747,13 +593,13 @@ html:not([data-splash="old"]) .stage-inner {
   color: #cfcfcf;
 }
 
-html:not([data-splash="old"]) .launch-panel {
+html[data-splash] .launch-panel {
   margin: 34px 0 0;
   max-width: 400px;
 }
 
 /* Thumb-sized primary button: full panel width, >= 56 px tall (iPad landscape + portrait). */
-html:not([data-splash="old"]) .start-btn {
+html[data-splash] .start-btn {
   width: 100%;
   min-height: 56px;
   background: var(--sp-accent);
@@ -765,41 +611,41 @@ html:not([data-splash="old"]) .start-btn {
   font-weight: 500;
 }
 
-html:not([data-splash="old"]) .start-btn:hover:not(:disabled) {
+html[data-splash] .start-btn:hover:not(:disabled) {
   background: #5680c2;
 }
 
-html:not([data-splash="old"]) .start-btn:disabled {
+html[data-splash] .start-btn:disabled {
   background: var(--sp-button);
   color: #8a8a8a;
   opacity: 1;
 }
 
-html:not([data-splash="old"]) .progress-track {
+html[data-splash] .progress-track {
   background: var(--sp-region);
 }
 
-html:not([data-splash="old"]) .progress-fill {
+html[data-splash] .progress-fill {
   background: var(--sp-accent);
 }
 
-html:not([data-splash="old"]) .progress-meta,
-html:not([data-splash="old"]) .splash-status {
+html[data-splash] .progress-meta,
+html[data-splash] .splash-status {
   color: var(--sp-dim);
 }
 
 /* build date lives in the ⓘ popover (main.js fills #sp-build from it) */
-html:not([data-splash="old"]) #build-version {
+html[data-splash] #build-version {
   display: none;
 }
 
-html:not([data-splash="old"]) .gpu-warning {
+html[data-splash] .gpu-warning {
   background: #3a2a1c;
   border-color: #7a4d24;
   color: #f0c9a0;
 }
 
-html:not([data-splash="old"]) .gpu-ack-row {
+html[data-splash] .gpu-ack-row {
   color: #f5d7b5;
 }
 
@@ -1067,22 +913,22 @@ html:not([data-splash="old"]) .gpu-ack-row {
 #splash[data-phase="console"] .sp-icons,
 #splash[data-phase="console"] .sp-pop,
 #splash[data-phase="console"] .sp-chip,
-html:not([data-splash="old"]) #splash-shell[data-phase="console"] .sp-sub,
-html:not([data-splash="old"]) #splash-shell[data-phase="console"] .sp-note {
+html[data-splash] #splash-shell[data-phase="console"] .sp-sub,
+html[data-splash] #splash-shell[data-phase="console"] .sp-note {
   display: none;
 }
 
-html:not([data-splash="old"]) .phase-kicker {
+html[data-splash] .phase-kicker {
   color: #7d7d7d;
 }
 
-html:not([data-splash="old"]) .console-box {
+html[data-splash] .console-box {
   background: var(--sp-menu);
   border-color: var(--sp-menu-line);
   color: #bdbdbd;
 }
 
-html:not([data-splash="old"]) .console-line.log {
+html[data-splash] .console-line.log {
   color: #bdbdbd;
 }
 
@@ -1095,11 +941,11 @@ html:not([data-splash="old"]) .console-line.log {
     font-size: 17px;
   }
 
-  html:not([data-splash="old"]) #splash {
+  html[data-splash] #splash {
     overflow-y: auto;
   }
 
-  html:not([data-splash="old"]) .stage {
+  html[data-splash] .stage {
     height: auto;
     min-height: 100%;
   }
