@@ -23,6 +23,12 @@ A fragment shader that writes to storage runs also for fragments the depth / ste
 - Tests: `viewcmp_win.sh occl` (16 passes = desktop, old build 7 BAD), `volgrey`, `v2_tr`.
 - Rule: new shader with early tests + imageStore / storage write → needs its own check.
 
+## Small leftovers of 23./24. 12.
+- [ ] `wgsl-cache.json` holds the old versions of ~60 changed shaders (10.6 -> 17.5 MB, 3.1 MB gzip, ~7 MB in the worker). Prune: log the keys that are hit during seed_verify + tour + journeys (both modes), drop the rest.
+- [ ] First Material Preview / Shading on a cold browser still has one 6-8 s stall (built-in EEVEE pipelines, synchronous on purpose: skipping deferred light / film breaks the first frames). Idea: create them in the background at idle time after the start (needs the list of descriptors).
+- [ ] PC: GPU process 6-7 GB in `treemoss` and `sp35` with Material Preview (textures 0.7 GB): who holds it? 12 pipelines compile at once, try 4.
+- [ ] Vertex buffers still keep CPU copies (3.5 splash: 200 MB), G3 step 4.
+
 ## G16 - web patches audit (Gemini Carbon 23. 12., `docs/WEB_PATCHES_AUDIT.md`, 15 findings): done 23. 12. (PC + lean; tests `g16_select`, `g16_ui`, `g16_misc`, `vpclip`: old build BAD, new PASS)
 - [x] #1 #4 selection: `draw_select_buffer.cc` draws the select-ID pass on the CPU the way `select_engine.cc` does (cage / evaluated mesh, depth offsets, clip region, all objects) → `view3d_select.cc` + `editmesh_select.cc` are Blender's own files again, `ED_mesh_web_occl.hh` deleted. 484 operations = desktop (0.46 % of elements differ, borders), 2-12x faster on 160k triangles. [x] #2 Render Animation (+ found: an Esc pressed any time before stopped it silently) [x] #3 [x] #5 [x] #6 [x] #7 [x] #8 [x] #9 [x] #10 [x] #11 [x] #12.
 - [-] #13 icons of materials: switched off on purpose (30 pipelines, 6 s freeze at the first Material tab). Possible later: background pipelines for the icon job too (`webgpu_async_pipeline.hh`).
