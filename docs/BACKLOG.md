@@ -1,11 +1,12 @@
 ## G18 - WebGPU backend audit (Gemini Carbon 24. 12., `docs/WEBGPU_BACKEND_AUDIT.md`, 15 findings)
 Supervisor checked in the fork (237a368) only: `swizzle_set` is empty (#2), `WebGPUStorageBuf::copy_sub` is an empty stub (#11). The visible effects are NOT checked. Failing test first, compare with desktop; "not confirmed" is a fine result (#1 contradicts what Lukas sees on the iPad: vertex dots are visible there; #3 contradicts vpcomp PASS of 23. 12.: check which nodes really fail).
 Order by how many people meet it:
-- [ ] **#2 one-channel images** (grayscale roughness / bump / mask maps = very common): colour red instead of gray? wrong value in Roughness? Also brush texture cursor, viewport motion blur. PC + iPad.
-- [ ] **#10** more than 16 samplers in one material (PBR with many image textures) -> material missing or a clear message.
-- [ ] **#4 Alt+B clipping region on the iPad** (sim already removes `clip-distances`, so it can be reproduced there).
+First measurements 24. 12. 10:33 with `viewcmp_win.sh g18` (PC, desktop 5.3.1):
+- [x] (24. 12., PC + sim, fork 6eed539dc4c) **#2 CONFIRMED + fixed for images**: gray files were red as a colour, too low as roughness / bump, in EEVEE and Solid > Texture (diff 7.8 -> 0.04). Images are uploaded as RGBA. Still open, other users of the swizzle: 1-channel volumes (VDB, `draw_cache_impl_volume.cc`), node previews of float sockets (`compute_preview.cc`), viewport motion blur vectors, probe viewer.
+- [ ] **#10 CONFIRMED, worst open one**: 20 image textures in one material (3 extension modes) = the WHOLE view is black ("number of samplers (22) in the Vertex stage exceeds 16", the invalid pipeline kills the command buffer). Fix: one sampler binding per distinct state, not one per texture; and never submit an invalid pipeline. more than 16 samplers in one material (PBR with many image textures) -> material missing or a clear message.
+- [ ] (PC: not confirmed, clip_solid = desktop; sim not measured) **#4 Alt+B clipping region on the iPad** (sim already removes `clip-distances`, so it can be reproduced there).
 - [ ] **#5** read_write storage formats without tier2 on the iPad: planar probe, probe bake (maybe the cause of H71), compositor glare / blur.
-- [ ] **#12** hidden geometry on meshes >= 65535 verts = stray spikes. [ ] #1 [ ] #3 [ ] #6 (.dds) [ ] #7 [ ] #8 [ ] #9 [ ] #11 (hair motion blur F12) [ ] #13 [ ] #14 [ ] #15.
+- [-] **#12** not confirmed (hidden_edit + hidden_sculpt, 160k+ verts = desktop 0.00). [-] #1 not confirmed (edit_vert, edit_face = desktop 0.01). [-] #3 fixed 23. 12. (vpcomp 71 nodes = desktop). [ ] #6 (.dds) [ ] #7 [ ] #8 [ ] #9 [ ] #11 (hair motion blur F12) [ ] #13 [ ] #14 [ ] #15.
 Shader text changes = reseed + seed_verify 0 in both modes.
 
 ## Lukas iPad 23. 12. 19:41 (published build pages-2026-12-23_1306)

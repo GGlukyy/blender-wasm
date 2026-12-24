@@ -255,6 +255,7 @@ run wk_shell env SKIP_BUILD=1 scripts/wk_shell_win.sh # 23. 12.: launcher, servi
 run g15_boot env SKIP_BUILD=1 scripts/g15_boot_win.sh # 22. 12. G15: bad network, no isolation, no WebGPU, phones, offline before Launch
 # 23. 12. (Stage 6 + 7)
 [ -z "$SIM_Q" ] && for v in vpcomp vpclip volgrey occl; do run "vc_$v" env VC_LIM=$([ $v = volgrey ] || [ $v = occl ] && echo 1 || echo 3) scripts/viewcmp_win.sh $v; done # pictures of the 3D view = desktop: viewport compositor (71 nodes), Clip / border, volumes, hidden surfaces in render passes. PC only: the iPad profile has no shadows.
+[ -z "$SIM_Q" ] && run vc_g18 env VC_KNOWN=many20 scripts/viewcmp_win.sh g18 # gray images, clipping region, Edit Mode dots, big hidden meshes = desktop (many20 = G18 #10, open)
 [ -z "$SIM_Q" ] && run v2_tr scripts/v2_tr_win.sh # H79: SSS plane lit from behind
 run previews scripts/previews_win.sh # Preview panels of material / light / world do not freeze Blender
 run died scripts/died_win.sh # Blender that dies says so
