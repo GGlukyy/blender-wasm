@@ -1,5 +1,5 @@
 # G18 (docs/WEBGPU_BACKEND_AUDIT.md), measured against desktop (viewcmp_win.sh g18): #2 one-channel images as colour / roughness / bump, in EEVEE and
-# in Solid > Texture, #10 a material with 20 image textures, #4 Alt+B clipping region, #6 .dds, #1 vertices + face dots in Edit Mode, #12 hidden parts of a big mesh.
+# in Solid > Texture, #10 a material with 20 image textures, #4 Alt+B clipping region (Solid, Wireframe, Edit Mode), #6 .dds, #1 vertices + face dots in Edit Mode, #12 hidden parts of a big mesh.
 import bpy, sys, os, struct
 from mathutils import Vector, Quaternion
 DESK = sys.platform != 'emscripten'; D = os.environ.get('RT_DIR', '')
@@ -43,6 +43,8 @@ def clip(shade):
         clean(shade=shade); bpy.ops.mesh.primitive_monkey_add(size=3); k = ctx(); W, H = k['region'].width, k['region'].height
         with bpy.context.temp_override(**k): bpy.ops.view3d.clip_border(xmin=W // 2 - 60, xmax=W // 2 + 200, ymin=H // 2 - 150, ymax=H // 2 + 60)
     return f
+def clip_edit():
+    clip('SOLID')(); s = ctx()['area'].spaces[0]; s.overlay.show_overlays = True; bpy.ops.object.mode_set(mode='EDIT')
 def edit(mode):
     def f():
         clean(shade='SOLID', overlays=True); bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1.6); ctx()['area'].spaces[0].overlay.show_face_center = True; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type=mode); bpy.ops.mesh.select_all(action='DESELECT')
@@ -53,7 +55,7 @@ def big_hidden():
     for f in b.faces: f.select_set(f.calc_center_median().z > .8)
     bmesh.update_edit_mesh(o.data); bpy.ops.mesh.hide()
 def sculpt_hidden(): big_hidden(); bpy.ops.object.mode_set(mode='SCULPT')
-S = [('warm', grey_eevee), ('grey_eevee', grey_eevee), ('grey_noncolor', grey_noncolor), ('grey16', grey16), ('grey_solid', grey_solid), ('many20', many), ('clip_solid', clip('SOLID')), ('clip_rendered', clip('RENDERED')), ('edit_vert', edit('VERT')), ('edit_face', edit('FACE')), ('hidden_edit', big_hidden), ('hidden_sculpt', sculpt_hidden)]
+S = [('warm', grey_eevee), ('grey_eevee', grey_eevee), ('grey_noncolor', grey_noncolor), ('grey16', grey16), ('grey_solid', grey_solid), ('many20', many), ('clip_solid', clip('SOLID')), ('clip_wire', clip('WIREFRAME')), ('clip_edit', clip_edit), ('edit_vert', edit('VERT')), ('edit_face', edit('FACE')), ('hidden_edit', big_hidden), ('hidden_sculpt', sculpt_hidden)]
 Q = [('warm', 2.0)] + [x for n, f in S for x in ((f, 3.0 if DESK else 25.0 if n in ('warm', 'many20') else 10.0), (n, .8))]
 def tick():
     x, w = Q.pop(0)

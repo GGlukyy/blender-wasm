@@ -23,6 +23,11 @@ page.on("console", (m) => { const t = m.text(); const i = t.indexOf("OPS"); if (
 if (existsSync("capenv.json")) { const env = JSON.parse(readFileSync("capenv.json", "utf8")); await page.addInitScript((e) => { window.__CAPENV = e; }, env); }
 if (process.env.SEEDOUT) await page.addInitScript(() => { window.__CAPENV = { ...(window.__CAPENV || {}), WGPU_WGSL_EXPORT: "1" }; });
 page.on("pageerror", (e) => lines.push("PAGEERR " + (e.stack || e.message)));
+/* scripts/vclib.py: "OPS want <x>" = picture when nothing compiles any more and the view had 4 s to converge, then /tmp/vc_ok lets the script go on. */
+page.on("console", async (m) => { const w = m.text().match(/^OPS want (\S+)/); if (!w || !process.env.OPS_SHOTDIR) return;
+  const pend = () => page.evaluate(() => window.Module._blender_web_pipelines_pending ? window.Module._blender_web_pipelines_pending() : 0).catch(() => 0);
+  let calm = 0; const t0 = Date.now(); while (calm < 8 && Date.now() - t0 < 90000) { calm = (await pend()) ? 0 : calm + 1; await new Promise((r) => setTimeout(r, 500)); }
+  await page.screenshot({ path: process.env.OPS_SHOTDIR + "/" + w[1] + ".png" }).catch(() => {}); lines.push("OPS shot " + w[1]); await page.evaluate(() => window.__fsw("/tmp/vc_ok", "1")).catch(() => {}); });
 /* OPS_BARGS: další argumenty Blenderu před --python-expr (např. "--debug-memory", "--threads 1"); OPS_MAXS: strop čekání v s (výchozí 280). */
 await page.addInitScript((a) => { window.__BARGS = [...a.extra, "--python-expr", a.expr]; }, { extra: (process.env.OPS_BARGS || "").split(" ").filter(Boolean), expr });
 await page.goto("http://localhost:5173/" + (process.env.Q ? "?" + process.env.Q : ""), { waitUntil: "load" });

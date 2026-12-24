@@ -124,3 +124,8 @@
 - 23. 12. Element indices of generated meshes (UV sphere) differ between platforms: compare by position.
 - 23. 12. `pkill -f "x.s[h]"` still kills your own shell when the same command line contains x.sh elsewhere: put the edit into a file, kill by PID.
 - 24. 12. The release build of the page can fail while the dev server works (vite's lexer: a minified statement that starts with a regex literal, `if (/x/.test(t)) y = 1` → `/x/.test(t)&&(y=1)` after a `}`). Run `RELEASE=1 PAGES=1 npx vite build --outDir /tmp/x` after every bigger page change.
+- 24. 12. Best bug finder so far: small scenes per feature, same script on web + desktop, compare pictures (`vclib.py`). 110 scenes in one afternoon = 8 real bugs (GPU hang, crash, red volumes, smeared playback) that 250 older tests had not seen.
+- 24. 12. Patch the translated WGSL (not the GLSL) for things one device cannot do: the cache keys stay the same for all devices, and the text transformation can be tested natively (`/tmp/h`: cut the functions out of webgpu_shader.cc, run on dumped WGSL). `?wgslsub=` tries a shader change in 1 minute instead of a 10 minute build.
+- 24. 12. Python in tests: change the editor type of an area and use its regions in the SAME step = access violation on desktop. Switch first, operate in the next step (`at()` in vclib.py).
+- 24. 12. A test picture taken after a fixed time shows a half compiled scene in the sim: wait for `blender_web_pipelines_pending() == 0` ("OPS want" in ops_test.mjs).
+- 24. 12. `[ -s file ]` is false for an empty marker made with `touch` (viewcmp ran desktop every time).

@@ -44,6 +44,8 @@ const abortStackPlugin = () => ({
          * ("invoke_viiiiijii: function import requires a callable"). */
         const src = fs.readFileSync(path.join(server.config.publicDir, m[1] + ".js"), "utf8")
           .replace('gst.wgpu_live = Object.keys(WebGPU.Internals.jsObjects).length;', '{ const _jo = WebGPU.Internals.jsObjects; gst.wgpu_live = Object.keys(_jo).length; const _h = {}; for (const k in _jo) { const o = _jo[k]; let n = o && o.constructor ? o.constructor.name : typeof o; if (n === "GPUBuffer") n += ":" + (o.label || "") + "/" + o.size + "/" + o.usage; _h[n] = (_h[n] || 0) + 1; } gst.live_types = _h; }')
+          /* used keys of the shader seed -> out/wgsl_hits.txt (scripts/wgsl_prune.py) */
+          .replace("globalThis.__WGSL_CACHE_HIT__ = v;", 'globalThis.__WGSL_CACHE_HIT__ = v; { const _s = globalThis.__wgslSeen || (globalThis.__wgslSeen = new Set()), _k = UTF8ToString(key); if (!_s.has(_k)) { _s.add(_k); if (seed_url) fetch(new URL("/__wgslhit", UTF8ToString(seed_url)), { method: "POST", body: _k }).catch(() => {}); } }')
           .replace('Module["onAbort"]?.(what);', 'try { Module["onAbort"]?.(String(what) + " @@STACK@@ " + (ENVIRONMENT_IS_PTHREAD ? "[pthread " + (typeof _pthread_self === "function" ? _pthread_self() : "?") + "] " : "[main] ") + new Error().stack); } catch (e) { Module["onAbort"]?.(what); }');
         res.setHeader("Content-Type", "text/javascript");
         for (const [k, v] of Object.entries(isolationHeaders)) res.setHeader(k, v);
@@ -77,9 +79,19 @@ const versionPlugin = () => ({
   generateBundle() { this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ v: Date.now(), ...buildSource() }) }); },
 });
 
+const wgslHitPlugin = () => {
+  const file = path.resolve(__dirname, "../out/wgsl_hits.txt"), seen = new Set();
+  return { name: "blender-wgsl-hits", configureServer(server) {
+    server.middlewares.use("/__wgslhit", (req, res) => {
+      let k = ""; req.on("data", (c) => { k += c; });
+      req.on("end", () => { if (/^v1:[vfc]:[0-9a-f]{16}:\d+$/.test(k) && !seen.has(k)) { seen.add(k); fs.appendFileSync(file, k + "\n"); } res.statusCode = 204; res.end(); });
+    });
+  } };
+};
+
 export default defineConfig({
   define: { __RELEASE__: JSON.stringify(RELEASE), __PAGES__: JSON.stringify(PAGES) },
-  plugins: [telemetryPlugin(), abortStackPlugin(), versionPlugin()],
+  plugins: [telemetryPlugin(), wgslHitPlugin(), abortStackPlugin(), versionPlugin()],
   /* Emit relative asset URLs (./assets/...) so the built site works when served
    * from any subpath, not just the domain root. The runtime fetches
    * (blender.wasm.zst, assets.tar.zst, manifest.json, blender.js) are already

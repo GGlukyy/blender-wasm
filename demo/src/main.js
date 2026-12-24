@@ -3491,6 +3491,78 @@ window.Module = {
     if (!globalThis.GPUDevice) return;
     const P = GPUDevice.prototype;
     const srcOf = new WeakMap(), specCache = new Map();
+    /* dev: ?wgslsub=<file in demo/public> = [["text", "replacement"], ...] on every shader, to try a change without a build */
+    const subFile = globalThis.__PT_BASE && (/[?&]wgslsub=([\w.-]+)/.exec(simQ) || [])[1];
+    if (subFile) {
+      const x = new XMLHttpRequest(); x.open("GET", new URL(subFile, globalThis.__PT_BASE), false); x.send(); const subs = JSON.parse(x.responseText), o = P.createShaderModule;
+      P.createShaderModule = function (d) { let c = d.code; for (const [f, t] of subs) if (c.includes(f)) { c = c.replaceAll(f, t); console.log("WGSLSUB " + f.slice(0, 60)); } return o.call(this, { ...d, code: c }); };
+    }
+    /* Pipeline seed (24. 12.): the built-in EEVEE pipelines compile in the background a few seconds after the start (PC build, Chrome); the first
+     * Material Preview in a cold browser froze for 6-8 s. The list is pipe-seed.json (scripts/pipe_seed_win.sh), the code comes from the shader seed.
+     * Not in WebKit: it compiles inside the call, that would be many small stalls while somebody works. ?pipewarm=0 = off, ?piperec=1 = record. */
+    const pipeRec = /[?&]piperec=1/.test(simQ), pipeWarm = globalThis.__PT_WARM && !sim && !pipeRec && !/[?&]pipewarm=0/.test(simQ);
+    const warm = new Map(), codeOf = new WeakMap(), layoutOf = new WeakMap(); let warmCh = null, lastPipe = 0;
+    const codeHash = (t) => { let a = 0x811c9dc5, b = 5381; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b, 33) ^ c; } return (a >>> 0).toString(36) + "." + (b >>> 0).toString(36) + "." + t.length; };
+    const pipeKey = (d) => {
+      const st = (x) => x ? { m: codeOf.get(x.module), e: x.entryPoint, c: x.constants, b: x.buffers, t: x.targets && Array.from(x.targets, (y) => y || null) } : 0;
+      return JSON.stringify([d.label, layoutOf.get(d.layout), st(d.vertex), st(d.fragment), st(d.compute), d.primitive, d.depthStencil, d.multisample]);
+    };
+    if (pipeRec || pipeWarm) {
+      const oBGL = P.createBindGroupLayout, oPL = P.createPipelineLayout, oCSM = P.createShaderModule;
+      P.createBindGroupLayout = function (d) { const l = oBGL.call(this, d); layoutOf.set(l, JSON.stringify(Array.from(d.entries))); return l; };
+      P.createPipelineLayout = function (d) { const l = oPL.call(this, d); layoutOf.set(l, Array.from(d.bindGroupLayouts, (g) => layoutOf.get(g))); return l; };
+      const posted = new Set();
+      P.createShaderModule = function (d) {
+        const m = oCSM.call(this, d);
+        if (d && typeof d.code === "string") {
+          const h = codeHash(d.code); codeOf.set(m, h);
+          if (pipeRec && !posted.has(h)) { posted.add(h); (warmCh || (warmCh = new BroadcastChannel("blender-piperec"))).postMessage({ code: h, text: d.code }); }
+        }
+        return m;
+      };
+    }
+    /* Runs in the realm that draws (the Blender pthread). */
+    const warmRun = async (dev) => {
+      const t0 = performance.now(), seed = globalThis.__WGSL_CACHE__, base = globalThis.__PT_BASE;
+      if (!seed || !base) return;
+      const list = await (await fetch(new URL("pipe-seed.json", base))).json(), mods = new Map(), layouts = new Map(); let i = 0, ok = 0, miss = 0;
+      const mod = (h) => {
+        if (mods.has(h)) return mods.get(h);
+        const c = list.codes[h]; let t = c && seed.get(c[0]);
+        if (t !== undefined && c.length > 1) t = t.slice(0, c[1]) + c[3] + t.slice(c[1] + c[2]);
+        const m = t !== undefined && codeHash(t) === h ? P.createShaderModule.call(dev, { code: t }) : null; mods.set(h, m); return m;
+      };
+      const layout = (l) => {
+        const k = JSON.stringify(l);
+        if (!layouts.has(k)) layouts.set(k, dev.createPipelineLayout({ bindGroupLayouts: l.map((g) => dev.createBindGroupLayout({ entries: JSON.parse(g) })) }));
+        return layouts.get(k);
+      };
+      const next = async () => {
+        while (i < list.pipes.length) {
+          const key = list.pipes[i++]; if (warm.has(key)) continue;
+          const [label, l, v, f, c, primitive, depthStencil, multisample] = JSON.parse(key);
+          const st = (x) => { if (!x) return undefined; const m = mod(x.m); if (!m) throw 0; const r = { module: m, entryPoint: x.e }; if (x.c) r.constants = x.c; if (x.b) r.buffers = x.b; if (x.t) r.targets = x.t; return r; };
+          try {
+            const d = { label, layout: layout(l) }; if (c) d.compute = st(c); else { d.vertex = st(v); if (f) d.fragment = st(f); if (primitive) d.primitive = primitive; if (depthStencil) d.depthStencil = depthStencil; if (multisample) d.multisample = multisample; }
+            for (const x of [d.vertex, d.fragment, d.compute]) specialize(dev, x);
+            const pl = await (c ? origCPA : origRPA).call(dev, d); warm.set(key, pl); ok++;
+          } catch (e) { miss++; }
+        }
+      };
+      await Promise.all([next(), next(), next(), next()]);
+      console.log("PIPE_WARM " + ok + " of " + list.pipes.length + " pipelines in " + Math.round(performance.now() - t0) + " ms, not usable: " + miss);
+    };
+    let warmTimer = 0;
+    const warmHit = (dev, d) => {
+      if (pipeRec) { if (!/^MA/.test(d.label || "")) (warmCh || (warmCh = new BroadcastChannel("blender-piperec"))).postMessage({ pipe: pipeKey(d) }); return null; }
+      if (!pipeWarm) return null;
+      lastPipe = performance.now();
+      /* Starts when Blender made no new pipeline for 3 s. */
+      if (!warmTimer) warmTimer = setInterval(() => { if (performance.now() - lastPipe > 3000) { clearInterval(warmTimer); warmRun(dev).catch((e) => console.log("PIPE_WARM failed " + e)); } }, 500);
+      const w = warm.size ? warm.get(pipeKey(d)) : null;
+      if (w) stats.warm = (stats.warm || 0) + 1;
+      return w;
+    };
     const codeIds = new Map(); /* P13: WGSL text -> id: specCache keys stay short (they used to copy the whole WGSL) */
     const stats = (globalThis.__OVR_STATS = { specialized: 0, leftover: 0, modules: 0, ovModules: 0, pipes: 0 });
     const rep = () => { if (stats.specialized <= 3 || stats.specialized % 100 === 0) console.log("OVR_SPEC " + JSON.stringify(stats)); };
@@ -3653,7 +3725,11 @@ window.Module = {
           pipeLabels: JSON.parse(globalThis.__MEMTOP_PIPES__(40)), top });
       };
     }
+    /* G18 #10: one draw with an invalid pipeline drops the whole command buffer (black view). WebGPUContext::drop_bad_pipelines() asks for the count
+     * at every frame and stops using the marked ones. */
+    const bad = (pl) => { pl.__bad = true; globalThis.__badPipes = (globalThis.__badPipes | 0) + 1; return pl; };
     P.createRenderPipeline = function (d) {
+      const w = warmHit(this, d); if (w) return w;
       stats.pipes++;
       if (globalThis.__MEMTOP_PIPE__) globalThis.__MEMTOP_PIPE__(d, false);
       try {
@@ -3675,6 +3751,7 @@ window.Module = {
         dev.pushErrorScope("validation");
         const pl = origRP.call(this, d);
         dev.popErrorScope().then((er) => {
+          if (er) bad(pl);
           if (er && (stats.pipeInvalid = (stats.pipeInvalid || 0) + 1) <= 10)
             note("PIPE_INVALID '" + d.label + "' tgts=" + (d.fragment && d.fragment.targets ? d.fragment.targets.map((x) => x ? x.format + (x.blend ? "+blend" : "") : "null") : "-") + " " + er.message.slice(0, 160));
         }, () => {});
@@ -3684,7 +3761,7 @@ window.Module = {
         console.log("WGPU_PIPE_THROW '" + (d && d.label) + "' " + e);
         if (stats.pipeThrown <= 10) note("PIPE_THROW '" + (d && d.label) + "' " + e);
         if (!badMod) badMod = origCSM.call(this, { code: "@vertex fn main() -> @builtin(position) vec4f { return vec4f(0); }" });
-        return origRP.call(this, { label: "invalid_after_throw", layout: "auto", vertex: { module: badMod, entryPoint: "nope" } });
+        return bad(origRP.call(this, { label: "invalid_after_throw", layout: "auto", vertex: { module: badMod, entryPoint: "nope" } }));
       }
     };
     /* Stage 6 (23. 12.): pipelines of materials in the viewport compile in the background (webgpu_async_pipeline.hh). Chrome compiles
@@ -3707,12 +3784,16 @@ window.Module = {
         r.then((pl) => { q.res(pl); done(); }, (e) => { note("PIPE_ASYNC '" + q.d.label + "' " + String(e && e.message || e).slice(0, 160)); q.rej(typeof GPUPipelineError === "function" && !(e instanceof GPUPipelineError) ? new GPUPipelineError(String(e), { reason: "validation" }) : e); done(); });
       }
     };
-    P.createRenderPipelineAsync = P.createComputePipelineAsync = function (d) { return new Promise((res, rej) => { pq.push({ dev: this, d, res, rej }); pNext(); }); };
+    P.createRenderPipelineAsync = P.createComputePipelineAsync = function (d) { const w = warmHit(this, d); if (w) return Promise.resolve(w); return new Promise((res, rej) => { pq.push({ dev: this, d, res, rej }); pNext(); }); };
     P.createComputePipeline = function (d) {
+      const w = warmHit(this, d); if (w) return w;
       stats.cpipes = (stats.cpipes || 0) + 1;
       if (globalThis.__MEMTOP_PIPE__) globalThis.__MEMTOP_PIPE__(d, true);
       specialize(this, d.compute);
-      return origCP.call(this, d);
+      this.pushErrorScope("validation");
+      const pl = origCP.call(this, d);
+      this.popErrorScope().then((er) => { if (er) { bad(pl); note("PIPE_INVALID '" + d.label + "' compute " + er.message.slice(0, 160)); } }, () => {});
+      return pl;
     };
   };
   if (!new URLSearchParams(location.search).has("overrides")) {
@@ -3722,7 +3803,7 @@ window.Module = {
       constructor(url, opts) {
         if (opts && String(opts.name).startsWith("em-pthread") && !opts.type) {
           const abs = new URL(String(url), location.href).href;
-          url = URL.createObjectURL(new Blob(["globalThis.__PT_SEARCH=" + JSON.stringify(location.search) + ";(" + ovrPatch + ")();importScripts(" + JSON.stringify(abs) + ");"],
+          url = URL.createObjectURL(new Blob(["globalThis.__PT_SEARCH=" + JSON.stringify(location.search) + ";globalThis.__PT_BASE=" + JSON.stringify(location.href) + ";globalThis.__PT_WARM=" + !!(manifest["pipe-seed.json"] && wasmName() === "blender-pc") + ";(" + ovrPatch + ")();importScripts(" + JSON.stringify(abs) + ");"],
                                               { type: "text/javascript" }));
         }
         super(url, opts);
