@@ -25,7 +25,8 @@ RAM / redraw time in the iPad profile unchanged against 23. 12. (`out/ab_1224.lo
 6. **Add-on from disk**: LoopTools zip from extensions.blender.org.
 7. A gray roughness map on a metal sphere, Rendered: gray, not red.
 8. Older list: File > Save from the menu, Pencil pressure, keyboard, 立方体, H87 posing (run 22. 12. below).
-*Co dál*: 1. iPad results. 2. **G18** (backend audit, BACKLOG top): #10 and #4 first, then #5 in sim, 1-channel volumes. Leftovers in BACKLOG "Small leftovers" (seed pruning, cold stall, GPU process memory). 3. Offer G17 (early fragment tests) and the volume fix to HeyPuter as a PR (Lukáš decides). 4. Material icons with background pipelines (G16 #13). 5. H71 parked.
+*Last run 24. 12. 11:45-12:00* (docs only, too short for a build): G18 #4 cause + design (iPad Alt+B), #9 half refuted by reading; no code, build or package change, no tests run. Pushed to `master`.
+*Co dál*: 1. iPad results. 2. **G18** (backend audit, BACKLOG top): #10 and #4 first, then #5 in sim, 1-channel volumes (#4, #5, #10 have a design in BACKLOG, none is built). Leftovers in BACKLOG "Small leftovers" (seed pruning, cold stall, GPU process memory). 3. Offer G17 (early fragment tests) and the volume fix to HeyPuter as a PR (Lukáš decides). 4. Material icons with background pipelines (G16 #13). 5. H71 parked.
 *Pushed*: master, fork `ipad-5.3.1` 6eed539dc4c. Pages NOT published.
 Cleanup 24. 12. 11:36: my vite :5173 stopped (curl 000), 0 node / ninja in WSL, 0 test node / Chrome on Windows, no debug build in `demo/public`.
 
