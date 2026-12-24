@@ -1,3 +1,13 @@
+## G18 - WebGPU backend audit (Gemini Carbon 24. 12., `docs/WEBGPU_BACKEND_AUDIT.md`, 15 findings)
+Supervisor checked in the fork (237a368) only: `swizzle_set` is empty (#2), `WebGPUStorageBuf::copy_sub` is an empty stub (#11). The visible effects are NOT checked. Failing test first, compare with desktop; "not confirmed" is a fine result (#1 contradicts what Lukas sees on the iPad: vertex dots are visible there; #3 contradicts vpcomp PASS of 23. 12.: check which nodes really fail).
+Order by how many people meet it:
+- [ ] **#2 one-channel images** (grayscale roughness / bump / mask maps = very common): colour red instead of gray? wrong value in Roughness? Also brush texture cursor, viewport motion blur. PC + iPad.
+- [ ] **#10** more than 16 samplers in one material (PBR with many image textures) -> material missing or a clear message.
+- [ ] **#4 Alt+B clipping region on the iPad** (sim already removes `clip-distances`, so it can be reproduced there).
+- [ ] **#5** read_write storage formats without tier2 on the iPad: planar probe, probe bake (maybe the cause of H71), compositor glare / blur.
+- [ ] **#12** hidden geometry on meshes >= 65535 verts = stray spikes. [ ] #1 [ ] #3 [ ] #6 (.dds) [ ] #7 [ ] #8 [ ] #9 [ ] #11 (hair motion blur F12) [ ] #13 [ ] #14 [ ] #15.
+Shader text changes = reseed + seed_verify 0 in both modes.
+
 ## Lukas iPad 23. 12. 19:41 (published build pages-2026-12-23_1306)
 - [x] **H82 dots CONFIRMED GONE on the iPad.** P5 touch: "smoother and faster with touch" = confirmed. (H87 posing, save, Pencil: no answer yet.)
 - [~] (23. 12. fixed PC + sim, iPad pending: `h89` test noise 1.45 → 0.77, orbit 0.75; fps was 64 all the time = it WAS the noise) **H89 volume: 2-finger ZOOM "a bit stuttery", orbit fine.** His scene: quad sphere 56 segments + Principled Volume + a light, moves the light, then zooms to the sphere; not sure when exactly. Rendered or Material Preview (not said).
