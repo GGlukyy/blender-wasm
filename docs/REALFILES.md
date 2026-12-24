@@ -26,4 +26,23 @@ PC = Windows Chrome, RTX, lean build unless said. fps from draw handlers. Times:
 | Hair comb | hair, multires | 2.4 s | 187 | 150 s, 135 | 2.7 / 2.7 / 1.1 | yes | redraws for ever: desktop too (139 draws/s) |
 
 "yes" = the same except: Cycles settings do not exist in the lean build (they stay in the file; **new defaults of an old file were lost before**: samples 128 → 4096 on the next desktop open, fixed `_cy_ver` in main.js), node locations inside frames, float rounding.
-Bugs found by these files and fixed: preview panel deadlock, invisible hair, reflections, compile freeze, viewport compositor, border of images, CPU copies of storage buffers, Cycles defaults. Not covered yet: the lean sim (iPad) column.
+Bugs found by these files and fixed: preview panel deadlock, invisible hair, reflections, compile freeze, viewport compositor, border of images, CPU copies of storage buffers, Cycles defaults. 
+## iPad simulation (Chrome with the iPad profile: 60 fps cap, 4 threads, no shadows, pipelines one after the other like Safari), final build 24. 12.
+| file | Solid fps | Material: ready s, fps | Rendered fps | memory estimate of the page / limit 4.3 GB |
+|---|---|---|---|---|
+| Blender 2.82 | 54 | 8, first orbit stalls 4 s (compile) | 28 | 2.7 |
+| Procedural buildings | 55 | 5, 56 | 56 | 2.5 |
+| Jiggly pudding | 56 | 5, 56 | 56 | 2.6 |
+| Custom lighting nodes | 56 | 15, 56 | 56 | 2.5 |
+| Collision chain | 55 | 5, 56 | 56 | 2.6 |
+| Grease Pencil bike | 54 | 5, 54 | 53 | 2.9 |
+| Race spaceship | 56 | 20, 56 | 56 | 2.7 |
+| Hair styles | 54 | 12, first orbit stalls 1.5 s | 55 | 3.2 |
+| Multires displacement | 55 | 24, 55 | 53 | 3.2 |
+| Skeleton arm x-ray | 56 | 89, 56 | 56 | 2.5 |
+| Lone monk | 45 | 96, 25 | 52 | 3.4 |
+| Wasp bot | 55 | 7, 56 | 54 | **4.2 = at the limit, the page warns** |
+| Cloth air pressure | 56 | 5, 56 | 56 | 2.7 |
+| Tree, leaves, moss | 55 | > 150, single shaders compile up to 32 s, GPU process 4 GB: **expect the iPad to give up** | 51 | 2.8 (does not see the GPU part) |
+
+Data of all of them = desktop (paths of caches, node locations in frames, ±0.5 mm bound boxes of a multires cage differ). The real iPad: not tested. Expected there: the same fps, longer compile times.
