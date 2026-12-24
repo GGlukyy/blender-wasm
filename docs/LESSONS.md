@@ -123,3 +123,4 @@
 - 23. 12. BSL shaders know only the builtins listed in `gpu/shader_tool/bsl/symbol_table.cc`; `promote_int_sampler_texture()` matches by the PARAMETER NAME of samplers (a float sampler called like an int sampler in the same file breaks).
 - 23. 12. Element indices of generated meshes (UV sphere) differ between platforms: compare by position.
 - 23. 12. `pkill -f "x.s[h]"` still kills your own shell when the same command line contains x.sh elsewhere: put the edit into a file, kill by PID.
+- 24. 12. The release build of the page can fail while the dev server works (vite's lexer: a minified statement that starts with a regex literal, `if (/x/.test(t)) y = 1` → `/x/.test(t)&&(y=1)` after a `}`). Run `RELEASE=1 PAGES=1 npx vite build --outDir /tmp/x` after every bigger page change.

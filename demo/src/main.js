@@ -1121,6 +1121,7 @@ const showGpuLost = (reason, msg) => {
 };
 /* Stage 6 (23. 12.): when Blender dies while it runs (memory full, abort, a dead thread) the last picture stayed with "working…" for ever.
  * Shown when its main loop stands still for 3 s after the error, taken back when it moves again. */
+const OOM_LINE = /^(Malloc|Calloc|Realloc)\b.* returns null: /; /* not in the condition: minified it starts a statement, vite's lexer takes the / for a division and the release build fails */
 let _oomAt = 0;
 const showDied = (why) => {
   telEvent("died", { why, oom: _oomAt ? 1 : 0 });
@@ -1437,7 +1438,7 @@ const scan = (t) => {
       console.log("WEB_DROP_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
-  if (/^(Malloc|Calloc|Realloc)\b.* returns null: /.test(t.trim())) _oomAt = performance.now();
+  if (OOM_LINE.test(t.trim())) _oomAt = performance.now();
   { const m = /^OPEN_MISSING (\d+)$/.exec(t.trim()); if (m) { openedFine(); if (+m[1] && _offerFolder) offerOpenFolder(+m[1]); _offerFolder = false; } }
   if (/^OPEN_REQ failed/.test(t.trim())) try { localStorage.removeItem(OPENING_KEY); } catch (_) { /* no storage */ }
   /* 4. 12.: otevření .blend (File ▸ Open bez prohlížeče) / import přes systémový výběr (U3) selhal — výjimka z Pythonu, Blender ji v UI neukáže. */
