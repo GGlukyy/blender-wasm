@@ -55,6 +55,7 @@
 /demo/public/manifest.json
 /demo/public/source.json
 /demo/public/wgsl-cache.json
+/demo/public/pipe-seed.json
 
 # misc
 *.o
