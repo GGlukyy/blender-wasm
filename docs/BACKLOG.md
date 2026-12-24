@@ -1,3 +1,12 @@
+## G19 - GPU process memory (Gemini Carbon 24. 12., `docs/GPU_MEMORY_ANALYSIS.md`; all MB numbers are ESTIMATES, nothing measured or checked by the supervisor) - after G18 #10 #4 #5
+Measure before building, in this order (JS switches only, no wasm build), scenes treemoss + sp40 + default, lean sim iPad and PC, `gpu_priv` + time until Material Preview is ready:
+- [ ] **P1 shader modules are never released** (`ovrPatch` / `specCache` in main.js pins every specialized module, WebGPUShader every original one). Claimed 1-2 GB of the 4 GB in the iPad sim. Experiment `?drop_smod=1` as described there. Saves < 200 MB -> write it down and drop the idea. Watch: a later pipeline miss has to work, error messages, G18 #10 fix touches the same place.
+- [ ] **P2** 12 -> 4 parallel pipeline compiles on PC (`?pmax=`): peak memory vs ready time. No effect on the iPad (already 1).
+- [ ] P6 do not compile shadow variants when shadows are off (iPad): claimed 25-33 % faster first Material Preview. Toggle shadows on afterwards must still work.
+- [ ] P7 free the CPU copy of static vertex buffers after the upload like Vulkan does. Check first against the P9 / CPU-readback users (GPU subdiv fallback, point expansion in `record_draw` reads `cpu_data()`!).
+- [ ] P3, P4, P5 only if P1 + P2 leave something to gain.
+- Real iPad unknown: Safari's GPU process may behave differently from Chrome's; ask Lukas for one check with a big scene when a win is deployed.
+
 ## G18 - WebGPU backend audit (Gemini Carbon 24. 12., `docs/WEBGPU_BACKEND_AUDIT.md`, 15 findings)
 Supervisor checked in the fork (237a368) only: `swizzle_set` is empty (#2), `WebGPUStorageBuf::copy_sub` is an empty stub (#11). The visible effects are NOT checked. Failing test first, compare with desktop; "not confirmed" is a fine result (#1 contradicts what Lukas sees on the iPad: vertex dots are visible there; #3 contradicts vpcomp PASS of 23. 12.: check which nodes really fail).
 Order by how many people meet it:
