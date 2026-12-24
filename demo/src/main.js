@@ -932,7 +932,7 @@ await orFail(Promise.all([
   loadZst(wasmName() + ".wasm.zst", "wasm", "Decompressing Blender").then((b) => { wasmBytes = b; }),
 ]));
 /* G15 #6: what Launch loads next, so that losing the network in between does not matter */
-if (_swWanted && navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: "precache", urls: [wasmName() + ".js", "wgsl-cache.json"] });
+if (_swWanted && navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: "precache", urls: [wasmName() + ".js", "wgsl-cache.json", ...(manifest["pipe-seed.json"] && wasmName() === "blender-pc" ? ["pipe-seed.json"] : [])] });
 if (zstdWorker) zstdWorker.terminate();
 window.__spStorage(); /* L6: downloads now cached */
 assetIndex = await orFail((async () => indexTar(assetsTar))());
@@ -3803,7 +3803,7 @@ window.Module = {
       constructor(url, opts) {
         if (opts && String(opts.name).startsWith("em-pthread") && !opts.type) {
           const abs = new URL(String(url), location.href).href;
-          url = URL.createObjectURL(new Blob(["globalThis.__PT_SEARCH=" + JSON.stringify(location.search) + ";globalThis.__PT_BASE=" + JSON.stringify(location.href) + ";globalThis.__PT_WARM=" + !!(manifest["pipe-seed.json"] && wasmName() === "blender-pc") + ";(" + ovrPatch + ")();importScripts(" + JSON.stringify(abs) + ");"],
+          url = URL.createObjectURL(new Blob(["globalThis.__PT_SEARCH=" + JSON.stringify(location.search) + ";globalThis.__PT_BASE=" + JSON.stringify(location.href) + ";globalThis.__PT_WARM=" + !!(manifest["pipe-seed.json"] && wasmName() === "blender-pc" && (navigator.deviceMemory || 8) >= 8) + ";(" + ovrPatch + ")();importScripts(" + JSON.stringify(abs) + ");"],
                                               { type: "text/javascript" }));
         }
         super(url, opts);

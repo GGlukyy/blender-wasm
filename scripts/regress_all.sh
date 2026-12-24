@@ -263,10 +263,15 @@ run vc_g18_vol env VC_LIM=1 scripts/viewcmp_win.sh g18_vol # volume grids used a
 run vc_g18_misc env VC_LIM=0.3 scripts/viewcmp_win.sh g18_misc # Sample Color, F12 motion blur of curves / points, draws without depth test
 run vc_wirenode env VC_LIM=1 scripts/viewcmp_win.sh wirenode # Wireframe shader node
 TAILN=22 run vc_vppass env VC_LIM=1 VC_KNOWN="${SIM_Q:+shadow diffuse_direct glossy_direct image}" scripts/viewcmp_win.sh vppass # every render pass in the viewport compositor (iPad profile: no shadows)
+TAILN=8 run vc_vpfeat env VC_LIM=1.2 VC_KNOWN="${SIM_Q:+hair dither}" scripts/viewcmp_win.sh vpfeat # 42 EEVEE + Solid scenes (iPad profile: half resolution, 16 samples)
+TAILN=8 run vc_edfeat env VC_LIM=1 scripts/viewcmp_win.sh edfeat # 38: Grease Pencil, Image / UV / Node / Sequencer / animation editors
+TAILN=8 run vc_ovfeat env VC_LIM=1 scripts/viewcmp_win.sh ovfeat # 30: overlays of every object type
+TAILN=8 run vc_f12feat env VC_LIM=1 scripts/viewcmp_win.sh f12feat # 13: F12 passes, Cryptomatte, border, panorama, DoF
 [ -z "$SIM_Q" ] && run v2_tr scripts/v2_tr_win.sh # H79: SSS plane lit from behind
 run previews scripts/previews_win.sh # Preview panels of material / light / world do not freeze Blender
 run died scripts/died_win.sh # Blender that dies says so
 [ -z "$SIM_Q" ] && run rt_refl scripts/rt_refl_win.sh # raytraced reflections per denoise setting, hair attributes = desktop
+[ -z "$SIM_Q" ] && run pipewarm env TEST=pipewarm Q= scripts/asyncpipe_win.sh # 24. 12.: built-in EEVEE pipelines compile in the background after the start
 run asyncpipe env TEST=asyncpipe scripts/asyncpipe_win.sh # materials compile in the background, same picture as before
 run asyncrisk env TEST=asyncrisk scripts/asyncpipe_win.sh # F12, undo, delete, open a file while they compile
 run h89 env TEST=h89 scripts/asyncpipe_win.sh # volumes do not flicker while two fingers zoom
