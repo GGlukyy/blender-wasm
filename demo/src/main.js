@@ -1123,6 +1123,19 @@ const showGpuLost = (reason, msg) => {
  * Shown when its main loop stands still for 3 s after the error, taken back when it moves again. */
 const OOM_LINE = /^(Malloc|Calloc|Realloc)\b.* returns null: /; /* not in the condition: minified it starts a statement, vite's lexer takes the / for a division and the release build fails */
 let _oomAt = 0;
+/* Blender goes on after a refused allocation, but the last step is missing (no mesh, no undo step…) and nothing said why. */
+let _oomSaid = -1e9;
+const warnOom = () => {
+  if (performance.now() - _oomSaid < 60000) return;
+  _oomSaid = performance.now(); telEvent("oom_refused", {});
+  setTimeout(() => {
+    if (document.getElementById("blender-died")) return;
+    document.getElementById("oom-warn")?.remove();
+    const n = document.createElement("div"); n.id = "oom-warn"; n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99997;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:92vw";
+    n.append("⚠️ The memory is full, Blender could not finish the last step. Save your work now, then undo or make the scene smaller (lower Subdivision, smaller textures) and reload the page. ");
+    const x = document.createElement("button"); x.textContent = "✕"; x.style.cssText = "margin-left:6px;font-size:15px"; x.onclick = () => n.remove(); n.append(x); document.body.appendChild(n);
+  }, 500);
+};
 const showDied = (why) => {
   telEvent("died", { why, oom: _oomAt ? 1 : 0 });
   const f = () => { try { return window.Module._blender_web_main_steps(); } catch (_) { return -1; } };
@@ -1438,7 +1451,7 @@ const scan = (t) => {
       console.log("WEB_DROP_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
-  if (OOM_LINE.test(t.trim())) _oomAt = performance.now();
+  if (OOM_LINE.test(t.trim())) { _oomAt = performance.now(); warnOom(); }
   { const m = /^OPEN_MISSING (\d+)$/.exec(t.trim()); if (m) { openedFine(); if (+m[1] && _offerFolder) offerOpenFolder(+m[1]); _offerFolder = false; } }
   if (/^OPEN_REQ failed/.test(t.trim())) try { localStorage.removeItem(OPENING_KEY); } catch (_) { /* no storage */ }
   /* 4. 12.: otevření .blend (File ▸ Open bez prohlížeče) / import přes systémový výběr (U3) selhal — výjimka z Pythonu, Blender ji v UI neukáže. */

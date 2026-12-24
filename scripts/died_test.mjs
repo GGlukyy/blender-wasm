@@ -24,8 +24,11 @@ await page.goto("chrome://crash").catch(() => {}); await wait(1500); t = await n
 const note = await txt("#opening-crashed-note"); check("killed while opening: said at the next start", /“miss\.blend” \([\d.]+ MB\)/.test(note), note);
 /* a short stall with an unrelated error is not a death */
 await page.evaluate(() => setTimeout(() => { throw new Error("test"); }, 0)); await wait(6000); check("a harmless error: no bar", !(await page.locator("#blender-died").count()));
-/* memory full → abort */
-page.evaluate(() => window.__fsw("/tmp/g13_cmd", "L = []\nfor i in range(12):\n    m = bpy.data.meshes.new('m%d' % i); m.vertices.add(60000000); L.append(m)\nr = 'survived'")).catch(() => {});
+/* one step does not fit: Blender refuses it and goes on, the page says so */
+await t.py("L = []\nfor i in range(8):\n    m = bpy.data.meshes.new('m%d' % i); m.vertices.add(60000000); L.append(len(m.vertices))\nr = L", 90); await wait(1500);
+const warn = await txt("#oom-warn"); check("a step that does not fit: Blender lives and says it", /memory is full/i.test(warn) && (await t.py("r = 1")) === 1 && !(await page.locator("#blender-died").count()), warn.slice(0, 80));
+/* no memory at all → it stops */
+page.evaluate(() => window.__fsw("/tmp/g13_cmd", "L = []\ntry:\n    while True: L.append(bytearray(1000000))\nexcept MemoryError: pass\nr = str(bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=8))")).catch(() => {});
 const bar = await until(async () => (await page.locator("#blender-died").count()) && (await page.locator("#blender-died").textContent()), 90); check("memory full: the bar", /ran out of memory/.test(bar || ""), bar || t.lines.slice(-3));
 await page.screenshot({ path: "out/died.png" }).catch(() => {}); await page.locator("#blender-died button").click({ timeout: 3000 }).catch(() => {}); await wait(3000);
 check("Reload works", await until(() => page.evaluate(() => !!document.querySelector("button") && !document.getElementById("blender-died")).catch(() => false), 60));
