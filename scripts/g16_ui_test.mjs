@@ -43,9 +43,11 @@ if (!only || only === "save") {
   await page.evaluate(() => { window.__nopick = true; });
   let r = await t.py(`import shutil
 os.makedirs('/mnt/lost', exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath='/mnt/lost/a.blend'); shutil.rmtree('/mnt/lost'); bpy.ops.object.empty_add(); r = str(bpy.ops.wm.save_mainfile('EXEC_DEFAULT'))`, 30); await wait(1200);
+  /* Safari / Firefox have no folder picker: the file is downloaded */ if (/webkit_sim=1/.test(Q)) check("File > Save, folder gone: downloads", /FINISHED/.test(r || ""), r); else {
   check("File > Save, folder gone: no error, asks for a folder", !/^ERR/.test(r || "") && (await page.evaluate(() => window.__picks)) === 1, [r, await page.evaluate(() => window.__picks)]);
   await page.evaluate(() => { window.__nopick = false; }); await t.py(CT + "with bpy.context.temp_override(window=w, area=a, region=rg): r = str(bpy.ops.wm.save_as_mainfile('INVOKE_DEFAULT', copy=True))", 20);
   const c = await until(() => t.py("r = [(x.spaces[0].active_operator.bl_idname, bool(x.spaces[0].active_operator.properties.copy)) for w in bpy.context.window_manager.windows for x in w.screen.areas if x.type == 'FILE_BROWSER' and x.spaces[0].active_operator]").then((v) => v && v.length ? v : null), 5); check("Save Copy stays Save Copy after the folder is picked", c && c[0][1] === true, c);
+  }
   await t.py("for w in bpy.context.window_manager.windows:\n    for a in w.screen.areas:\n        if a.type == 'FILE_BROWSER':\n            with bpy.context.temp_override(window=w, area=a, region=a.regions[-1]): bpy.ops.file.cancel()\nr = 1"); await wait(800);
 }
 check("no Python error", !t.saw(/^Traceback/)); await finish("g16_ui");
