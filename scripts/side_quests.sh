@@ -13,13 +13,22 @@ export GIT_LFS_SKIP_SMUDGE=1
 mkdir -p "$LOGS"
 trap 'exit 130' INT TERM HUP
 [ -d "$WEB/.git" ] || git clone -q "$(git -C "$SRC" remote get-url origin)" "$WEB" || { echo "!!! clone of blender-wasm failed"; exit 1; }
-if [ ! -d "$FORK/.git" ]; then
-  echo "Copying the Blender source (once, a few minutes)..."
-  git clone -q --no-tags "file://$SRC/blender" "$FORK" || { echo "!!! clone of the fork failed"; rm -rf "$FORK"; exit 1; }
+# The fork is a second worktree: shares the objects of the loop's clone (which is shallow / partial, a normal clone of it fails), own files + index.
+HEADREF=$(git -C "$SRC/blender" rev-parse HEAD) || { echo "!!! $SRC/blender is not a git clone"; exit 1; }
+if [ ! -e "$FORK/.git" ]; then
+  echo "Writing the Blender source to $FORK (once, a few minutes)..."
+  rm -rf "$FORK"; git -C "$SRC/blender" worktree prune
+  git -C "$SRC/blender" worktree add -f --detach "$FORK" "$HEADREF" > "$LOGS/fork.log" 2>&1 || { echo "!!! worktree of the fork failed:"; tail -8 "$LOGS/fork.log"; exit 1; }
+else
+  git -C "$FORK" checkout -q --detach "$HEADREF" || echo "    (fork copy not updated, using the old one)"
 fi
 REF=$(sed -n 's/^BLENDER_REF *:= *//p' "$WEB/Makefile" | head -1)
-git -C "$FORK" fetch -q "file://$SRC/blender" HEAD && git -C "$FORK" checkout -q --detach FETCH_HEAD || echo "    (fork copy not updated, using the old one)"
-git -C "$FORK" rev-parse -q --verify v5.3.1 >/dev/null || git -C "$FORK" fetch -q --depth 1 https://github.com/blender/blender.git refs/tags/v5.3.1:refs/tags/v5.3.1 || echo "    (tag v5.3.1 missing: reviews use the git log instead)"
+if ! git -C "$FORK" rev-parse -q --verify v5.3.1 >/dev/null; then
+  # our merge of the tag has it as 2nd parent; fetching with --depth would cut the history of the shared repo
+  base=$(git -C "$FORK" log -1 --format=%P --grep="^Merge tag 'v5.3.1'" | cut -d' ' -f2)
+  if [ -n "$base" ] && git -C "$FORK" cat-file -e "$base^{tree}" 2>/dev/null; then git -C "$FORK" tag v5.3.1 "$base"
+  else git -C "$FORK" fetch -q --depth 1 https://github.com/blender/blender.git refs/tags/v5.3.1:refs/tags/v5.3.1; fi || echo "    (tag v5.3.1 missing: reviews use the git log instead)"
+fi
 echo "Fork copy: $(git -C "$FORK" log -1 --format='%h %s' | cut -c1-90)   (Makefile: ${REF:0:11})"
 TOOLS=(Read Grep Glob Write Edit "Bash(git log *)" "Bash(git show *)" "Bash(git diff *)" "Bash(git grep *)" "Bash(git blame *)" "Bash(git -C ../blender log *)" "Bash(git -C ../blender show *)" "Bash(git -C ../blender diff *)" "Bash(git -C ../blender grep *)" "Bash(git -C ../blender blame *)" "Bash(rg *)" "Bash(grep *)" "Bash(ls *)" "Bash(wc *)" "Bash(head *)" "Bash(tail *)")
 
