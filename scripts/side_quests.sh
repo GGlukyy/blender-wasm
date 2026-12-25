@@ -5,7 +5,7 @@
 # Stop: Ctrl+C.   Env: MODEL, EFFORT, SIDE (folder)
 set -u
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-SIDE="${SIDE:-$HOME/side}"; MODEL="${MODEL:-claude-opus-5-6}"; EFFORT="${EFFORT:-xhigh}"
+SIDE="${SIDE:-$HOME/side}"; MODEL="${MODEL:-claude-opus-5-6}"; EFFORT="${EFFORT:-high}"
 DEADLINE_STR="${1:?deadline, e.g. \"2026-12-26 20:00\"}"; DEADLINE=$(date -d "$DEADLINE_STR" +%s) || exit 1
 WEB="$SIDE/blender-wasm"; FORK="$SIDE/blender"; LOGS="$SIDE/logs"
 unset WEEKEND_DEADLINE RUN_DEADLINE
