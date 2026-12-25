@@ -1,3 +1,16 @@
+# RUN Thu 24. 12. 12:54 → Fri 25. 12. 12:00 (Opus 5.6, QUIET) — G18 (WebGPU backend) finished, 120 viewport scenes compared with desktop
+Výsledek: 🟡 @RESULT@
+**Lukáš: publish `scripts/publish_pages.sh`** (this package contains the one from 24. 12. morning too).
+*Co jsem udělal* (details + numbers: BACKLOG top, G18 + "Viewport sweeps"); every row = failing picture test first, now = desktop 5.3.1:
+- **Whole view black** with an ordinary PBR material of 16+ image textures (Alpha Blended: 8+): fixed, 20 textures = desktop. A pipeline the browser rejects can cost one frame now, never the view.
+- **iPad**: Alt+B clipping region hid the object (Solid, Wireframe, Edit Mode); planar light probe did nothing; every Glare type of the viewport compositor did nothing.
+- **Every device, never reported by anybody**: Grease Pencil material with dots or squares hung the GPU (all lost); Cryptomatte in the viewport compositor crashed Blender; viewport motion blur smeared the whole view while the animation plays; volumes (VDB / geometry nodes) were red in Solid and 1/3 too thin through an Attribute node; Mist + value AOV empty in the viewport compositor; F12 motion blur of hair + point clouds; baked light probes slightly off.
+- **New: Wireframe shader node** (was "impossible in WebGPU") and **baking of light probe volumes** (5 s, = desktop).
+- **RAM**: vertex buffers keep no second copy in the heap: 1M triangles -40 MB (iPad profile), Edit Mode -46 MB.
+- **PC, cold browser**: the first Material Preview froze 2.7 s (Shading workspace up to 7.5 s), now 0.4 s: the pipelines compile in the background after the start (+300 MB GPU memory in Solid, only with 8+ GB RAM, Chrome).
+- Dev: `scripts/vclib.py` (one line = one scene, web + desktop), `?wgslsub=`, `scripts/wgsl_prune.py`.
+@PROOF@
+
 # RUN Wed 23. 12. 13:06 → Thu 24. 12. 12:00 (Opus 5.6, QUIET) — real files, volumes, selection, passes; everything compared with desktop 5.3.1
 Výsledek: 🟡 PC + sim ✅: Stage 6 + 7 done, full PC regress + 107 sim sections green, new builds in `demo/public`, package ready in `out/pages`. iPad: only what you confirmed on 23. 12. (dots gone, touch smoother).
 **Lukáš: publish `scripts/publish_pages.sh`** (volumes, selection, Render Animation, freezes: all of it is only in the new package).
