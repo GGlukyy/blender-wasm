@@ -34,6 +34,7 @@ page.on("console", async (m) => { const w = m.text().match(/^OPS want (\S+)/); i
 /* OPS_BARGS: další argumenty Blenderu před --python-expr (např. "--debug-memory", "--threads 1"); OPS_MAXS: strop čekání v s (výchozí 280). */
 await page.addInitScript((a) => { window.__BARGS = [...a.extra, "--python-expr", a.expr]; }, { extra: (process.env.OPS_BARGS || "").split(" ").filter(Boolean), expr });
 await page.goto("http://localhost:5173/" + (process.env.Q ? "?" + process.env.Q : ""), { waitUntil: "load" });
+if (process.env.OPS_SHOTDIR || process.env.OPS_SHOT) await page.addStyleTag({ content: "#export-bar { visibility: hidden }" }); /* pictures of Blender, the bar of the page (files a test wrote) would cover it */
 await page.locator("#gpu-ack").check({ timeout: 2000 }).catch(() => {});
 await page.getByRole("button", { name: /Launch Blender/ }).click();
 for (let i = 0; i < +(process.env.OPS_MAXS || 280) && !done && !dead; i++) await new Promise(r => setTimeout(r, 1000));
