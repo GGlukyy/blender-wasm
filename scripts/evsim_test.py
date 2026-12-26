@@ -40,7 +40,8 @@ def DR(ps, m='', b='LEFTMOUSE', n=6):
         for i in range(1, n + 1): r.append(lambda a=a, c=c, i=i: ev('MOUSEMOVE', 'NOTHING', lambda: tuple(int(x + (y - x) * i / n) for x, y in zip(a(), c())), m))
     return r + [lambda: ev(b, 'RELEASE', ps[-1], m)]
 def W(up, n=1): return [lambda: ev('WHEELUPMOUSE' if up else 'WHEELDOWNMOUSE', 'PRESS')] * n
-WAIT = [None] * 4
+FAST = bool(os.environ.get('EV_FAST') or globals().get('EV_FAST_', ''))   # a user in a hurry: no rest between the events (finds answers that come from an older state)
+WAIT = [None] * (0 if FAST else 4)
 def PY(f): return [f]
 # ---- scenes
 def view(axis='FRONT', persp=False, dist=8):
@@ -49,6 +50,7 @@ def view(axis='FRONT', persp=False, dist=8):
 def base(axis='FRONT', kind='cube', mode=None, sel='SELECT', smode=(True, False, False), persp=False, dist=8, cuts=0):
     def f():
         O.wm.read_homefile(use_factory_startup=True); bpy.context.preferences.view.show_splash = False
+        if FAST: bpy.context.preferences.view.smooth_view = 0
         for o in list(D.objects): D.objects.remove(o)
         with ov():
             view(axis, persp, dist); area().spaces[0].overlay.show_floor = False
@@ -200,7 +202,7 @@ def tick():
         if st['q']:
             f = st['q'].pop(0)
             if f: f()
-            if st['q']: return 0.03
+            if st['q']: return 0.004 if FAST else 0.03
             return 0.25
         if st['i'] >= 0 and not st.get('esc'):
             for l in canon(): out('EV', names[st['i']], l)

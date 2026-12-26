@@ -268,6 +268,7 @@ TAILN=8 run vc_vpfeat env VC_LIM=1.2 VC_KNOWN="${SIM_Q:+hair dither}" scripts/vi
 TAILN=8 run vc_edfeat env VC_LIM=1 scripts/viewcmp_win.sh edfeat # 38: Grease Pencil, Image / UV / Node / Sequencer / animation editors
 TAILN=8 run vc_ovfeat env VC_LIM=1 scripts/viewcmp_win.sh ovfeat # 30: overlays of every object type
 TAILN=8 run vc_f12feat env VC_LIM=1 scripts/viewcmp_win.sh f12feat # 13: F12 passes, Cryptomatte, border, panorama, DoF
+run vc_shlights env VC_LIM=1 scripts/viewcmp_win.sh shlights # F12 with up to 25 lights: no shadow missing (the loop stops early)
 # 26. 12. (side quests 01 + 02)
 [ -z "$SIM_Q" ] && for v in v2_cancel v2_export_watch v2_movie_bad; do run $v scripts/${v}_win.sh; done # video: Esc, one download offer after the last frame, red bar for a missing codec
 TAILN=30 run s2_anim env TEST=s2_anim scripts/asyncpipe_win.sh # Render Animation + Playblast are jobs (Esc, undo, video, File Output node, scripts, cloth), Shift + click while busy, context
