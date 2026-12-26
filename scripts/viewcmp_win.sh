@@ -5,10 +5,10 @@ N=${1:?test name}
 export Q WSLENV="Q${WSLENV:+:$WSLENV}"
 U=${WINUSER:-$(ls /mnt/c/Users | grep -v -i -E 'public|default|all users|desktop.ini' | head -1)}; W=/mnt/c/Users/$U/p2win; ROOT=$(cd "$(dirname "$0")/.." && pwd); S=$ROOT/scripts; B=$HOME/ref/blender-linux
 cp "$S/ops_test.mjs" "$W/"; python3 -I -c "import sys,base64; s=open(sys.argv[1]).read(); s=(open(sys.argv[4]).read().replace('@ONLY@',sys.argv[5])+chr(10)+s) if s.startswith('#VCLIB') else s; s=s.replace('@IRR@', base64.b64encode(open(sys.argv[3],'rb').read()).decode()) if '@IRR@' in s else s; open(sys.argv[2],'w').write(s)" "$S/${N}_test.py" "$W/${N}_test.py" "$S/testdata/irr_baked.blend" "$S/vclib.py" "$VC_ONLY"; OW=out/vcmp/$N; OD=out/vcmp/${N}_desk; RW=$ROOT/out/win/viewcmp/$N; RD=${RW}_desk; mkdir -p "$W/$OW" "$W/$OD" "$RW" "$RD"; rm -f "${W:?}/$OW"/*.png "${RW:?}"/*.png; LOG=$ROOT/out/win/viewcmp/$N.log
-(cd "$W" && cmd.exe /c "set OPS_SHOTDIR=out\\vcmp\\$N&& set OPS_MAXS=${VC_MAXS:-600}&& set OPS_ALL=1&& set OPS_LINE=${OPS_LINE:-300}&& set OPS_PY=${N}_test.py&& set PW=playwright-core&& set CHROME=C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe&& node ops_test.mjs" 2>&1 | tr -d '\r' > "$LOG")
+(cd "$W" && cmd.exe /c "set OPS_SHOTDIR=out\\vcmp\\$N&& set OPS_MAXS=${VC_MAXS:-600}&& set OPS_ALL=1&& set OPS_LINE=${OPS_LINE:-300}&& set OPS_PY=${N}_test.py${OPS_BARGS:+&& set OPS_BARGS=$OPS_BARGS}&& set PW=playwright-core&& set CHROME=C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe&& node ops_test.mjs" 2>&1 | tr -d '\r' > "$LOG")
 [ -n "$VC_ONLY" ] && [ -z "$VC_DESK" ] && VC_SKIPDESK=1
 if [ -z "$VC_SKIPDESK" ] && { [ -n "$VC_DESK" ] || [ ! -e "$RD/.done" ] || [ "$S/${N}_test.py" -nt "$RD/.done" ]; }; then
-  (cd "$W"; export RT_DIR="C:\\Users\\$U\\p2win\\out\\vcmp\\${N}_desk" WSLENV=RT_DIR DESK_SEC=600; NODE_OPTIONS= "$S/desk_gui.sh" --factory-startup --window-geometry 0 0 1400 850 --python ${N}_test.py | grep -a "ERR\|DONE"); cp "$W/$OD"/*.png "$RD/" && [ -z "$VC_ONLY" ] && touch "$RD/.done"
+  (cd "$W"; export RT_DIR="C:\\Users\\$U\\p2win\\out\\vcmp\\${N}_desk" WSLENV=RT_DIR DESK_SEC=600; NODE_OPTIONS= "$S/desk_gui.sh" --factory-startup $OPS_BARGS --window-geometry 0 0 1400 850 --python ${N}_test.py | tee "$RD/desk${VC_ONLY:+_only}.log" | grep -a "ERR\|DONE"); cp "$W/$OD"/*.png "$RD/" && [ -z "$VC_ONLY" ] && touch "$RD/.done"
 fi
 cp "$W/$OW"/*.png "$RW/"; NAMES=$(grep -ao "OPS shot [A-Za-z0-9_]*" "$LOG" | cut -d" " -f3 | grep -v "^warm$" | sort -u | tr "\n" " ")
 grep -a "OPS ERR\|Traceback\|unresolved\|OPS_TIMEOUT\|translate FAILED\|DISPATCH skipped" "$LOG" | sort | uniq -c | head
@@ -21,5 +21,12 @@ for n in '$NAMES'.split():
     except Exception as e: print('RT BAD', n, 'no picture'); bad = 1; continue
     d = np.abs(a - b); m = [np.round(x.mean((0, 1)), 1).tolist() for x in (a, b)]; ok = d.mean() < ${VC_LIM:-3}; bad |= not ok and n not in K
     print('RT', 'ok  ' if ok else 'known' if n in K else 'BAD ', n, 'mean diff %.2f' % d.mean(), 'web', m[0], 'desktop', m[1])
+# 'OPS num <name> n <count> moved <count> sum <x> max <y>' lines: web = desktop within VC_NUM (default 5 %)
+import re, os
+def nums(p): return {m[1]: [float(x) for x in m[2].replace('moved', '').replace('sum', '').replace('max', '').split()] for m in re.finditer(r'OPS num (.+?) n (\d.*)', open(p, errors='replace').read())} if os.path.exists(p) else {}
+W, D = nums('$LOG'), nums('$RD/desk.log') or nums('$RD/desk_only.log'); T = ${VC_NUM:-.05}
+for n in W:
+    w, d = W[n], D.get(n); near = d and w[0] == d[0] and all(abs(x - y) <= T * max(abs(x), abs(y)) + 1e-3 * (i == 3) + 3 * (i == 1) for i, (x, y) in enumerate(zip(w, d)))
+    if not near: known = n.split('.')[0] in K or n in K; bad |= not known; print('RT', 'known' if known else 'BAD ', 'num', n, 'web', w, 'desktop', d)
 print('RT', ('FAIL $N' if bad else 'PASS $N') + ' (%d pictures)' % len('$NAMES'.split()))" 2>&1 | grep -a "^RT" | sed 's/^RT //' | tee "$ROOT/out/win/viewcmp/$N.cmp"
 grep -q "^PASS" "$ROOT/out/win/viewcmp/$N.cmp"

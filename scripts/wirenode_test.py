@@ -1,3 +1,4 @@
+#VCLIB
 # Wireframe shader node (H75): WebGPU has no barycentric coordinates, they come from a generated mesh attribute (viewcmp_win.sh wirenode, VC_LIM=1).
 import bpy, sys, os
 from mathutils import Quaternion
@@ -20,29 +21,14 @@ def scene(add, m, edit=False, dist=6):
         add(); o = bpy.context.object; o.data.materials.append(m())
         if edit: bpy.ops.object.mode_set(mode='EDIT')
     return f
-O = bpy.ops.mesh
-def cube(): O.primitive_cube_add(size=2.4)
-def cyl(): O.primitive_cylinder_add(vertices=11, radius=1.5, depth=1.2)
+OM = bpy.ops.mesh
+def cube(): OM.primitive_cube_add(size=2.4)
+def cyl(): OM.primitive_cylinder_add(vertices=11, radius=1.5, depth=1.2)
 def star():
     import math
     v = [((1.8 if i % 2 else .8) * math.cos(i * math.pi / 7), (1.8 if i % 2 else .8) * math.sin(i * math.pi / 7), 0) for i in range(14)]; me = bpy.data.meshes.new('s'); me.from_pydata(v, [], [list(range(14))]); o = bpy.data.objects.new('s', me); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o
-def monkey(): O.primitive_monkey_add(size=3)
+def monkey(): OM.primitive_monkey_add(size=3)
 def sub(): cube(); m = bpy.context.object.modifiers.new('s', 'SUBSURF'); m.levels = 2
-def grid(): O.primitive_grid_add(x_subdivisions=9, y_subdivisions=7, size=3.5)
+def grid(): OM.primitive_grid_add(x_subdivisions=9, y_subdivisions=7, size=3.5)
 S = [('warm', scene(cube, mat)), ('w_cube', scene(cube, mat)), ('w_ngon', scene(cyl, mat)), ('w_star', scene(star, mat)), ('w_monkey', scene(monkey, mat, dist=7)), ('w_subsurf', scene(sub, mat)), ('w_grid_edit', scene(grid, mat, True)), ('w_pixel', scene(monkey, lambda: mat(3.0, True), dist=7)), ('w_blend', scene(monkey, lambda: mat(.06, False, True), dist=7))]
-Q = [('warm', 2.0)] + [x for n, f in S for x in ((f, 3.0 if DESK else 20.0 if n == 'warm' else 8.0), (n, .8))]
-def tick():
-    x, w = Q.pop(0)
-    try:
-        if callable(x):
-            with bpy.context.temp_override(**ctx()): x()
-            ctx()['area'].tag_redraw()
-        elif DESK:
-            with bpy.context.temp_override(**ctx()): bpy.ops.screen.screenshot(filepath=os.path.join(D, x + '.png'))
-            out('shot', x)
-        else: out('shot', x)
-    except Exception as e: out('ERR', x if isinstance(x, str) else getattr(x, '__name__', ''), repr(e)[:300])
-    if Q: return w
-    out('OPS_DONE'); print('OPS_DONE', flush=True)
-    if DESK: bpy.ops.wm.quit_blender()
-bpy.app.timers.register(tick, first_interval=7.0)
+run(S, web=9)

@@ -12,14 +12,16 @@ c = bpy.data.objects['Cube']; c.location.x = 0; c.keyframe_insert('location', fr
 sc.render.image_settings.media_type = 'VIDEO'; sc.render.image_settings.file_format = 'FFMPEG'
 sc.render.ffmpeg.format = 'MPEG4'; sc.render.ffmpeg.codec = 'H264'; sc.render.filepath = '/tmp/vxc1_'
 def _f(*a): print('VXF', flush=True)
-bpy.app.handlers.render_complete.append(_f)
-def _go():
-    bpy.ops.render.render(animation=True)
+bpy.app.handlers.render_post.append(_f)
+def _inv():
+    w = bpy.context.window_manager.windows[0]
+    with bpy.context.temp_override(window=w, area=w.screen.areas[0]): bpy.ops.render.render('INVOKE_DEFAULT', animation=True)
+def _go(): _inv()
 bpy.app.timers.register(_go, first_interval=12.0)
 import glob
 def _second():
     sc.frame_end = 6; sc.render.filepath = '/tmp/vxc2_'
-    bpy.ops.render.render(animation=True)
+    _inv()
     def _chk():
         g = glob.glob('/tmp/vxc2_*.mp4')
         try:
@@ -40,5 +42,5 @@ for (let i = 0; i < 300; i++) { if ((await page.evaluate(() => window.__BGUI__ |
 let pressed = false;
 for (let i = 0; i < 200 && !c2; i++) { if (esc && !pressed) { await page.mouse.move(700, 450); await page.keyboard.press("Escape"); pressed = true; } await new Promise(r => setTimeout(r, 1000)); }
 console.log("frames rendered", nf, "esc", pressed, "second:", c2);
-console.log(pressed && c2 && /VXC2 6/.test(c2) && nf < 40 + 6 + 2 ? "PASS: v2 cancel + nový render" : "FAIL: v2 cancel");
+console.log(pressed && c2 && /VXC2 6/.test(c2) && nf < 40 ? "PASS: v2 cancel + nový render" : "FAIL: v2 cancel");
 await browser.close();

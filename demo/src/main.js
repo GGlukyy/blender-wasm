@@ -2773,7 +2773,7 @@ def _export_watch():
     try:
         cur = _ew_scan()
         if _ew['snap'] is None: _ew['snap'] = cur; return 0.5
-        rendering = _time.time() - _ew['render_t'] < 5.0   # V2: video se zapisuje po snímcích → nenabízet rozepsaný soubor
+        rendering = bpy.app.is_job_running('RENDER') or _time.time() - _ew['render_t'] < 5.0   # V2: video se zapisuje po snímcích → nenabízet rozepsaný soubor
         for p, v in cur.items():
             if _ew['snap'].get(p) == v: continue
             if rendering and p.lower().endswith(_EW_VIDEO): _ew['pend'].pop(p, None); continue
@@ -3567,10 +3567,13 @@ window.Module = {
     const stats = (globalThis.__OVR_STATS = { specialized: 0, leftover: 0, modules: 0, ovModules: 0, pipes: 0 });
     const rep = () => { if (stats.specialized <= 3 || stats.specialized % 100 === 0) console.log("OVR_SPEC " + JSON.stringify(stats)); };
     const origCSM = P.createShaderModule;
+    /* G19 P1: a module with specialization constants is never used itself (specialize() makes the real one): the browser gets an empty one instead of
+     * compiling and keeping both. ?lazymod=0 = off. ?dropmod=<s>: specialized modules are forgotten when no pipeline was made for s seconds. */
+    const lazyMod = !/[?&]lazymod=0/.test(simQ), dropMod = +(/[?&]dropmod=(\d+)/.exec(simQ) || [])[1] || 0; let dropTimer = 0;
     P.createShaderModule = function (desc) {
-      const m = origCSM.call(this, desc);
+      const ov = desc && typeof desc.code === "string" && /\boverride\b/.test(desc.code), m = origCSM.call(this, ov && lazyMod ? { label: desc.label, code: "const unused = 0;" } : desc);
       stats.modules++;
-      if (desc && typeof desc.code === "string" && /\boverride\b/.test(desc.code)) {
+      if (ov) {
         let id = codeIds.get(desc.code); if (id === undefined) codeIds.set(desc.code, id = codeIds.size);
         srcOf.set(m, { desc, id }); stats.ovModules++;
       }
@@ -3615,6 +3618,7 @@ window.Module = {
         rep();
       }
       stage.module = mod;
+      if (dropMod) { clearTimeout(dropTimer); dropTimer = setTimeout(() => { console.log("MOD_DROP " + specCache.size); specCache.clear(); if (globalThis.gc) globalThis.gc(); }, dropMod * 1000); }
       delete stage.constants;
     };
     const origRP = P.createRenderPipeline, origCP = P.createComputePipeline;
@@ -3728,6 +3732,9 @@ window.Module = {
     /* G18 #10: one draw with an invalid pipeline drops the whole command buffer (black view). WebGPUContext::drop_bad_pipelines() asks for the count
      * at every frame and stops using the marked ones. */
     const bad = (pl) => { pl.__bad = true; globalThis.__badPipes = (globalThis.__badPipes | 0) + 1; return pl; };
+    /* test hook ?pipethrow=internal: the driver refuses the grid of the 3D view (an invalid pipeline without a validation error) */
+    const pipeInternal = (dev, d) => { if (!failTest || failTest[1] !== "internal" || !/grid/.test(d.label)) return null;
+      dev.pushErrorScope("validation"); const pl = origRP.call(dev, { ...d, vertex: { ...d.vertex, entryPoint: "nope" } }); dev.popErrorScope(); if (!/[?&]pipeold=1/.test(globalThis.__PT_SEARCH || location.search)) pl.__fakeInternal = { message: "simulated internal error" }; return pl; };
     P.createRenderPipeline = function (d) {
       const w = warmHit(this, d); if (w) return w;
       stats.pipes++;
@@ -3748,9 +3755,11 @@ window.Module = {
         if (failTest && failTest[1] === "all") throw new TypeError("Type error (simulated)");
         /* H26-C: name the shader whose pipeline Safari rejects (the plain gpuerr has no label) */
         const dev = this;
+        dev.pushErrorScope("internal"); /* the driver refuses a valid pipeline: invalid object, but no validation error */
         dev.pushErrorScope("validation");
-        const pl = origRP.call(this, d);
-        dev.popErrorScope().then((er) => {
+        const pl = pipeInternal(dev, d) || origRP.call(this, d);
+        Promise.all([dev.popErrorScope(), dev.popErrorScope()]).then(([v, n]) => {
+          const er = v || n || pl.__fakeInternal;
           if (er) bad(pl);
           if (er && (stats.pipeInvalid = (stats.pipeInvalid || 0) + 1) <= 10)
             note("PIPE_INVALID '" + d.label + "' tgts=" + (d.fragment && d.fragment.targets ? d.fragment.targets.map((x) => x ? x.format + (x.blend ? "+blend" : "") : "null") : "-") + " " + er.message.slice(0, 160));
@@ -3767,9 +3776,9 @@ window.Module = {
     /* Stage 6 (23. 12.): pipelines of materials in the viewport compile in the background (webgpu_async_pipeline.hh). Chrome compiles
      * them in parallel; WebKit (Safari 26, sim too) compiles inside the call and answers later: one at a time, Blender draws in between. */
     const origRPA = P.createRenderPipelineAsync, origCPA = P.createComputePipelineAsync, serial = sim || /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent);
-    const pq = []; let pRun = 0;
+    const pq = [], pMax = +(new URLSearchParams(globalThis.__PT_SEARCH || location.search).get("pmax")) || 12, pSlow = +(/[?&]pipeslow=(\d+)/.exec(simQ) || [])[1] || 0; /* test hook: every pipeline takes so many ms more */ let pRun = 0;
     const pNext = () => {
-      while (pq.length && pRun < (serial ? 1 : 12)) {
+      while (pq.length && pRun < (serial ? 1 : pMax)) {
         const q = pq.shift(); pRun++;
         const done = () => { pRun--; if (serial) setTimeout(pNext, 30); else pNext(); };
         let r;
@@ -3781,6 +3790,7 @@ window.Module = {
           if (failTest && failTest[1] === "all") throw new TypeError("Type error (simulated)");
           r = q.d.compute ? (sim ? Promise.resolve(origCP.call(q.dev, q.d)) : origCPA.call(q.dev, q.d)) : sim ? Promise.resolve(origRP.call(q.dev, q.d)) : origRPA.call(q.dev, q.d);
         } catch (e) { r = Promise.reject(e); }
+        if (pSlow) r = r.then((pl) => new Promise((res) => setTimeout(() => res(pl), pSlow)));
         r.then((pl) => { q.res(pl); done(); }, (e) => { note("PIPE_ASYNC '" + q.d.label + "' " + String(e && e.message || e).slice(0, 160)); q.rej(typeof GPUPipelineError === "function" && !(e instanceof GPUPipelineError) ? new GPUPipelineError(String(e), { reason: "validation" }) : e); done(); });
       }
     };
@@ -3790,9 +3800,9 @@ window.Module = {
       stats.cpipes = (stats.cpipes || 0) + 1;
       if (globalThis.__MEMTOP_PIPE__) globalThis.__MEMTOP_PIPE__(d, true);
       specialize(this, d.compute);
-      this.pushErrorScope("validation");
+      this.pushErrorScope("internal"); this.pushErrorScope("validation");
       const pl = origCP.call(this, d);
-      this.popErrorScope().then((er) => { if (er) { bad(pl); note("PIPE_INVALID '" + d.label + "' compute " + er.message.slice(0, 160)); } }, () => {});
+      Promise.all([this.popErrorScope(), this.popErrorScope()]).then(([v, n]) => { const er = v || n; if (er) { bad(pl); note("PIPE_INVALID '" + d.label + "' compute " + er.message.slice(0, 160)); } }, () => {});
       return pl;
     };
   };

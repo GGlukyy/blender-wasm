@@ -129,3 +129,8 @@
 - 24. 12. Python in tests: change the editor type of an area and use its regions in the SAME step = access violation on desktop. Switch first, operate in the next step (`at()` in vclib.py).
 - 24. 12. A test picture taken after a fixed time shows a half compiled scene in the sim: wait for `blender_web_pipelines_pending() == 0` ("OPS want" in ops_test.mjs).
 - 24. 12. `[ -s file ]` is false for an empty marker made with `touch` (viewcmp ran desktop every time).
+- 26. 12. `viewcmp` in the sim with shaders the GPU driver never saw: the picture 4 s after "nothing pending" is an OLD frame (the sim creates pipelines synchronously, the GPU process still compiles). Repairs itself after some seconds, no bug. Test cold shaders with `?wgslsub=` + random digits in a constant (1 h lost).
+- 26. 12. `--enable-event-simulate`: Blender ignores all REAL input, also the Esc that closes the splash: the first simulated click only closes it. vclib sends its own Esc.
+- 26. 12. A control file written twice before Blender reads it (`/tmp/g13_cmd` by `__fsw`, then `t.py`) = the first command is lost. Wait 0.7 s after a raw write.
+- 26. 12. Brushes from the essentials library are linked: `brush.texture = t` does nothing, without an error. `brush.asset_save_as(asset_library_reference='LOCAL')` first.
+- 26. 12. A loop that has to run "in a thread" on desktop: C++20 coroutine (`RE_RenderAnim`), upstream's body stays as it is, the main loop resumes it. Works with emscripten + `-fexceptions`.

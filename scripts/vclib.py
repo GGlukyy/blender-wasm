@@ -52,7 +52,10 @@ ONLY = '@ONLY@'.split()
 def run(S, desk=3.0, web=4.0, warm=10.0, first=7.0):
     # Web: ops_test.mjs takes the picture when all pipelines are compiled and 4 s later, then it writes /tmp/vc_ok.
     if ONLY and ONLY != ['@' + 'ONLY@']: S = S[:1] + [s for s in S[1:] if s[0] in ONLY]
-    Q = [('warm', 2.0)] + [x for n, fs in S for x in [(f, desk if DESK else warm if n == 'warm' else web) for f in (fs if isinstance(fs, tuple) else (fs,))] + [(n, .8)]]
+    def esc():
+        # The splash: with --enable-event-simulate Blender ignores the real Esc of ops_test.mjs.
+        if bpy.app.use_event_simulate: [bpy.context.window_manager.windows[0].event_simulate(type='ESC', value=v, x=20, y=20) for v in ('PRESS', 'RELEASE')]
+    Q = [(esc, 1.0), ('warm', 2.0)] + [x for n, fs in S for x in [(f, desk if DESK else warm if n == 'warm' else web) for f in (fs if isinstance(fs, tuple) else (fs,))] + [(n, .8)]]
     st = {'want': None}
     def tick():
         x, w = Q.pop(0)

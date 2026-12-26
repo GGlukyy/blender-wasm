@@ -1,5 +1,6 @@
 # 02 review_editors
 VERIFIED: 8 confirmed, 0 wrong, 0 unsure
+DONE 26. 12.: all findings fixed, see docs/BACKLOG.md "Side quests 01 + 02".
 
 Code reading only (both readers), nothing was run: no build, test or browser. CONFIRMED IN CODE = the second reader followed the path in today's files and found no caller, guard or open BACKLOG item that handles it; not that somebody saw it happen. Fork `7570f7a88f5` (= `BLENDER_REF`), master `728669e`. The first reader compared with tag v5.3.1; the second could not (git on the fork was not allowed), so commit names, dates and "Blender does it differently" by diff are the first reader's. Paths without a folder are in `../blender/source/blender/`.
 8 findings. #3, #4, #5, #7 have one root: Render Animation on the web is a loop of single F12 renders (`RE_RenderFrame`) from the main loop, not `RE_RenderAnim` and not a job.

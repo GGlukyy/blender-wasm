@@ -1,5 +1,6 @@
 # 01 review_gpu
 VERIFIED: 5 confirmed, 0 wrong, 0 unsure
+DONE 26. 12.: all findings fixed, see docs/BACKLOG.md "Side quests 01 + 02".
 
 Code reading only (both readers), nothing was run. CONFIRMED IN CODE = the second reader followed the path in today's files and found no caller, guard or BACKLOG item that handles it; not that somebody saw it happen. Fork `7570f7a88f5` (= `BLENDER_REF`), master `e3942a1`. `git log --since=2026-12-19 -- source/blender/gpu` = 22 commits (not re-checked: git on the fork was not allowed in the second session, same for every "new since / older than"). Paths without a folder are in `../blender/source/blender/gpu/webgpu/`.
 5 findings. New since 19. 12.: #5, half of #3, the hole in #4. #1 and #2 are older, but sit in code that G18 / P9 changed or declared fixed.

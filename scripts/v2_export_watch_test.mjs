@@ -12,7 +12,7 @@ c = bpy.data.objects['Cube']; c.location.x = 0; c.keyframe_insert('location', fr
 sc.render.image_settings.media_type = 'VIDEO'; sc.render.image_settings.file_format = 'FFMPEG'
 sc.render.ffmpeg.format = 'MPEG4'; sc.render.ffmpeg.codec = 'H264'; sc.render.filepath = '/tmp/vxw_'
 def _f(*a): print('VXF', flush=True)
-bpy.app.handlers.render_complete.append(_f)
+bpy.app.handlers.render_post.append(_f)
 def _go():
     bpy.ops.render.render(animation=True)
 bpy.app.timers.register(_go, first_interval=12.0)`;

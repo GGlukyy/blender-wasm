@@ -62,6 +62,7 @@ for (const m of ["SOLID", "MATERIAL", "RENDERED"]) {
   await shot(m.toLowerCase()); await bmem(m); await mem(m); if (!(await alive(200))) { rep("DEAD", m); if (!crashed) await stacks(browser).catch(() => {}); await end(); }
   await orbit(m); await t.py(`${NS}['rf_set']('SOLID'); r = 1`, 100);
 }
+if (process.env.RF_STOP === "view") await end();
 rep("bars", await bars());
 const get = async (p, out) => { const d = page.waitForEvent("download", { timeout: 120000 }).catch(() => null);
   const sz = await page.evaluate((x) => { try { const b = new Blob([window.Module.FS.readFile(x)]), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "x.bin"; a.click(); return b.size; } catch (e) { return String(e); } }, p);
