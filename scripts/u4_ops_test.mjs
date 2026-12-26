@@ -15,6 +15,7 @@ const CASES = [
   ["img", "image.open", "IMAGE_EDITOR", ["U4_img1.png"], count("images", "U4_img") + " == 1"], ["img2", "image.open", "IMAGE_EDITOR", ["U4_img1.png", "U4_img2.png"], count("images", "U4_img") + " == 2"], ["hdr", "image.open", "IMAGE_EDITOR", ["U4_hdr1.hdr"], count("images", "U4_hdr") + " == 1"],
   ["replace", "image.replace", "IMAGE_EDITOR", ["U4_img2.png"], "a.spaces.active.image.filepath.endswith('U4_img2.png')", "a.spaces.active.image = bpy.data.images.new('R', 4, 4)"],
   ["ref", "object.empty_image_add", "VIEW_3D", ["U4_img1.png"], "any(o.type == 'EMPTY' and o.data for o in bpy.data.objects)"],
+  ["plane", "image.import_as_mesh_planes", "VIEW_3D", ["U4_img1.png"], "any(o.type == 'MESH' and o.name.startswith('U4_img') for o in bpy.data.objects)"],
   ["font", "font.open", "VIEW_3D", ["U4_fnt1.woff2"], "len(bpy.data.fonts) == n0 + 1", "bpy.ops.object.text_add(); n0 = len(bpy.data.fonts)"],
   ["text", "text.open", "TEXT_EDITOR", ["U4_txt1.py"], "'U4_txt1.py' in bpy.data.texts"],
   ["strip_img2", "sequencer.image_strip_add", "SEQUENCE_EDITOR", ["U4_img1.png", "U4_img2.png"], "sum(len(s.elements) for s in (bpy.context.scene.sequence_editor.strips_all if bpy.context.scene.sequence_editor else [])) == 2", "", ", move_strips_after_add=False"],

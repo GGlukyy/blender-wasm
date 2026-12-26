@@ -2379,7 +2379,11 @@ window.addEventListener("drop", async (e) => {
   { const h = await handle; if (h && h.kind === "file") openHandles.set(blend || "/uploads/" + files[0].name, h); }
   log("dropped " + files.map((f) => f.name).join(", "));
   if (blend) openBlendDirect(blend);
-  else window.__fsw("/tmp/drop_req.txt", files.map((f) => "/uploads/" + f.name).join("\n"));
+  else { /* where: an image becomes a reference in the 3D View, a texture node in the Shader Editor … Blender does not see the cursor during the drag */
+    const c = document.getElementById("canvas"), r = c.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+    c.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true }));
+    window.__fsw("/tmp/drop_req.txt", ["@" + (x - r.left) / r.width + "," + (y - r.top) / r.height, ...files.map((f) => "/uploads/" + f.name)].join("\n"));
+  }
 });
 
 window.__blenderFileOpenHook = async () => {
@@ -3246,7 +3250,16 @@ try:
     if bpy.app.build_options.cycles and 'cycles' not in bpy.context.preferences.addons:
         import addon_utils; addon_utils.enable('cycles', default_set=True)
 except Exception: pass
-def _drop_one(fp):
+def _drop_media(fp, pos):
+    # image, movie, .vdb: Blender's own drop operator finds the handler of the editor under the cursor. False = this editor has none.
+    win = bpy.context.window_manager.windows[0]; x, y = pos[0] * win.width, (1 - pos[1]) * win.height
+    for a in win.screen.areas:
+        if not (a.x <= x < a.x + a.width and a.y <= y < a.y + a.height): continue
+        with bpy.context.temp_override(window=win, area=a, region=next(r for r in a.regions if r.type == 'WINDOW')):
+            d, n = os.path.split(fp); r = bpy.ops.wm.drop_import_file(directory=d + '/', files=[{'name': n}]); print('DROP_REQ', fp, a.type, r)
+            return r == {'FINISHED'}
+    return False
+def _drop_one(fp, pos=None):
     # H38: soubor přetažený na plátno (main.js): import jako FileHandlery desktopu, obrázky načíst
     ext = os.path.splitext(fp)[1].lower()
     imp = {'.obj': 'wm.obj_import', '.stl': 'wm.stl_import', '.ply': 'wm.ply_import', '.fbx': 'wm.fbx_import',
@@ -3255,7 +3268,8 @@ def _drop_one(fp):
     try:
         if ext in imp:
             mod, op = imp[ext].split('.'); r = getattr(getattr(bpy.ops, mod), op)(filepath=fp)
-        elif ext in ('.png', '.jpg', '.jpeg', '.exr', '.hdr', '.tif', '.tiff', '.bmp', '.tga', '.webp'):
+        elif pos and (ext in bpy.path.extensions_image or ext == '.vdb') and _drop_media(fp, pos): return
+        elif ext in bpy.path.extensions_image:
             r = bpy.data.images.load(fp, check_existing=True).name
         else:
             r = 'only uploaded to /uploads'
@@ -3319,7 +3333,8 @@ def _open_tick():
         if os.path.exists(p):
             with open(p) as f: fps = [x for x in f.read().split('\\n') if x]
             os.remove(p)
-            for fp in fps: _drop_one(fp)
+            pos = [float(x) for x in fps.pop(0)[1:].split(',')] if fps and fps[0].startswith('@') else None
+            for fp in fps: _drop_one(fp, pos)
     except Exception as e: print('OPEN_REQ failed', str(e).replace('\\n', ' '))
     return 0.3
 bpy.app.timers.register(_open_tick, first_interval=1.0, persistent=True)
