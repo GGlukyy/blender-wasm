@@ -196,7 +196,7 @@ SKIP = os.environ.get('EV_SKIP', globals().get('EV_SKIP_', '')).split(',')
 names = [n for n in CASES if (not ONLY or n in ONLY) and n not in SKIP and n != 'sc_undo']   # sc_undo: with simulated events desktop 5.3.1 AND the web stop there the same way (undo with real keys: undo / sculpt2 tests)
 FROM = os.environ.get('EV_FROM') or globals().get('EV_FROM_', '')   # go on after a crash
 if FROM in names: names = names[names.index(FROM) + 1:]
-st = {'i': -1, 'q': []}
+st = {'i': -1, 'q': []}; UNDO = EV_SET == '2' and bool(os.environ.get('EV_UNDO') or globals().get('EV_UNDO_', ''))
 def tick():
     try:
         if st['q']:
@@ -204,6 +204,12 @@ def tick():
             if f: f()
             if st['q']: return 0.004 if FAST else 0.03
             return 0.25
+        if UNDO and st['i'] >= 0 and st.get('esc') and st.get('un', 0) < 3:   # after ESC: what 2x undo and then 2x redo leave behind
+            st['un'] = st.get('un', 0) + 1
+            if st['un'] > 1:
+                for l in canon(): out('EV', names[st['i']], 'ur'[st['un'] - 2] + ' ' + l)
+            if st['un'] < 3: st['q'] = K(*(['c.Z'] if st['un'] == 1 else ['cs.Z']) * 2) + [None] * 6; return 0.03
+        st['un'] = 0 if st['i'] < 0 or st.get('un') == 3 or not st.get('esc') else st.get('un', 0)
         if st['i'] >= 0 and not st.get('esc'):
             for l in canon(): out('EV', names[st['i']], l)
             if EV_SET == '2': st['esc'] = 1; st['q'] = K('ESC', 'ESC') + [None] * 3; return 0.03   # a popup or modal operator left open + read_homefile from a timer = access violation (desktop too)

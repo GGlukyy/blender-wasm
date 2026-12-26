@@ -1,8 +1,8 @@
 #!/bin/bash
-# Interactive tools (real events) web = desktop 5.3.1. EV_ONLY=case,case; EV_SET=2 = second set (evsim2_cases.py: toolbar, gizmos, pies, fields, areas, paint); EV_FAST=1 = no rest between the events; BASE, Q. Desktop answers are cached (out/desk_ref).
+# Interactive tools (real events) web = desktop 5.3.1. EV_ONLY=case,case; EV_SET=2 = second set (evsim2_cases.py: toolbar, gizmos, pies, fields, areas, paint); EV_FAST=1 = no rest between the events; EV_UNDO=1 = also 2x undo + 2x redo after each case (set 2); BASE, Q. Desktop answers are cached (out/desk_ref).
 U=${WINUSER:-$(ls /mnt/c/Users | grep -v -i -E 'public|default|all users|desktop.ini' | head -1)}
-W=/mnt/c/Users/$U/p2win; ROOT=$(cd "$(dirname "$0")/.." && pwd); N=evsim$EV_SET${EV_FAST:+f}; T=$( [ -n "$Q$SIM_Q" ] && echo sim || echo pc ); O=$ROOT/out/win; mkdir -p "$O"
-export Q BASE EV_ONLY EV_SKIP EV_SET WSLENV="Q:BASE:EV_ONLY:EV_SKIP:EV_SET:EV_FROM:EV_FAST${WSLENV:+:$WSLENV}"; cp "$ROOT"/scripts/evsim_test.{py,mjs} "$ROOT"/scripts/evsim2_cases.py "$ROOT/scripts/g13_lib.mjs" "$W/"; cd "$W"
+W=/mnt/c/Users/$U/p2win; ROOT=$(cd "$(dirname "$0")/.." && pwd); N=evsim$EV_SET${EV_FAST:+f}${EV_UNDO:+u}; T=$( [ -n "$Q$SIM_Q" ] && echo sim || echo pc ); O=$ROOT/out/win; mkdir -p "$O"
+export Q BASE EV_ONLY EV_SKIP EV_SET WSLENV="Q:BASE:EV_ONLY:EV_SKIP:EV_SET:EV_FROM:EV_FAST:EV_UNDO${WSLENV:+:$WSLENV}"; cp "$ROOT"/scripts/evsim_test.{py,mjs} "$ROOT"/scripts/evsim2_cases.py "$ROOT/scripts/g13_lib.mjs" "$W/"; cd "$W"
 # Both sides go on with the next case after a crash (desktop 5.3.1 sometimes dies in the allocator after ~200 cases with popups).
 until_done() { export EV_FROM=; : > "$1"; for i in 1 2 3 4 5 6; do "$2" >> "$1"; grep -qa "^EV_DONE" "$1" && break; L=$(grep -a "^EV_TRY" "$1" | tail -1 | cut -d' ' -f2); [ -z "$L" ] || [ "$L" = "$EV_FROM" ] && break; echo "EV_CRASH after $L" >> "$1"; export EV_FROM=$L; done; }
 desk() { NODE_OPTIONS= DESK_SEC=2000 "$ROOT/scripts/desk_gui.sh" --factory-startup --enable-event-simulate --window-geometry 0 0 1400 850 --python evsim_test.py | grep -a "^EV"; }
