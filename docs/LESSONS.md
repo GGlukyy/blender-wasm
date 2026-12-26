@@ -137,3 +137,7 @@
 - 26. 12.: no `git pull --rebase` / edit of `demo/` while the regress runs: vite restarts or reloads the page of the running test (parity #9 got a page without CSS). Push without pull; use `out/.queue_stop` (regress_queue.sh) to get a gap.
 - 26. 12.: `cmd &` with `setsid` prints "Done" at once (setsid forks), the script still runs: check with ps before starting it again. `pkill -f` / `pgrep -f` patterns also match the own Bash command line: put kill commands in a script FILE.
 - 26. 12.: vite's `wgslHitPlugin` kept its list of seen keys in memory, deleting `out/wgsl_hits.txt` did not start a new recording (fixed).
+- 26. 12.: desktop Blender in the hidden Windows desktop sometimes draws too slowly (gizmos / pies missing in the answers): run what differs once more on BOTH sides before calling it a bug (`evsim_win.sh` does).
+- 26. 12.: `event_simulate` modifiers: some click-drag keymap items need the real modifier key press / release events, the `shift=` flags are not enough.
+- 26. 12.: "no synchronous GPU readback on the web" is OLD: `wgpu_canvas_read_scope(1)` + `StorageBuf::read()`, `read_depth_sync`, `read_color_sync` work now (canvas + getImageData, ~1-3 ms on PC). Grep for CPU stand-ins / async copies of GPU results: each one found so far (depth, select, gizmo) was wrong in some case.
+- 26. 12.: do not edit a bash script while it runs (bash reads it piece by piece).

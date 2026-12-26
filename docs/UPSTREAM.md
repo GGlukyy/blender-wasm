@@ -20,6 +20,8 @@ Linux desktop 5.3.0 (official tarball, same hash) for cross-OS checks: `~/ref/bl
 | 12 | `grease_pencil.convert_curve_type(type='NURBS')` leaves uninitialised attributes | **REPRODUCED** (23. 12., `opfx`) | handle positions = random numbers (1e+30, nan), different in every run, desktop Windows + Linux + web. |
 | 13 | Sculpt ▸ Color Filter ▸ Smooth depends on the order of the vertices | seen (23. 12., `opfx`) | smooths in place: Windows and web differ on a 5×5 grid. |
 | 14 | Text turns into boxes after the UI fonts are reloaded (stale FreeType character cache) | **REPRODUCED** (23. 12., Linux 5.3.0 + 5.3.1 -b) | `blf_stale_cmap.py`: control 0/8, evicted face 7-8/8, face reopened before the unload 0/8. Cause of our H62 (CJK flake since 4. 12.); on the web avoided in `main.js` `_fonts_reload`. |
+| 15 | Loading a file from a timer while a popup / modal operator is open crashes | seen (26. 12., 5.3.1 Windows, `evsim_test.py`) | access violation in tbbmalloc.dll after `wm.read_homefile` from `bpy.app.timers` with an open popup or running modal; gone when ESC is sent first. Only scripts can do it. |
+| 16 | Clicking the Outliner before its first redraw after a file load crashes | seen (26. 12., 5.3.1 Windows) | null `runtime->tree_display` in `outliner_shows_mode_column` <- `outliner_item_activate_invoke`. Needs a click within a few ms after the load (simulated events). Web: `dnd` test "clicks while a file opens" = no crash. |
 
 
 

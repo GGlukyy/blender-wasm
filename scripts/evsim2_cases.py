@@ -89,7 +89,128 @@ def corner(): return lambda: (area().x + area().width - 7, area().y + area().hei
 def edge(): return lambda: (area().x + area().width, area().y + area().height // 2)
 EDGE0 = [None]   # the edge moves with the drag
 def outl_right(row, i): return lambda: (reg(area('OUTLINER')).x + reg(area('OUTLINER')).width - 10 - 20 * i, outl(row)()[1])
+def dcur(sh='SOLID', xray=False, over=True, front=False):   # two cubes, one state of the view
+    def f():
+        base('TQ', 'two', persp=True)(); sp = area().spaces[0]; sp.shading.type = sh; sp.shading.show_xray = xray; sp.overlay.show_overlays = over; win().scene.eevee.taa_samples = 0
+        if front: D.objects['Cube.001'].show_in_front = True
+    return f
+def dofcam(): cam(); win().scene.camera.data.dof.use_dof = True
+def CUR(p): return C(p, 's', 'RIGHTMOUSE') + WAIT
+def DEP(v): return PY(lambda: setattr(bpy.context.preferences.inputs, 'use_mouse_depth_navigate', bool(v)))
+def wall(add, front=None):   # a wall behind and one object in front of it: a click next to the object must take the wall
+    def f():
+        base('FRONT', 'none')()
+        with ov():
+            O.mesh.primitive_plane_add(size=9, location=(0, 4, 0), rotation=(math.pi / 2, 0, 0)); act().name = 'Wall'; add(); o = act()
+            if o.name != 'Wall': o.name = 'X'
+            if front: front(o)
+            O.object.select_all(action='DESELECT')
+    return f
+def pk(add, *pts, front=None, box=(), pre=[]):   # what each click and each small box selects
+    s = lambda t: PY(lambda: VL.append('%s %s act=%s' % (t, sorted(o.name for o in D.objects if o.select_get()), act() and act().name)))
+    q = list(pre)
+    for x, z in pts: q += C(P(x, 0, z)) + WAIT + s('click %s %s' % (x, z))
+    for x, z in box: q += M(off(P(x, 0, z), -8, 8)) + K('B') + DR([off(P(x, 0, z), -8, 8), off(P(x, 0, z), 8, -8)]) + WAIT + s('box %s %s' % (x, z))
+    return (wall(add, front), WAIT + q)
+def larm(t='OCTAHEDRAL'):
+    def f():
+        O.object.armature_add(); o = act(); o.data.display_type = t; O.object.mode_set(mode='EDIT'); e = o.data.edit_bones; a = e[0]; a.head = (-2, 0, -1.5); a.tail = (1.5, 0, -1.5); b = e.new('B'); b.head = a.tail; b.tail = (1.5, 0, 2); b.parent = a; b.use_connect = True; O.object.mode_set(mode='OBJECT')
+    return f
+def emp(t): return lambda: O.object.empty_add(type=t, radius=1.5)
+def light(t, **k):
+    def f():
+        O.object.light_add(type=t); d = act().data
+        for a, v in k.items(): setattr(d, a, v)
+        if t in ('AREA', 'SPOT'): act().rotation_euler = (math.pi / 2, 0, 0) if t == 'AREA' else (0, 0, 0)
+    return f
+def gpcirc():
+    O.object.grease_pencil_add(type='EMPTY'); d = act().data; l = d.layers[0] if len(d.layers) else d.layers.new('L'); fr = l.frames[0] if len(l.frames) else l.frames.new(1); fr.drawing.add_strokes([24]); st = fr.drawing.strokes[0]
+    for i, p in enumerate(st.points): p.position = (2 * math.cos(i / 24 * 2 * math.pi), 0, 2 * math.sin(i / 24 * 2 * math.pi)); p.radius = .05
+    st.cyclic = True
+def mesh(vs, es=(), fs=()):
+    def f(): m = D.meshes.new('m'); m.from_pydata(vs, es, fs); o = D.objects.new('X', m); win().scene.collection.objects.link(o); win().view_layer.objects.active = o
+    return f
+def modobj(t, **k):
+    def f():
+        O.mesh.primitive_cube_add(); m = act().modifiers.new('m', t)
+        for a, v in k.items(): setattr(m, a, v)
+    return f
+def collinst():
+    c = D.collections.new('CI'); m = D.meshes.new('ci'); m.from_pydata([(-2, 0, -2), (-1, 0, -2), (-1, 0, 2), (-2, 0, 2)], [], [(0, 1, 2, 3)]); c.objects.link(D.objects.new('In', m)); O.object.empty_add(type='PLAIN_AXES', radius=.3); o = act(); o.instance_type = 'COLLECTION'; o.instance_collection = c
+def gninst():
+    mesh([(-2, 0, 0), (2, 0, 0)])(); o = act(); m = o.modifiers.new('g', 'NODES'); t = D.node_groups.new('g', 'GeometryNodeTree'); m.node_group = t
+    t.interface.new_socket('G', in_out='INPUT', socket_type='NodeSocketGeometry'); t.interface.new_socket('G', in_out='OUTPUT', socket_type='NodeSocketGeometry'); a = t.nodes.new('NodeGroupInput'); b = t.nodes.new('NodeGroupOutput'); i = t.nodes.new('GeometryNodeInstanceOnPoints'); c = t.nodes.new('GeometryNodeMeshCube'); t.links.new(a.outputs[0], i.inputs['Points']); t.links.new(c.outputs[0], i.inputs['Instance']); t.links.new(i.outputs[0], b.inputs[0])
+def slots():   # front of the cube = slot 2
+    O.mesh.primitive_cube_add(); o = act(); [o.data.materials.append(D.materials.new(n)) for n in 'AB']
+    for p in o.data.polygons: p.material_index = int(p.normal.y < -.5 or p.normal.z > .5)
+def dropmat(): m = D.materials.new('N'); ov_run(lambda: O.object.drop_named_material('INVOKE_DEFAULT', session_uid=m.session_uid))
+def dverts():
+    mesh([(-2, 0, 0), (2, 0, 0), (0, 0, 2)])(); p = act(); O.mesh.primitive_cube_add(size=.6); c = act(); c.name = 'Child'; c.parent = p; p.instance_type = 'VERTS'; win().view_layer.objects.active = p
+def many():
+    m = D.meshes.new('q'); m.from_pydata([(0, 0, 0), (.15, 0, 0), (.15, 0, .15), (0, 0, .15)], [], [(0, 1, 2, 3)])
+    for i in range(400): o = D.objects.new('q%d' % i, m); o.location = (-3 + .3 * (i % 20), 0, -3 + .3 * (i // 20)); win().scene.collection.objects.link(o)
+def bones(t='OCTAHEDRAL', mode='POSE', shape=False, x=False):   # chain, side bone, tiny finger bones, one bone behind another
+    def f():
+        base('FRONT', 'none', persp=True)()
+        with ov():
+            O.object.armature_add(); o = act(); o.data.display_type = t; o.show_in_front = x; O.object.mode_set(mode='EDIT'); e = o.data.edit_bones; a = e[0]; a.name = 'A'; a.head = (0, 0, -2); a.tail = (0, 0, 0)
+            for n, h, q, par, c in (('B', (0, 0, 0), (0, 0, 2), 'A', 1), ('S', (0, 0, 0), (1.6, 0, .5), 'A', 1), ('F1', (1.6, 0, .5), (1.8, 0, .6), 'S', 1), ('F2', (1.8, 0, .6), (1.95, 0, .65), 'F1', 1), ('F3', (1.95, 0, .65), (2.1, 0, .6), 'F2', 1), ('Z', (-1, 2, -1.5), (.8, 2, 1.5), None, 0), ('W', (-2, 0, 1), (-2, 0, 2), None, 0)):
+                b = e.new(n); b.head = h; b.tail = q; b.parent = e.get(par) if par else None; b.use_connect = bool(c)
+                if t == 'BBONE': b.bbone_segments = 4
+            O.object.mode_set(mode='POSE')
+            if shape:
+                m = D.meshes.new('sh'); n = 16; m.from_pydata([(math.cos(i / n * 2 * math.pi), .5, math.sin(i / n * 2 * math.pi)) for i in range(n)], [(i, (i + 1) % n) for i in range(n)], []); so = D.objects.new('Shape', m)
+                for b in ('A', 'W'): o.pose.bones[b].custom_shape = so
+            O.object.mode_set(mode=mode)
+            if mode == 'EDIT': O.armature.select_all(action='DESELECT')
+            if mode == 'POSE': O.pose.select_all(action='DESELECT')
+    return f
+def pb(b, pts, box=()):
+    def st(t):
+        def f():
+            o = act(); VL.append('%s %s act=%s' % (t, sorted(b.name for b in o.pose.bones if b.select) if o.mode == 'POSE' else sorted('%s:%d%d%d' % (b.name, b.select_head, b.select, b.select_tail) for b in o.data.edit_bones if b.select_head or b.select or b.select_tail), (o.data.bones.active or o.data.edit_bones.active) and (o.data.edit_bones.active if o.mode == 'EDIT' else o.data.bones.active).name))
+        return PY(f)
+    q = list(WAIT)
+    for x, z in pts: q += C(P(x, 0, z)) + WAIT + st('click %s %s' % (x, z))
+    for x, z in box: q += M(off(P(x, 0, z), -8, 8)) + K('B') + DR([off(P(x, 0, z), -8, 8), off(P(x, 0, z), 8, -8)]) + WAIT + st('box %s %s' % (x, z))
+    return (b, q)
+BP = ((0, -1), (.15, -1.2), (.3, -1), (.6, -1), (0, 0), (0, .02), (.05, .3), (.8, .25), (.9, .6), (1.7, .55), (1.87, .63), (2.02, .62), (2.4, .6), (-.45, -.6), (.42, .9), (-2, 1.5), (-1.8, 1.5), (-1.6, 1.4), (-2, .95), (-2.9, -2)); BB = ((0, -1), (.12, .5), (1.9, .6), (-2, 2), (-1.5, 1.5), (.3, -1), (0, 0))
+def QD(p, dx, dy, n=5):   # press right away, drag, release: no rest over the start point
+    return [lambda: ev('LEFTMOUSE', 'PRESS', p)] + [lambda i=i: ev('MOUSEMOVE', 'NOTHING', off(p, dx * i // n, dy * i // n)) for i in range(1, n + 1)] + [lambda: ev('LEFTMOUSE', 'RELEASE', off(p, dx, dy))] + WAIT
+def gq(p, hover=None, t='move', b=None, pre=()):   # gizmo hit test: where the press starts decides, not where the mouse was before
+    return (b or base('FRONT'), tool(t) + list(pre) + (M(hover) + WAIT if hover else []) + M(p) + QD(p, 60, 20))
+GX = lambda dx, dy=0: off(c0, dx, dy)
+def curved(o): o.data.bevel_depth = .15
+def dsp(t): return lambda o: setattr(o, 'display_type', t)
 CASES2 = {
+ # what a click / a small box takes, for every type of object (the web picks on the CPU)
+ 'pk_arm': pk(larm(), (0, -1.5), (0, 1), (1.5, .5), (-1.9, 1.9), box=((0, 1), (1.5, .5))), 'pk_armstick': pk(larm('STICK'), (0, -1.5), (0, 1), (1.5, .5), box=((0, 1), (1.5, .5))), 'pk_armwire': pk(larm('WIRE'), (0, -1.5), (0, 1), (1.5, .5)), 'pk_armbbone': pk(larm('BBONE'), (0, -1.5), (0, 1), (1.5, .5)), 'pk_armenv': pk(larm('ENVELOPE'), (0, -1.5), (0, 1), (1.5, .5)),
+ 'pk_lattice': pk(lambda: O.object.add(type='LATTICE', radius=3), (0, 0), (1.5, 0), (1.5, 1.4), (2.2, 0), box=((0, 0), (1.5, 0))), 'pk_meta': pk(lambda: O.object.metaball_add(type='BALL', radius=2), (0, 0), (1.1, 1.1), (0, 1.2), (1.6, 1.6), box=((1.1, 1.1), (0, 0))), 'pk_gp': pk(gpcirc, (0, 0), (2, 0), (0, 2), (1.9, 1.9), box=((0, 0), (2, 0))), 'pk_text': pk(lambda: (O.object.text_add(location=(-2, 0, 0), rotation=(math.pi / 2, 0, 0)), setattr(act().data, 'size', 3)), (-1.9, 1), (-1, 1), (0, 1.9), (2, 1.9), box=((2, 1.9),)),
+ 'pk_curve': pk(lambda: O.curve.primitive_bezier_circle_add(radius=2, rotation=(math.pi / 2, 0, 0)), (0, 0), (2, 0), (1.9, 1.9), (0, -2), box=((0, 0), (0, 2))), 'pk_curvebev': pk(lambda: O.curve.primitive_bezier_circle_add(radius=2, rotation=(math.pi / 2, 0, 0)), (0, 0), (2, 0), (1.9, 1.9), front=curved, box=((0, 0), (0, 2))), 'pk_path': pk(lambda: O.curve.primitive_nurbs_path_add(rotation=(math.pi / 2, 0, 0)), (0, 0), (0, 1), (1.5, .5)), 'pk_nurbs': pk(lambda: O.surface.primitive_nurbs_surface_torus_add(radius=2, rotation=(math.pi / 2, 0, 0)), (0, 0), (1.5, 0), (2, 2)),
+ 'pk_eaxes': pk(emp('PLAIN_AXES'), (0, 0), (1, 0), (1, 1), (0, -1.2), box=((1, 1), (1, 0))), 'pk_earrows': pk(emp('ARROWS'), (0, 0), (1, 0), (1, 1), (-1, 0)), 'pk_earrow': pk(emp('SINGLE_ARROW'), (0, .8), (.8, .8), (0, -.8)), 'pk_ecircle': pk(lambda: O.object.empty_add(type='CIRCLE', radius=1.5, rotation=(math.pi / 2, 0, 0)), (0, 0), (1.5, 0), (1.4, 1.4), (0, 1.5)), 'pk_ecube': pk(emp('CUBE'), (0, 0), (1.5, 0), (.7, .7), (1.5, 1.5), box=((.7, .7),)), 'pk_esphere': pk(emp('SPHERE'), (0, 0), (1.5, 0), (.6, .6), (1.4, 1.4)), 'pk_econe': pk(emp('CONE'), (0, 0), (1, .1), (1.3, 1.3)),
+ 'pk_eimage': pk(lambda: (O.object.empty_add(type='IMAGE', radius=3, rotation=(math.pi / 2, 0, 0)), setattr(act(), 'data', img())), (0, 0), (1, 1), (2, 2), box=((1, 1), (2, 2))), 'pk_efield': pk(lambda: O.object.effector_add(type='WIND', radius=1.5), (0, 0), (1, 0), (0, 1), (1.4, 1.4)), 'pk_inst': pk(collinst, (0, 0), (-1.5, 1), (0, 1), (-1.5, -1.9), box=((-1.5, 1), (0, 1))), 'pk_gninst': pk(gninst, (-2, 0), (0, 0), (2, .3), box=((0, 0), (2, .3))),
+ 'pk_point': pk(light('POINT'), (0, 0), (.3, .3), (1, 1)), 'pk_sun': pk(light('SUN'), (0, 0), (0, -1), (0, -3), (1, -1)), 'pk_spot': pk(light('SPOT', spot_size=1.2), (0, 0), (0, -1.5), (.4, -.6), (.7, -1), (1, 0)), 'pk_area': pk(light('AREA', size=2), (0, 0), (.6, .6), (1, .5), (1.4, 1.4)), 'pk_cam': pk(lambda: (O.object.camera_add(rotation=(math.pi / 2, 0, math.pi / 2)), setattr(act().data, 'display_size', 3)), (0, 0), (-1.5, 0), (-3, .3), (-1, .9)), 'pk_camfront': pk(lambda: (O.object.camera_add(rotation=(math.pi / 2, 0, 0)), setattr(act().data, 'display_size', 3)), (0, 0), (.7, .3), (1.5, 0), (1.45, .8)),
+ 'pk_speaker': pk(lambda: O.object.speaker_add(), (0, 0), (.3, 0), (.6, .6)), 'pk_probes': pk(lambda: O.object.lightprobe_add(type='SPHERE', radius=1), (0, 0), (1, 0), (2.4, 0), (1.5, 1.5)), 'pk_probep': pk(lambda: O.object.lightprobe_add(type='PLANE', radius=1.5, rotation=(math.pi / 2, 0, 0)), (0, 0), (1, .5), (1.5, 0), (2, 1)), 'pk_probev': pk(lambda: O.object.lightprobe_add(type='VOLUME', radius=1.5), (0, 0), (.4, .3), (1.5, 0), (2, 0)),
+ 'pk_hair': pk(lambda: O.object.curves_random_add(), (0, 0), (.5, .5), (0, 1), (1.6, 1.6)), 'pk_cloud': pk(lambda: O.object.pointcloud_random_add(), (0, 0), (.9, .9), (1.3, 1.3)), 'pk_volume': pk(lambda: O.object.volume_add(), (0, 0), (.3, .3)), 'pk_edges': pk(mesh([(-2, 0, -2), (2, 0, 2), (2, 0, -2)], [(0, 1), (1, 2)]), (0, 0), (0, 1), (1, -1), (2, 0), box=((1, -1), (0, 0))), 'pk_verts': pk(mesh([(-2, 0, -2), (2, 0, 2), (0, 0, 0)]), (0, 0), (1, 1), (2, 2)),
+ 'pk_subsurf': pk(modobj('SUBSURF', levels=2), (0, 0), (.95, .95), (.6, 0), box=((.95, .95),)), 'pk_array': pk(modobj('ARRAY', count=3) if bpy.app.version < (5, 1, 0) else modobj('MIRROR', use_axis=(True, False, False)), (0, 0), (.9, .9), (2.2, 0)), 'pk_build': pk(modobj('WIREFRAME', thickness=.2), (0, 0), (.95, 0), (.95, .95), box=((0, 0),)), 'pk_dwire': pk(lambda: O.mesh.primitive_cube_add(), (0, 0), (1, 0), (.5, .5), front=dsp('WIRE'), box=((.5, .5), (1, .3))), 'pk_dbounds': pk(lambda: O.mesh.primitive_uv_sphere_add(radius=1.5), (0, 0), (1.5, .5), (1.4, 1.4), front=dsp('BOUNDS')),
+ 'pk_infront': pk(lambda: O.mesh.primitive_cube_add(location=(0, 8, 0)), (0, 0), (.9, .9), (1.5, 0), front=lambda o: setattr(o, 'show_in_front', True), box=((0, 0),)), 'pk_behind': pk(lambda: O.mesh.primitive_cube_add(location=(0, 8, 0)), (0, 0), (0, 0), (0, 0), box=((0, 0),)), 'pk_noselect': pk(lambda: O.mesh.primitive_cube_add(), (0, 0), (2, 0), front=lambda o: setattr(o, 'hide_select', True)), 'pk_cycle': pk(lambda: O.mesh.primitive_cube_add(), (0, 0), (0, 0), (0, 0), (0, 0)),
+ 'pk_xray': pk(lambda: O.mesh.primitive_cube_add(), (0, 0), (0, 0), (.9, .9), front=lambda o: setattr(area().spaces[0].shading, 'show_xray', True), box=((0, 0), (1, 0))), 'pk_wire': pk(lambda: O.mesh.primitive_cube_add(), (0, 0), (1, 0), (.5, .4), front=lambda o: setattr(area().spaces[0].shading, 'type', 'WIREFRAME'), box=((.5, .4), (1, .3))), 'pk_rendered': pk(lambda: O.mesh.primitive_cube_add(), (0, 0), (1.5, 0), front=lambda o: setattr(area().spaces[0].shading, 'type', 'RENDERED')), 'pk_nooverlay': pk(emp('CUBE'), (1.5, 0), (0, 0), front=lambda o: setattr(area().spaces[0].overlay, 'show_overlays', False)),
+ 'pk_matslot': (wall(slots), M(P(0, -1, 0)) + WAIT + run(dropmat) + PY(lambda: VL.append('slots %s' % [m.name for m in D.objects['X'].data.materials]))), 'pk_dverts': pk(dverts, (-2, 0), (0, 2), (0, 0), (1, 0), box=((2, 0),)), 'pk_many': pk(many, (-2.9, -2.9), (-.2, .05), (-.07, .07), box=((.6, .6), (0, 0))), 'pk_clip': (wall(lambda: O.mesh.primitive_cube_add()), M(P(-1.5, 0, 1.5)) + K('a.B') + DR([P(-1.5, 0, 1.5), P(.5, 0, -1.5)]) + WAIT + C(P(0, 0, 0)) + WAIT + PY(lambda: VL.append(str(sorted(o.name for o in D.objects if o.select_get())))) + C(P(.8, 0, 0)) + WAIT),
+ 'pb_oct': pb(bones(), BP, BB), 'pb_stick': pb(bones('STICK'), BP, BB), 'pb_wire': pb(bones('WIRE'), BP, BB), 'pb_bbone': pb(bones('BBONE'), BP, BB), 'pb_env': pb(bones('ENVELOPE'), BP, BB), 'pb_shape': pb(bones(shape=True), BP + ((1, 0), (-2, .5)), BB), 'pb_front': pb(bones(x=True), BP, BB), 'pb_edit': pb(bones(mode='EDIT'), BP, BB), 'pb_editstick': pb(bones('STICK', 'EDIT'), BP, BB), 'pb_editbbone': pb(bones('BBONE', 'EDIT'), BP, BB), 'pb_editenv': pb(bones('ENVELOPE', 'EDIT'), BP, BB), 'pb_editwire': pb(bones('WIRE', 'EDIT'), BP, BB),
+ # gizmos: press on it, beside it, quickly after something else
+ **{'gq_x%d' % d: gq(GX(88, d)) for d in (0, 6, 10, 14, 18, 24)}, **{'gq_hx%d' % d: gq(GX(88, d), GX(88)) for d in (6, 10, 14, 18, 24)}, **{'gq_hz%d' % d: gq(GX(d, 88), GX(88)) for d in (0, 10, 18)}, 'gq_leave': gq(GX(-220, -160), GX(88)), 'gq_leavec': gq(GX(30, 60), GX(88)), 'gq_plane': gq(GX(30, 30)), 'gq_planeh': gq(GX(30, 30), GX(88)), 'gq_center': gq(GX(0), GX(88)), 'gq_centermiss': gq(GX(-40, -40), GX(0)),
+ 'gq_explus': (cube(FACE, 'DESELECT'), tool('extrude_region') + C(P(0, 0, 1)) + WAIT + M(off(P(0, 0, 1), 0, 88)) + QD(off(P(0, 0, 1), 0, 88), 0, 60)), 'gq_exclick': (cube(FACE, 'DESELECT'), tool('extrude_region') + C(P(0, 0, 1)) + WAIT + C(off(P(0, 0, 1), 0, 88)) + WAIT), 'gq_exbeside': (cube(FACE, 'DESELECT'), tool('extrude_region') + C(P(0, 0, 1)) + WAIT + M(off(P(0, 0, 1), 0, 88)) + WAIT + M(off(P(0, 0, 1), 40, 88)) + QD(off(P(0, 0, 1), 40, 88), 40, 60)), 'gq_nav': (base('TQ', persp=True), M(R(-52, 60, 'VIEW_3D', 'WINDOW')) + QD(R(-52, 60, 'VIEW_3D', 'WINDOW'), 40, 10) + PY(viewline)), 'gq_bone': (base('FRONT', 'arm', 'POSE'), tool('rotate') + C(P(0, 0, .5)) + M(off(P(0, 0, 0), 88, 0)) + QD(off(P(0, 0, 0), 88, 0), -20, 60)), 'gq_cage': (base('FRONT'), tool('scale_cage') + M(P(1, 0, 0)) + QD(P(1, 0, 0), 50, 0)), 'gq_light': (base('FRONT', 'none'), PY(lambda: ov_run(lambda: O.object.light_add(type='SPOT'))) + WAIT * 2 + M(off(c0, 0, 88)) + QD(off(c0, 0, 88), 40, 40)),
+ 'gq_sel': (base('FRONT', 'two'), tool('move') + C(P(2, 0, 0)) + M(off(P(2, 0, 0), 88, 0)) + QD(off(P(2, 0, 0), 88, 0), 60, 20)), 'gq_selback': (base('FRONT', 'two'), tool('move') + M(off(P(2, 0, 0), 88, 0)) + WAIT + C(P(-2, 0, 0)) + M(off(P(-2, 0, 0), 0, 88)) + QD(off(P(-2, 0, 0), 0, 88), 20, 60)), 'gq_tool': (base('FRONT'), tool('move') + M(GX(88)) + WAIT + PY(lambda: O_tool('builtin.scale')) + WAIT + M(GX(0, 88)) + QD(GX(0, 88), 0, 40)), 'gq_rot': gq(GX(60, 60), GX(0), 'rotate'), 'gq_rot2': gq(GX(88), GX(0, 88), 'rotate'), 'gq_rotmiss': gq(GX(120, 60), GX(88), 'rotate'), 'gq_scale': gq(GX(0, 85), GX(85), 'scale'), 'gq_undo': (base('FRONT'), tool('move') + M(GX(88)) + QD(GX(88), 60, 0) + K('c.Z') + M(GX(88)) + QD(GX(88), 30, 0)), 'gq_twice': (base('FRONT'), tool('move') + M(GX(88)) + QD(GX(88), 60, 0) + M(off(P(0, 0, 0), 148, 0)) + QD(off(P(0, 0, 0), 148, 0), 30, 0)),
+ 'pk_rig': pk(lambda: (O.mesh.primitive_uv_sphere_add(radius=2), larm()(), setattr(act(), 'show_in_front', True)), (0, 0), (0, -1.5), (1.5, 0), (-1, 1)), 'pk_rigbehind': pk(lambda: (O.mesh.primitive_uv_sphere_add(radius=2, location=(0, -3, 0)), larm()()), (0, 0), (0, -1.5), (1.5, 0), (-1, 1)), 'pk_circlesel': (wall(emp('CUBE')), M(P(0, 0, 0)) + K('C') + C(P(0, 0, 0)) + K('ESC') + WAIT + PY(lambda: VL.append(str(sorted(o.name for o in D.objects if o.select_get())))) + M(P(1.5, 0, 0)) + K('C') + C(P(1.5, 0, 0)) + K('ESC') + WAIT), 'pk_lasso': (wall(gpcirc), DR([P(-1, 0, -1), P(1, 0, -1), P(1, 0, 1), P(-1, 0, 1)], 'c', 'RIGHTMOUSE') + WAIT),
+ # depth under the mouse (3D cursor, auto depth, depth eyedropper) in every state of the view, also while it is still redrawing
+ 'dp_wire': (dcur('WIREFRAME'), CUR(P(2, 0, 1)) + PY(viewline)), 'dp_xray': (dcur(xray=True), CUR(P(2, 0, 1)) + PY(viewline)), 'dp_matprev': (dcur('MATERIAL'), WAIT * 6 + CUR(P(2, 0, 1)) + PY(viewline)), 'dp_render': (dcur('RENDERED'), WAIT * 3 + CUR(P(2, 0, 1)) + PY(viewline)), 'dp_overlayoff': (dcur(over=False), CUR(P(2, 0, 1)) + PY(viewline)), 'dp_front': (dcur(front=True), CUR(P(-2, 0, 1)) + PY(viewline)),
+ 'dp_nav': (dcur(), DR([c0, off(c0, 60, 20)], b='MIDDLEMOUSE') + CUR(P(2, 0, 1)) + PY(viewline)), 'dp_zoom': (dcur(), M(c0) + W(1, 3) + CUR(P(2, 0, 1)) + PY(viewline)), 'dp_twice': (dcur(), CUR(P(2, 0, 1)) + CUR(P(-2, 0, 1)) + PY(viewline)), 'dp_move': (dcur(), C(P(2, 0, 1)) + K('G', 'Z', 'ONE', 'RET') + CUR(P(2, 0, 2)) + PY(viewline)), 'dp_hide': (dcur(), C(P(2, 0, 1)) + K('H') + CUR(P(2, 0, 0)) + PY(viewline)),
+ 'dp_play': (dcur(), M(c0) + K('SPACE') + WAIT * 2 + CUR(P(2, 0, 1)) + K('SPACE') + WAIT + PY(viewline) + PY(lambda: win().scene.frame_set(1))), 'dp_edit': (base('TQ', 'cube', 'EDIT', persp=True), CUR(P(0, 0, 1)) + PY(viewline)), 'dp_editwire': (base('TQ', 'cube', 'EDIT', persp=True), setp(lambda: setattr(area().spaces[0].shading, 'type', 'WIREFRAME')) + WAIT + CUR(P(0, 0, 1)) + PY(viewline)), 'dp_sculpt': (base('TQ', 'sphere', 'SCULPT', persp=True), CUR(P(0, 0, 2)) + PY(viewline)),
+ 'dp_bone': (base('FRONT', 'arm', persp=True), CUR(P(0, 0, .3)) + PY(viewline)), 'dp_pose': (rig, CUR(P(0, 0, .3)) + PY(viewline)), 'dp_empty': (base('FRONT', 'txt', persp=True), CUR(P(.3, .3, 0)) + PY(viewline)), 'dp_gp': (gpstroke('OBJECT'), CUR(P(0, 0, 1)) + PY(viewline)), 'dp_curve': (base('TQ', 'bez', persp=True), CUR(P(0, 0, 0)) + PY(viewline)),
+ 'dp_margin': (dcur(), CUR(off(P(3, 1, 1), 3, 3)) + PY(viewline)), 'dp_ortho': (base('TQ', 'two'), CUR(P(2, 0, 1)) + PY(viewline)), 'dp_quad': (dcur(), M(c0) + K('NUMPAD_7', 'NUMPAD_5') + CUR(P(2, 0, 1)) + PY(viewline)), 'dp_camview': (cam, M(c0) + K('NUMPAD_0') + WAIT * 3 + CUR(P(2, -1, 0)) + PY(viewline)), 'dp_clip': (dcur(), setp(lambda: setattr(area().spaces[0], 'clip_end', 500)) + CUR(P(2, 0, 1)) + PY(viewline)),
+ 'dp_orbitwire': (dcur('WIREFRAME'), DEP(1) + DR([P(2, 0, 1), off(P(2, 0, 1), 100, 40)], b='MIDDLEMOUSE') + PY(viewline) + DEP(0)), 'dp_orbittwice': (dcur(), DEP(1) + DR([P(2, 0, 1), off(P(2, 0, 1), 60, 20)], b='MIDDLEMOUSE') + DR([P(-2, 0, 1), off(P(-2, 0, 1), 60, 20)], b='MIDDLEMOUSE') + PY(viewline) + DEP(0)), 'dp_pan': (dcur(), DEP(1) + DR([P(2, 0, 1), off(P(2, 0, 1), 60, 20)], 's', 'MIDDLEMOUSE') + PY(viewline) + DEP(0)), 'dp_zoomout': (dcur(), DEP(1) + M(P(2, 0, 1)) + W(0, 5) + WAIT + PY(viewline) + DEP(0)), 'dp_centerwire': (dcur('WIREFRAME'), C(P(3, 1, 1), 'a', 'MIDDLEMOUSE') + WAIT * 4 + PY(viewline)),
+ 'dp_dof': (dofcam, M(c0) + K('NUMPAD_0') + WAIT * 3 + run(lambda: ov_run(lambda: O.ui.eyedropper_depth('INVOKE_DEFAULT'))) + M(P(2, -1, .2)) + WAIT + C(P(2, -1, 0)) + WAIT + PY(viewline) + PY(lambda: VL.append('focus %.3f' % win().scene.camera.data.dof.focus_distance))),
+ 'dp_none': (dcur(), M(c0) + K('A', 'H') + CUR(P(2, 0, 1)) + PY(viewline)), 'dp_new': (base('TQ', 'none', persp=True), M(c0) + PY(lambda: ov_run(lambda: O.mesh.primitive_cube_add(location=(2, 0, 0)))) + CUR(P(2, 0, 1)) + PY(viewline)), 'dp_edge': (base('TQ', 'cube', persp=True, dist=3), CUR(lambda: (reg(area()).x + 2, reg(area()).y + 200)) + PY(viewline)), 'dp_retopo': (base('TQ', 'cube', 'EDIT', persp=True), setp(lambda: setattr(area().spaces[0].overlay, 'show_retopology', True)) + CUR(P(0, 0, 1)) + PY(viewline)),
  # mesh tools (toolbar)
  'tl_inset': T(g(FACE), 'inset_faces', C(P(.25, .25, 0)), dg(P(.4, .4, 0), P(.3, .3, 0))), 'tl_bevel': T(g(FACE), 'bevel', C(P(.25, .25, 0)), WAIT, dg(P(.25, .25, 0), P(.4, .4, 0))), 'tl_loopcut': T(cube(ax='FRONT'), 'loop_cut', M(P(0, -1, .95), P(0, -1, .9)), WAIT, C(P(0, -1, .9))), 'tl_loopcut_drag': T(cube(ax='FRONT'), 'loop_cut', M(P(0, -1, .95), P(0, -1, .9)), WAIT, dg(P(0, -1, .9), P(.5, -1, .9))),
  'tl_offset': T(g(EDGE), 'offset_edge_loop_cut', C(P(0, .25, 0), 'a'), dg(P(1.5, 1.2, 0), P(1.6, 1.2, 0))), 'tl_knife': T(cube(ax='FRONT'), 'knife', C(P(-1.5, 0, .3)), C(P(1.5, 0, -.4)), KN('RET')), 'tl_knife_drag': T(cube(ax='FRONT'), 'knife', dg(P(-1.5, 0, .3), P(1.5, 0, -.4)), KN('RET')), 'tl_bisect': T(cube(ax='FRONT'), 'bisect', dg(P(-1.5, 0, .3), P(1.5, 0, -.4))),
