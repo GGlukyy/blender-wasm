@@ -1,5 +1,5 @@
 # RUN Fri 25. 12. 23:03 → Sat 26. 12. 12:00 (Opus 5.6, QUIET) — side quests 01 + 02, opening / dropping / exporting files like a user does it, web speed = 1.2-1.5x desktop
-Výsledek: 🟡 @RESULT@
+Výsledek: 🟡 PC + sim ✅ for what is tested so far; the full regress (486 sections, both modes) continues in the run of 26. 12. 10:55 (`out/queue_1226.log`), no real FAIL until 11:05. iPad: nothing of this build yet.
 **Lukáš: publish `scripts/publish_pages.sh`** (package of 26. 12., contains everything since 24. 12.).
 *Co jsem udělal* (details + numbers: BACKLOG top); every row = failing test on the old build / page first:
 - **Import**: several picked models = only the first was imported, silently (OBJ, glTF, STL, PLY). File > Import > FBX, Volume, Font, SVG as Grease Pencil, Image > Replace, Text, Install from Disk needed a second confirm in Blender's own browser. Now: system picker at once, all files, one step (22 operators).
@@ -10,9 +10,9 @@ Výsledek: 🟡 @RESULT@
 - **Side quests 01 + 02** (13 confirmed findings, all fixed): Render Playblast froze Blender for good; Render Animation is a real job now (progress, Esc, undo closes the video, File Output node, scripts wait for it); Shift / Ctrl + click while Blender is busy; Grease Pencil / Annotate on surfaces; Gaussian splats drawn; brush texture overlay; dots of light probe volumes were 1 px.
 - iPad: first Material Preview of a many-material file 19.7 → 11.1 s (sim; no shadow shaders while shadows are off).
 - **Speed** (`opperf`, new): 132 operations on 126k-504k faces, web against desktop 5.3.1 with 4 threads: median 1.2x slower on PC, 1.5x in the iPad profile, worst 5x. No leak over the whole run.
-*Důkaz*: @PROOF@
+*Důkaz*: `out/regress_pc_1226.log`, `out/regress_sim_1226.log` (running). FAIL so far: sim `g18_misc` (download bar of the page lay over the picture; test fixed, PASS).
 *Stav buildů*: `demo/public` = `out/bak_1226/` = fork b1527967ba3 (`BLENDER_REF`), lean + PC, clean stamps. Roll back: `out/bak_1225/` (regressed on 25. 12.).
-*Co nefunguje*: @KNOWN@
+*Co nefunguje*: nothing new known; video, sound, USD / Alembic are not in the web build.
 *Co otestovat na iPadu* (after publishing, in this order):
 1. File > Import > FBX: the Files picker opens at once, pick a file, it is there. Pick two OBJ / GLB at once: both are there.
 2. Image texture: open wood.png, paint on it in Procreate, export under the same name, open it again: new picture.
@@ -21,7 +21,7 @@ Výsledek: 🟡 @RESULT@
 5. View > Render Playblast: runs, Esc stops it.
 6. Everything of the list of 24. 12. below (volume zoom, materials one by one, paint masks, face box select, LoopTools).
 *Co dál*: 1. iPad results. 2. `-msimd128` for Blender's own code (BACKLOG, needs full rebuild + regress). 3. Idea for Lukáš: MP4 from the rendered frames in the browser (WebCodecs), the iPad build has no video.
-*Pushed*: master, fork `ipad-5.3.1` b1527967ba3. Pages NOT published. @CLEAN@
+*Pushed*: master, fork `ipad-5.3.1` b1527967ba3. Pages NOT published.
 
 # RUN Thu 24. 12. 12:54 → Fri 25. 12. 12:00 (Opus 5.6, QUIET) — G18 (WebGPU backend) finished, 120 viewport scenes compared with desktop
 Výsledek: 🟡 PC + sim ✅ (the run was cut by the usage limit; result written by the next run, its builds are contained in the package of 26. 12.). iPad: nothing confirmed yet.

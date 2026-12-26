@@ -1,0 +1,2 @@
+# <case> <why> : differences that are not ours
+nd_eyedrop desktop in the hidden window cannot read the screen (color stays), the web takes the green of the node header = right

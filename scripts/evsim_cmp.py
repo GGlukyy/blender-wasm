@@ -1,5 +1,12 @@
 import re, sys, os, collections
 num = re.compile(r'-?\d+\.\d+|-?\d+')
+if sys.argv[1] == '--merge':   # cases of the second file replace the ones of the first (retry of the differing cases)
+    def blocks(p):
+        d = collections.OrderedDict(); k = ''
+        for l in open(p, encoding='utf8', errors='replace'):
+            m = re.match(r'EV_TRY (\S+)', l); k = m[1] if m else '~' + str(len(d)) if re.match('EV_(DONE|CRASH|STOP)', l) else k; d.setdefault(k, []).append(l)
+        return d
+    a, b = blocks(sys.argv[2]), blocks(sys.argv[3]); a.update((k, v) for k, v in b.items() if k and k[0] != '~' and len(v) > 1); open(sys.argv[2], 'w', encoding='utf8').writelines(l for v in a.values() for l in v); sys.exit()
 def load(p):
     d = collections.OrderedDict()
     for l in open(p, encoding='utf8', errors='replace'):

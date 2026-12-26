@@ -24,7 +24,7 @@ def ev(t, v, p=None, m='', u=None):
     kw = dict(type=t, value=v, x=cur[0], y=cur[1], shift='s' in m, ctrl='c' in m, alt='a' in m)
     if u: kw['unicode'] = u
     win().event_simulate(**kw)
-UNI = {'ZERO': '0', 'ONE': '1', 'TWO': '2', 'THREE': '3', 'FOUR': '4', 'FIVE': '5', 'NINE': '9', 'PERIOD': '.', 'MINUS': '-'}
+UNI = {'ZERO': '0', 'ONE': '1', 'TWO': '2', 'THREE': '3', 'FOUR': '4', 'FIVE': '5', 'SIX': '6', 'SEVEN': '7', 'EIGHT': '8', 'NINE': '9', 'PERIOD': '.', 'MINUS': '-', 'EQUAL': '=', 'NUMPAD_PLUS': '+', 'SPACE': ' '}
 def K(*keys):
     r = []
     for k in keys:
@@ -187,9 +187,13 @@ def canon():
     L.append('frame %d smooth=%d' % (win().scene.frame_current, sum(p.use_smooth for m in D.meshes for p in m.polygons))); L += VL; VL.clear()
     for g in D.node_groups: L.append('group %s %d nodes' % (g.name, len(g.nodes)))
     return L
+EV_SET = os.environ.get('EV_SET') or globals().get('EV_SET_', '')
+if EV_SET == '2': exec(compile(globals().get('EV_SRC2_') or open('evsim2_cases.py', encoding='utf8').read(), 'evsim2_cases.py', 'exec'), globals()); CASES = CASES2; canon_ = canon; canon = lambda: canon_() + canon2()
 ONLY = [x for x in os.environ.get('EV_ONLY', globals().get('EV_ONLY_', '')).split(',') if x]
 SKIP = os.environ.get('EV_SKIP', globals().get('EV_SKIP_', '')).split(',')
 names = [n for n in CASES if (not ONLY or n in ONLY) and n not in SKIP and n != 'sc_undo']   # sc_undo: with simulated events desktop 5.3.1 AND the web stop there the same way (undo with real keys: undo / sculpt2 tests)
+FROM = os.environ.get('EV_FROM') or globals().get('EV_FROM_', '')   # go on after a crash
+if FROM in names: names = names[names.index(FROM) + 1:]
 st = {'i': -1, 'q': []}
 def tick():
     try:
@@ -198,8 +202,10 @@ def tick():
             if f: f()
             if st['q']: return 0.03
             return 0.25
-        if st['i'] >= 0:
+        if st['i'] >= 0 and not st.get('esc'):
             for l in canon(): out('EV', names[st['i']], l)
+            if EV_SET == '2': st['esc'] = 1; st['q'] = K('ESC', 'ESC') + [None] * 3; return 0.03   # a popup or modal operator left open + read_homefile from a timer = access violation (desktop too)
+        st['esc'] = 0
         st['i'] += 1
         if st['i'] >= len(names):
             out('EV_DONE', len(names))

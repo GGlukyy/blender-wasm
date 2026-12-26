@@ -229,6 +229,7 @@ TAILN=24 run g13_autosave scripts/g13_win.sh autosave # G13.4-.7: unopened autos
 run g13_localdir scripts/g13_win.sh localdir # G13.3: picked folder changed by another program (new / deleted files, .blend1)
 TAILN=24 run g13_save scripts/g13_win.sh save # 22. 12. review: File > Save from the menu downloads (iPad), same-name files, restore keeps the open scene, undelivered exports
 TAILN=20 run evsim scripts/evsim_win.sh # 22. 12.: 119 interactive tools (modal G/R/S, bevel, loop cut, knife, selections, strokes, node / graph editor, undo after reopen) with real events = desktop 5.3.1
+EV_SET=2 TAILN=16 RUN_TIMEOUT=2700 run evsim2 scripts/evsim_win.sh # 26. 12.: 344 more cases: toolbar, gizmos, pies, number fields, areas, properties, node drags, paint, sculpt gestures
 run a1_big scripts/a1_big_win.sh # 23. 12. A1: 129 MB .blend open -> edit -> Ctrl+S -> desktop
 run a1_round scripts/a1_round_win.sh # 22. 12. A1: desktop project -> web -> every way to save -> desktop: every RNA property the same (~25000)
 run h87_subdiv scripts/h87_subdiv_win.sh # H87: GPU subdivision (OpenSubdiv compute) = CPU subdivision, 29 scenes; WGSL seed has its shaders
@@ -299,6 +300,7 @@ run u2 scripts/u2_win.sh # U2 + L7: credit, source and licence links in Blender 
 TAILN=16 run exp_ops env TEST=exp_ops scripts/asyncpipe_win.sh # 26. 12.: every exporter / Save As: confirm what Blender proposes, the page offers the file
 TAILN=26 run u4_ops env TEST=u4_ops scripts/asyncpipe_win.sh # 26. 12.: 22 ways to open files: system picker at once, one or several files, done in one step
 run retex env TEST=retex scripts/asyncpipe_win.sh # 26. 12.: a texture picked / dropped / uploaded again under the same name replaces the old picture
+TAILN=14 run dnd env TEST=dnd scripts/asyncpipe_win.sh # 26. 12.: drag and drop inside of Blender with the real mouse (outliner, asset browser, file browser, fields), clicks while a file opens
 run zip env TEST=zip scripts/asyncpipe_win.sh # 26. 12.: a rendered image sequence = one ZIP from the export bar / Files panel, delete frees it
 run wakelock env TEST=wakelock scripts/asyncpipe_win.sh # 26. 12.: the screen of an iPad stays on while a render / bake runs
 TAILN=30 run opperf scripts/opperf_win.sh # 26. 12.: ~110 everyday operations on heavy meshes run on the web, SLOW = more than 8x desktop
