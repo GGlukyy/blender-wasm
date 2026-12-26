@@ -296,6 +296,7 @@ TAILN=24 run g14_input scripts/g14_input_win.sh # 22. 12. G14: Pencil pressure p
 run s1_mcp_link env -u NODE_OPTIONS node scripts/s1_mcp_link_test.mjs # 22. 12. S1: a ?mcp= LINK may not connect Blender to a remote relay (remote Python)
 run l7_licenses scripts/l7_licenses_win.sh # 23. 12. L7: licence texts + exact source commits in the package, packager refuses an unknown library / wrong stamp
 run u2 scripts/u2_win.sh # U2 + L7: credit, source and licence links in Blender (status bar, Help menu)
+TAILN=16 run exp_ops env TEST=exp_ops scripts/asyncpipe_win.sh # 26. 12.: every exporter / Save As: confirm what Blender proposes, the page offers the file
 TAILN=26 run u4_ops env TEST=u4_ops scripts/asyncpipe_win.sh # 26. 12.: 22 ways to open files: system picker at once, one or several files, done in one step
 run retex env TEST=retex scripts/asyncpipe_win.sh # 26. 12.: a texture picked / dropped / uploaded again under the same name replaces the old picture
 run zip env TEST=zip scripts/asyncpipe_win.sh # 26. 12.: a rendered image sequence = one ZIP from the export bar / Files panel, delete frees it

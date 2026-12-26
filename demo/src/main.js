@@ -2833,7 +2833,7 @@ def _ew_scan():
                 try:
                     if e.is_dir(follow_symlinks=False):
                         if k + 1 < depth and e.name not in ('.config', '__pycache__', '.cache') and not e.path.startswith(('/tmp/blender_', '/tmp/webcopy')): stack.append((e.path, k + 1))
-                    elif e.name.lower().endswith(_EW_EXT) and 'autosave' not in e.name and not e.name.endswith(('.blend1', '.blend@')) and e.name != 'quit.blend' and not e.name.startswith('copybuffer') and not (root == '/tmp' and k and e.name.lower().endswith(('.blend', '.zip', '.json'))):   # /tmp/websave/render/ = '//render/' of a file saved on an iPad
+                    elif (e.name.lower().endswith(_EW_EXT) or (root in ('/opfs/home', '/home', '/uploads') and e.name.lower().endswith(('.py', '.txt', '.xml')))) and 'autosave' not in e.name and not e.name.endswith(('.blend1', '.blend@')) and e.name != 'quit.blend' and not e.name.startswith('copybuffer') and not (root == '/tmp' and k and e.name.lower().endswith(('.blend', '.zip', '.json'))):   # /tmp/websave/render/ = '//render/' of a file saved on an iPad
                         st = e.stat(); out[e.path] = (st.st_mtime_ns, st.st_size)
                 except Exception: pass
     return out
