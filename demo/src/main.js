@@ -3249,7 +3249,7 @@ except Exception: pass
 def _drop_one(fp):
     # H38: soubor přetažený na plátno (main.js): import jako FileHandlery desktopu, obrázky načíst
     ext = os.path.splitext(fp)[1].lower()
-    imp = {'.obj': 'wm.obj_import', '.stl': 'wm.stl_import', '.ply': 'wm.ply_import', '.fbx': 'import_scene.fbx',
+    imp = {'.obj': 'wm.obj_import', '.stl': 'wm.stl_import', '.ply': 'wm.ply_import', '.fbx': 'wm.fbx_import',
            '.glb': 'import_scene.gltf', '.gltf': 'import_scene.gltf', '.usd': 'wm.usd_import', '.usda': 'wm.usd_import',
            '.usdc': 'wm.usd_import', '.usdz': 'wm.usd_import', '.abc': 'wm.alembic_import', '.svg': 'import_curve.svg', '.bvh': 'import_anim.bvh'}
     try:
@@ -3281,6 +3281,20 @@ def _pack_uploads():
         _pack_fail[k] = _pack_fail.get(k, 0) + 1
         try: d.pack(); print('H54 packed', d.name)
         except Exception as e: print('H54 pack failed', d.name, e)
+_up_sig = {}
+def _reload_uploads():
+    # A picture picked again under the same name (painted further in another app): Blender keeps the image it has, on the desktop "Reload" helps,
+    # here the file only changes when somebody picks it, so reload at once (packed: packs the new one). Not when it has unsaved painting.
+    seen = {}
+    for d in bpy.data.images:
+        if d.library or d.source != 'FILE' or not d.filepath.startswith('/uploads/'): continue
+        try: st = os.stat(d.filepath); sig = (st.st_mtime_ns, st.st_size)
+        except OSError: sig = None
+        k = (d.session_uid, d.filepath); seen[k] = sig
+        if sig and k in _up_sig and _up_sig[k] != sig and not d.is_dirty:
+            try: d.reload(); print('WEB_RELOADED', d.name)
+            except Exception as e: print('WEB_RELOADED failed', d.name, e)
+    _up_sig.clear(); _up_sig.update(seen)
 def _missing():
     # textures / libraries outside of the file that are not there (the page offers to open the whole folder)
     ex = lambda i: os.path.exists(bpy.path.abspath(i.filepath, library=i.library).replace('<UDIM>', '1001').replace('<UVTILE>', 'u1_v1'))
@@ -3288,7 +3302,7 @@ def _missing():
     except Exception: return 0
 def _open_tick():
     try:
-        _pack_uploads()
+        _reload_uploads(); _pack_uploads()
         d = '1' if bpy.data.is_dirty else '0'
         if d != _dirty[0]:
             _dirty[0] = d
