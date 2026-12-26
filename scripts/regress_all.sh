@@ -296,6 +296,7 @@ TAILN=24 run g14_input scripts/g14_input_win.sh # 22. 12. G14: Pencil pressure p
 run s1_mcp_link env -u NODE_OPTIONS node scripts/s1_mcp_link_test.mjs # 22. 12. S1: a ?mcp= LINK may not connect Blender to a remote relay (remote Python)
 run l7_licenses scripts/l7_licenses_win.sh # 23. 12. L7: licence texts + exact source commits in the package, packager refuses an unknown library / wrong stamp
 run u2 scripts/u2_win.sh # U2 + L7: credit, source and licence links in Blender (status bar, Help menu)
+run wakelock env TEST=wakelock scripts/asyncpipe_win.sh # 26. 12.: the screen of an iPad stays on while a render / bake runs
 TAILN=30 run opperf scripts/opperf_win.sh # 26. 12.: ~110 everyday operations on heavy meshes run on the web, SLOW = more than 8x desktop
 run seed_verify scripts/wgsl_seed_win.sh verify
 echo "=== hotovo" | tee -a $L

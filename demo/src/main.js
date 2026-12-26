@@ -38,6 +38,19 @@ addEventListener("beforeunload", (e) => {
 });
 /* The page goes to the background (iPad: other app, screen off; PC: other tab) = the moment it may get killed → autosave now. */
 document.addEventListener("visibilitychange", () => { if (document.hidden && window.__blenderStarted && isDirty()) try { window.__fsw("/tmp/autosave_req.txt", "hidden"); } catch (_) { /* not running */ } });
+/* The iPad locks itself after 2 minutes without a touch, Safari is suspended and the render stops: keep the screen on while a render or a
+ * bake runs (Python prints WEB_BUSY). Touch devices only. WebKit gives the lock without a touch only when an earlier touch got one. */
+const _awake = { want: false, lock: null, on: navigator.wakeLock && (navigator.maxTouchPoints > 1 || new URLSearchParams(location.search).get("ipad") === "1") };
+const keepAwake = async (want) => {
+  _awake.want = want; if (!_awake.on) return;
+  if (!want) { const l = _awake.lock; _awake.lock = null; l?.release().catch(() => {}); return; }
+  if (_awake.lock || document.hidden) return;
+  try { const l = await navigator.wakeLock.request("screen"); if (!_awake.want || _awake.lock) { l.release().catch(() => {}); return; }
+    _awake.lock = l; l.addEventListener("release", () => { if (_awake.lock === l) _awake.lock = null; }); /* the browser drops it when the page is hidden */
+  } catch (_) { /* low battery */ }
+};
+if (_awake.on) addEventListener("pointerup", () => { if (!_awake.want) navigator.wakeLock.request("screen").then((l) => l.release()).catch(() => {}); }, { once: true, capture: true });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && _awake.want) keepAwake(true); });
 /* O1b: registered at the very top — later top-level awaits (wasm download) would delay it for minutes on the first visit. */
 /* O1a: offline PWA. Not in the itch release (iframe on another origin), not in the vite dev server (?sw=1 forces, ?sw=0 disables). */
 const _swWanted = new URLSearchParams(location.search).get("sw") ? new URLSearchParams(location.search).get("sw") === "1" : (import.meta.env.PROD && (!__RELEASE__ || __PAGES__));
@@ -1414,7 +1427,8 @@ const scan = (t) => {
   /* File ▸ Save from the menu writes to memory only (Ctrl+S = invoke downloads by itself and removes the file) */
   { const m = /^WEB_SAVED_MEM (\/.+)$/.exec(t.trim()); if (m) setTimeout(() => { try { window.Module.FS.stat(m[1]); } catch (_) { return; } window.__blenderSaveDownload(m[1]); }, 500); }
   { const m = /^OPEN_DONE (\/uploads\/.+)$/.exec(t.trim()); if (m) for (const p of [...openedBlends]) if (p !== m[1]) forgetBlend(p); } /* copies of files that are not open any more */
-  if (/^Blender quit\b/.test(t.trim())) showQuit();
+  if (/^Blender quit\b/.test(t.trim())) { showQuit(); keepAwake(false); }
+  { const m = /^WEB_BUSY ([01])/.exec(t.trim()); if (m) keepAwake(m[1] === "1"); }
   { const m = /^WEB_AUTOSAVE_FAIL ?(.*)$/.exec(t.trim()); if (m) showAutosaveFail(m[1]); }
   if (/^WEB_AUTOSAVE_OK\b/.test(t.trim())) { window.__AS_FAIL__ = false; document.getElementById("autosave-bad")?.remove(); }
   { const m = /^WEB_COPY_READY (\/tmp\/webcopy\/.+)$/.exec(t.trim()); if (m) window.__blenderSaveDownload(m[1]); }
@@ -2750,6 +2764,11 @@ _ew = {'snap': None, 'pend': {}, 'render_t': 0.0}
 import time as _time
 @bpy.app.handlers.persistent
 def _ew_render_evt(*a): _ew['render_t'] = _time.time()
+def _busy(on): # the page keeps the screen of an iPad on
+    if on != _ew.get('busy', False): _ew['busy'] = on; print('WEB_BUSY ' + str(int(on)), flush=True)
+@bpy.app.handlers.persistent
+def _busy_init(*a): _busy(True)
+bpy.app.handlers.render_init.append(_busy_init)
 for _h in (bpy.app.handlers.render_init, bpy.app.handlers.render_post, bpy.app.handlers.render_complete, bpy.app.handlers.render_cancel): _h.append(_ew_render_evt)
 _EW_VIDEO = ('.mp4', '.avi', '.mkv', '.mov')
 _EW_EXT = ('.obj', '.mtl', '.fbx', '.glb', '.gltf', '.bin', '.stl', '.ply', '.usd', '.usda', '.usdc', '.usdz', '.abc', '.dae', '.svg', '.x3d', '.wrl', '.png', '.jpg', '.jpeg', '.exr', '.tif', '.tiff', '.bmp', '.tga', '.hdr', '.webp', '.dds', '.mp4', '.avi', '.mkv', '.mov', '.wav', '.mp3', '.flac', '.ogg', '.pdf', '.json', '.csv', '.zip', '.vdb', '.bvh', '.blend')
@@ -2770,6 +2789,7 @@ def _ew_scan():
                 except Exception: pass
     return out
 def _export_watch():
+    _busy(bpy.app.is_job_running('RENDER') or bpy.app.is_job_running('OBJECT_BAKE'))
     try:
         cur = _ew_scan()
         if _ew['snap'] is None: _ew['snap'] = cur; return 0.5

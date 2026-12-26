@@ -134,3 +134,6 @@
 - 26. 12. A control file written twice before Blender reads it (`/tmp/g13_cmd` by `__fsw`, then `t.py`) = the first command is lost. Wait 0.7 s after a raw write.
 - 26. 12. Brushes from the essentials library are linked: `brush.texture = t` does nothing, without an error. `brush.asset_save_as(asset_library_reference='LOCAL')` first.
 - 26. 12. A loop that has to run "in a thread" on desktop: C++20 coroutine (`RE_RenderAnim`), upstream's body stays as it is, the main loop resumes it. Works with emscripten + `-fexceptions`.
+- 26. 12.: no `git pull --rebase` / edit of `demo/` while the regress runs: vite restarts or reloads the page of the running test (parity #9 got a page without CSS). Push without pull; use `out/.queue_stop` (regress_queue.sh) to get a gap.
+- 26. 12.: `cmd &` with `setsid` prints "Done" at once (setsid forks), the script still runs: check with ps before starting it again. `pkill -f` / `pgrep -f` patterns also match the own Bash command line: put kill commands in a script FILE.
+- 26. 12.: vite's `wgslHitPlugin` kept its list of seen keys in memory, deleting `out/wgsl_hits.txt` did not start a new recording (fixed).
