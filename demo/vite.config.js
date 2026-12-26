@@ -84,7 +84,7 @@ const wgslHitPlugin = () => {
   return { name: "blender-wgsl-hits", configureServer(server) {
     server.middlewares.use("/__wgslhit", (req, res) => {
       let k = ""; req.on("data", (c) => { k += c; });
-      req.on("end", () => { if (/^v1:[vfc]:[0-9a-f]{16}:\d+$/.test(k) && !seen.has(k)) { seen.add(k); fs.appendFileSync(file, k + "\n"); } res.statusCode = 204; res.end(); });
+      req.on("end", () => { if (!fs.existsSync(file)) seen.clear(); /* deleted = start again */ if (/^v1:[vfc]:[0-9a-f]{16}:\d+$/.test(k) && !seen.has(k)) { seen.add(k); fs.appendFileSync(file, k + "\n"); } res.statusCode = 204; res.end(); });
     });
   } };
 };

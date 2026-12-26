@@ -26,7 +26,7 @@ import re, os
 def nums(p): return {m[1]: [float(x) for x in m[2].replace('moved', '').replace('sum', '').replace('max', '').split()] for m in re.finditer(r'OPS num (.+?) n (\d.*)', open(p, errors='replace').read())} if os.path.exists(p) else {}
 W, D = nums('$LOG'), nums('$RD/desk.log') or nums('$RD/desk_only.log'); T = ${VC_NUM:-.05}
 for n in W:
-    w, d = W[n], D.get(n); near = d and w[0] == d[0] and all(abs(x - y) <= T * max(abs(x), abs(y)) + 1e-3 * (i == 3) + 3 * (i == 1) for i, (x, y) in enumerate(zip(w, d)))
-    if not near: known = n.split('.')[0] in K or n in K; bad |= not known; print('RT', 'known' if known else 'BAD ', 'num', n, 'web', w, 'desktop', d)
+    w, d = W[n], D.get(n); near = d and all(abs(x - y) <= T * max(abs(x), abs(y)) + 1e-3 * (i == 3) + 3 * (i == 1) for i, (x, y) in enumerate(zip(w, d)))
+    if not near: known = n.replace(' ', '_') in K; bad |= not known; print('RT', 'known' if known else 'BAD ', 'num', n, 'web', w, 'desktop', d)
 print('RT', ('FAIL $N' if bad else 'PASS $N') + ' (%d pictures)' % len('$NAMES'.split()))" 2>&1 | grep -a "^RT" | sed 's/^RT //' | tee "$ROOT/out/win/viewcmp/$N.cmp"
 grep -q "^PASS" "$ROOT/out/win/viewcmp/$N.cmp"

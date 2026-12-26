@@ -23,7 +23,9 @@ def tick():
     if st['go']:
         sc.render.ffmpeg.format = f; sc.render.ffmpeg.codec = c; sc.render.resolution_percentage = pct
         sc.render.filepath = '/tmp/v2a/odd%d_' % i
-        bpy.ops.render.render(animation=True); st['go'] = False; st['w'] = 0; return 2.0
+        try: bpy.ops.render.render(animation=True)
+        except RuntimeError as e: out('OPS v2a odd', f, c, pct, 'PASS refused:' if (c, pct) == ('H264', 100) else 'FAIL', str(e).strip()[:120]); st['i'] += 1; return 0.2  # H.264 with an odd size: the script gets the error like on desktop (Render Animation blocks since 26. 12.)
+        st['go'] = False; st['w'] = 0; return 2.0
     g = [p for p in glob.glob(pat) if os.path.getsize(p) > 100]
     if not g and st['w'] < 40:
         st['w'] += 1; return 1.0

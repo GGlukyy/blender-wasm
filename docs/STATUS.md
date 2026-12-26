@@ -1,5 +1,5 @@
 # RUN Thu 24. 12. 12:54 → Fri 25. 12. 12:00 (Opus 5.6, QUIET) — G18 (WebGPU backend) finished, 120 viewport scenes compared with desktop
-Výsledek: 🟡 @RESULT@
+Výsledek: 🟡 PC + sim ✅ (the run was cut by the usage limit; result written by the next run, its builds are contained in the package of 26. 12.). iPad: nothing confirmed yet.
 **Lukáš: publish `scripts/publish_pages.sh`** (this package contains the one from 24. 12. morning too).
 *Co jsem udělal* (details + numbers: BACKLOG top, G18 + "Viewport sweeps"); every row = failing picture test first, now = desktop 5.3.1:
 - **Whole view black** with an ordinary PBR material of 16+ image textures (Alpha Blended: 8+): fixed, 20 textures = desktop. A pipeline the browser rejects can cost one frame now, never the view.
@@ -9,7 +9,7 @@ Výsledek: 🟡 @RESULT@
 - **RAM**: vertex buffers keep no second copy in the heap: 1M triangles -40 MB (iPad profile), Edit Mode -46 MB.
 - **PC, cold browser**: the first Material Preview froze 2.7 s (Shading workspace up to 7.5 s), now 0.4 s: the pipelines compile in the background after the start (+300 MB GPU memory in Solid, only with 8+ GB RAM, Chrome).
 - Dev: `scripts/vclib.py` (one line = one scene, web + desktop), `?wgslsub=`, `scripts/wgsl_prune.py`.
-@PROOF@
+*Důkaz*: full regress on both builds, `out/regress_pc_1225.log`, `out/regress_sim_1225.log` (seed_verify 0 translations both). FAILs, all PASS on the rerun: PC `pipewarm` (`pipe-seed.json` was not in place), sim `vc_wirenode` (one picture missing) and `t8_twofinger` (26. 12.: PASS).
 
 # RUN Wed 23. 12. 13:06 → Thu 24. 12. 12:00 (Opus 5.6, QUIET) — real files, volumes, selection, passes; everything compared with desktop 5.3.1
 Výsledek: 🟡 PC + sim ✅: Stage 6 + 7 done, full PC regress + 107 sim sections green, new builds in `demo/public`, package ready in `out/pages`. iPad: only what you confirmed on 23. 12. (dots gone, touch smoother).

@@ -267,6 +267,20 @@ TAILN=8 run vc_vpfeat env VC_LIM=1.2 VC_KNOWN="${SIM_Q:+hair dither}" scripts/vi
 TAILN=8 run vc_edfeat env VC_LIM=1 scripts/viewcmp_win.sh edfeat # 38: Grease Pencil, Image / UV / Node / Sequencer / animation editors
 TAILN=8 run vc_ovfeat env VC_LIM=1 scripts/viewcmp_win.sh ovfeat # 30: overlays of every object type
 TAILN=8 run vc_f12feat env VC_LIM=1 scripts/viewcmp_win.sh f12feat # 13: F12 passes, Cryptomatte, border, panorama, DoF
+# 26. 12. (side quests 01 + 02)
+[ -z "$SIM_Q" ] && for v in v2_cancel v2_export_watch v2_movie_bad; do run $v scripts/${v}_win.sh; done # video: Esc, one download offer after the last frame, red bar for a missing codec
+TAILN=30 run s2_anim env TEST=s2_anim scripts/asyncpipe_win.sh # Render Animation + Playblast are jobs (Esc, undo, video, File Output node, scripts, cloth), Shift + click while busy, context
+TAILN=12 run s1_gpu env TEST=s1_gpu scripts/asyncpipe_win.sh # depth of the whole viewport (Grease Pencil on surfaces, Shift+T, particle comb), GPUTexture.read, refused pipelines
+run s2_websave env Q=webkit_sim=1 TEST=s2_websave scripts/asyncpipe_win.sh # iPad: Save from the menu with painted images keeps the path
+TAILN=12 run vc_sidefeat env OPS_BARGS=--enable-event-simulate VC_LIM=1 VC_KNOWN="${SIM_Q:+gs_mat gs_rend}" scripts/viewcmp_win.sh sidefeat # Gaussian splats, brush texture overlays (iPad profile: half resolution, splat shaders are not in the seed = slow first picture)
+run vc_gpsurf env OPS_BARGS=--enable-event-simulate VC_LIM=.5 scripts/viewcmp_win.sh gpsurf # Grease Pencil strokes on surfaces / origin / cursor
+run vc_shadowtog env VC_LIM=$([ -n "$SIM_Q" ] && echo 1.2 || echo .6) scripts/viewcmp_win.sh shadowtog # shadows switched on later: shadow of the real material
+if [ -z "$SIM_Q$NO_SWEEPS" ]; then # long sweeps (45 min), PC only
+  TAILN=8 run vc_modefeat env VC_LIM=1 VC_KNOWN="ed_mirror points_edit sc_faces" scripts/viewcmp_win.sh modefeat # modes of every object type (known: GPU subdivision of desktop, random values)
+  TAILN=8 run vc_nodefeat env VC_LIM=1.2 VC_KNOWN="Attribute VertexColor LightIterInternalInput" scripts/viewcmp_win.sh nodefeat # every shader node
+  TAILN=12 RUN_TIMEOUT=2400 run vc_brushfeat env OPS_BARGS=--enable-event-simulate VC_LIM=.5 VC_NUM=.1 VC_MAXS=2400 VC_KNOWN="cu_Density curves.Density" scripts/viewcmp_win.sh brushfeat # a stroke with each of the 131 brushes: pictures + numbers (hair Density depends on time)
+  TAILN=12 RUN_TIMEOUT=2400 run vc_uifeat env OPS_BARGS=--enable-event-simulate VC_LIM=.5 VC_MAXS=2400 VC_KNOWN="m_exp m_imp m_win u_ADDONS u_EXTENSIONS u_INPUT u_SYSTEM" scripts/viewcmp_win.sh uifeat # Properties tabs, Preferences, editors, sidebars, menus (known: formats, add-ons and devices the web does not have)
+fi
 [ -z "$SIM_Q" ] && run v2_tr scripts/v2_tr_win.sh # H79: SSS plane lit from behind
 run previews scripts/previews_win.sh # Preview panels of material / light / world do not freeze Blender
 run died scripts/died_win.sh # Blender that dies says so
@@ -282,5 +296,6 @@ TAILN=24 run g14_input scripts/g14_input_win.sh # 22. 12. G14: Pencil pressure p
 run s1_mcp_link env -u NODE_OPTIONS node scripts/s1_mcp_link_test.mjs # 22. 12. S1: a ?mcp= LINK may not connect Blender to a remote relay (remote Python)
 run l7_licenses scripts/l7_licenses_win.sh # 23. 12. L7: licence texts + exact source commits in the package, packager refuses an unknown library / wrong stamp
 run u2 scripts/u2_win.sh # U2 + L7: credit, source and licence links in Blender (status bar, Help menu)
+TAILN=30 run opperf scripts/opperf_win.sh # 26. 12.: ~110 everyday operations on heavy meshes run on the web, SLOW = more than 8x desktop
 run seed_verify scripts/wgsl_seed_win.sh verify
 echo "=== hotovo" | tee -a $L

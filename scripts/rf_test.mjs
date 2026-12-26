@@ -6,7 +6,7 @@ import { stacks } from "./hang_stack.mjs";
 import { newTab, url, wait, until, check, finish, browser } from "./g13_lib.mjs";
 const NAME = process.env.RF_NAME, O = process.env.RF_OUTDIR; mkdirSync(O, { recursive: true });
 const rep = (k, v) => console.log("RF " + k + " " + (typeof v === "string" ? v : JSON.stringify(v)));
-const t = await newTab(() => { window.__P = []; new BroadcastChannel("blender-perf").addEventListener("message", (e) => { if (e.data && e.data.frame) window.__P = [e.data]; }); }), { page } = t;
+const t = await newTab(() => { window.__P = []; new BroadcastChannel("blender-perf").addEventListener("message", (e) => { if (e.data && e.data.frame) window.__P = [e.data]; }); new BroadcastChannel("blender-memtop").addEventListener("message", (e) => { window.__MT = e.data; }); }), { page } = t;
 const errs = new Map(); let crashed = false;
 page.on("crash", () => { crashed = true; rep("CRASH", "the tab died"); }); page.on("pageerror", (e) => errs.set("PAGEERROR " + String(e).slice(0, 200), 1));
 page.on("console", (m) => { const s = m.text(); appendFileSync(O + "/console.txt", s + "\n"); if (/G13R|^AUTOSAVE \d/.test(s)) return;
@@ -59,7 +59,7 @@ const orbit = async (n) => { await t.py(`${NS}['ST'].clear(); r = 1`, 60);
   const r = await t.py(`S = ${NS}['ST']; G = sorted(b - a for a, b in zip(S, S[1:])); r = [len(S), round((len(S) - 1) / (S[-1] - S[0]), 1) if len(S) > 2 else 0, round(G[-1] * 1000) if G else 0]`, 180); rep("orbit " + n, { draws: r && r[0], fps: r && r[1], worst_ms: r && r[2] }); };
 for (const m of ["SOLID", "MATERIAL", "RENDERED"]) {
   t0 = Date.now(); const eng = await t.py(`r = ${NS}['rf_set']('${m}')`, 200); rep("mode " + m, eng); await wait(1000); await settle(m === "SOLID" ? 40 : 150); rep("ready_s " + m, (Date.now() - t0) / 1000);
-  await shot(m.toLowerCase()); await bmem(m); await mem(m); if (!(await alive(200))) { rep("DEAD", m); if (!crashed) await stacks(browser).catch(() => {}); await end(); }
+  await shot(m.toLowerCase()); await bmem(m); await mem(m); { const x = await page.evaluate(() => window.__MT); if (x) { const d = JSON.parse(x); rep("memtop " + m, { ...d, pipeLabels: undefined, top: d.top.slice(0, 16).map((g) => [g.k, g.label, g.fmt, g.dim, g.n, g.mb].join(" ")) }); } } /* ?memtop=1 */ if (!(await alive(200))) { rep("DEAD", m); if (!crashed) await stacks(browser).catch(() => {}); await end(); }
   await orbit(m); await t.py(`${NS}['rf_set']('SOLID'); r = 1`, 100);
 }
 if (process.env.RF_STOP === "view") await end();

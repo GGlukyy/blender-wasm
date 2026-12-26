@@ -8,12 +8,12 @@ const OV = "with bpy.context.temp_override(window=w, area=a, region=rg): ";
 const pt = async (co) => { const P = await t.py(CT + `from bpy_extras.view3d_utils import location_3d_to_region_2d as f\np = f(rg, a.spaces[0].region_3d, ${co}); r = [rg.x + p.x, w.height - rg.y - p.y, w.width]`), b = await page.locator("#canvas").boundingBox(), k = b.width / P[2]; return [b.x + P[0] * k, b.y + P[1] * k]; };
 const drag = async (from, to, n = 25) => { await page.mouse.move(...from); await wait(60); await page.mouse.down(); for (let i = 1; i <= n; i++) { await page.mouse.move(from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n); await wait(16); } await page.mouse.up(); };
 const reset = (x = "") => t.py("if bpy.context.object and bpy.context.object.mode != 'OBJECT': bpy.ops.object.mode_set(mode='OBJECT')\nfor o in list(bpy.data.objects): bpy.data.objects.remove(o)\n" + CT + "r3 = a.spaces[0].region_3d; r3.view_perspective = 'PERSP'; r3.view_rotation = (.78, .48, .21, .33); r3.view_location = (0, 0, 0); r3.view_distance = 8; a.spaces[0].shading.type = 'SOLID'\n" + x + "\nr = 1");
-if (sec("gp")) { // Grease Pencil, Stroke Placement = Surface; the 2nd stroke starts right after the first
+if (sec("gp")) { // Grease Pencil, Stroke Placement = Surface (desktop 5.3.1: 0.987 .. 1.043, gpsurf); the 2nd stroke starts right after the first
   await reset("bpy.ops.mesh.primitive_cube_add(size=2)\n" + OV + "\n    bpy.ops.object.grease_pencil_add(type='EMPTY'); bpy.ops.object.mode_set(mode='PAINT_GREASE_PENCIL'); s.tool_settings.gpencil_stroke_placement_view3d = 'SURFACE'; s.tool_settings.gpencil_surface_offset = 0"); await wait(2500);
   const p = [await pt("(-.5, -1, .5)"), await pt("(.6, -1, -.5)"), await pt("(-.6, .5, 1)"), await pt("(.6, -.5, 1)")];
   await drag(p[0], p[1]); await drag(p[2], p[3]); await wait(1200);
   const r = await t.py("o = bpy.context.object; d = o.data.layers[0].frames[0].drawing if o.data.layers and o.data.layers[0].frames else None; r = [[round(max(max(abs(c) for c in (o.matrix_world @ p.position)) for p in s.points), 3), round(min(max(abs(c) for c in (o.matrix_world @ p.position)) for p in s.points), 3), len(s.points)] for s in d.strokes] if d else None");
-  check("Grease Pencil strokes lie on the cube", r && r.length === 2 && r.every((x) => x[2] > 5 && Math.abs(x[0] - 1) < .03 && Math.abs(x[1] - 1) < .03), r);
+  check("Grease Pencil strokes lie on the cube", r && r.length === 2 && r.every((x) => x[2] > 5 && Math.abs(x[0] - 1) < .05 && Math.abs(x[1] - 1) < .05), r);
 }
 if (sec("aim")) { // Shift+T
   await reset("bpy.ops.mesh.primitive_cube_add(size=2); bpy.ops.object.light_add(type='SUN', location=(3, -3, 4))"); await wait(2000);
