@@ -2724,11 +2724,37 @@ def _u3_cleanup():
                 return
     _u3['close'] = None
 _DIRECT_OK = ('image.open', 'object.empty_image_add', 'node.add_file', 'wm.obj_import', 'wm.stl_import', 'wm.ply_import', 'wm.usd_import',
-              'wm.alembic_import', 'wm.collada_import', 'import_scene.fbx', 'import_scene.gltf', 'import_scene.obj', 'import_curve.svg', 'import_anim.bvh', 'import_scene.x3d')
-def _direct_ok(idn): return idn.lower().replace('_ot_', '.') in _DIRECT_OK
+              'wm.alembic_import', 'wm.collada_import', 'wm.fbx_import', 'wm.grease_pencil_import_svg', 'wm.spz_import', 'wm.otio_import', 'object.volume_import', 'image.replace', 'image.import_as_mesh_planes',
+              'font.open', 'sound.open', 'sound.open_mono', 'text.open', 'clip.open', 'cachefile.open', 'sequencer.sound_strip_add', 'sequencer.image_strip_add', 'sequencer.movie_strip_add',
+              'extensions.package_install_files', 'preferences.addon_install', 'preferences.theme_install', 'preferences.studiolight_install', 'preferences.app_template_install', 'preferences.keyconfig_import')
+def _direct_ok(idn): idn = idn.lower().replace('_ot_', '.'); return idn in _DIRECT_OK or idn.startswith('import_') # not Append / Link (choose inside of the .blend), path fields (can be an output path)
+# Several picked files: select them in the browser (it needs a moment to list the folder) and confirm. An operator for one file only runs once per file.
+def _pick_many():
+    m = _imp.get('many')
+    if not m: return
+    m['n'] += 1
+    if m['n'] < 3: return
+    for win in bpy.context.window_manager.windows:
+        for a in win.screen.areas:
+            sp = a.spaces.active
+            if a.type != 'FILE_BROWSER' or sp.as_pointer() != m['sp'] or sp.active_operator is None: continue
+            with bpy.context.temp_override(window=win, area=a, region=[r for r in a.regions if r.type == 'WINDOW'][0], space_data=sp):
+                if m['files']:
+                    sp.deselect_all()
+                    for n in m['names']: sp.activate_file_by_relative_path(relative_path=n)
+                    if len(bpy.context.selected_files) < len(m['names']) and m['n'] < 12: return
+                _imp['many'] = None; print('U3_DIRECT ' + str(len(m['names'])) + ' files ' + str(bpy.ops.file.execute()), flush=True); _u3['close'] = (a.as_pointer(), 6)
+            if not m['files']:
+                mod, fn = m['op'].split('.')
+                for n in m['names'][1:]:
+                    try:
+                        with bpy.context.temp_override(window=win): getattr(getattr(bpy.ops, mod), fn)('EXEC_DEFAULT', filepath=m['dir'] + n)
+                    except Exception as e: print('U3_DIRECT failed', n, e, flush=True)
+            return
+    _imp['many'] = None
 def _import_assist():
     try:
-        _u3_cleanup()
+        _u3_cleanup(); _pick_many()
         cur = set()
         pick = None
         if _os.path.exists('/tmp/web_pick.txt'):
@@ -2767,6 +2793,8 @@ def _import_assist():
                                         for n in names: bpy.data.images.load(pick[0] + n, check_existing=True)
                                         print('U3_DIRECT images ' + str(len(names)), flush=True)
                                         bpy.ops.file.cancel(); _u3['close'] = (a.as_pointer(), 6)
+                                    elif len(same := [n for n in names if n.lower().rpartition('.')[2] == pick[1].lower().rpartition('.')[2]]) > 1: # without .mtl, textures …
+                                        _imp['many'] = {'sp': key, 'names': same, 'dir': pick[0], 'n': 0, 'op': sp.active_operator.bl_idname.lower().replace('_ot_', '.'), 'files': 'files' in sp.active_operator.properties.bl_rna.properties}
                                     else:
                                         r = bpy.ops.file.execute(); print('U3_DIRECT ' + str(r), flush=True); _u3['close'] = (a.as_pointer(), 6)
                             except Exception as e: print('U3_DIRECT failed', e, flush=True)

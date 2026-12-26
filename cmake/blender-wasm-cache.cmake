@@ -99,3 +99,6 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH CACHE STRING "")
 # + brotli (FreeType WOFF2/Brotli fonts): FreeType is in libs but brotli was never on the link line
 set(_wl "${CMAKE_SOURCE_DIR}/../wasm-sysroot/lib")
 set(CMAKE_EXE_LINKER_FLAGS "--use-port=emdawnwebgpu -Wl,--allow-multiple-definition ${_wl}/libbrotlidec.a ${_wl}/libbrotlicommon.a" CACHE STRING "")
+
+# Like blender_release.cmake. ON = abort() in release code too (guardedalloc errors, BMESH_ASSERT): Blender died where desktop prints a line.
+set(WITH_ASSERT_ABORT        OFF CACHE BOOL "" FORCE)
