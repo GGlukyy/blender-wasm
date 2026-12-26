@@ -17,16 +17,16 @@ const CASES = [
   ["ref", "object.empty_image_add", "VIEW_3D", ["U4_img1.png"], "any(o.type == 'EMPTY' and o.data for o in bpy.data.objects)"],
   ["font", "font.open", "VIEW_3D", ["U4_fnt1.woff2"], "len(bpy.data.fonts) == n0 + 1", "bpy.ops.object.text_add(); n0 = len(bpy.data.fonts)"],
   ["text", "text.open", "TEXT_EDITOR", ["U4_txt1.py"], "'U4_txt1.py' in bpy.data.texts"],
-  ["strip_img2", "sequencer.image_strip_add", "SEQUENCE_EDITOR", ["U4_img1.png", "U4_img2.png"], "sum(len(s.elements) for s in (bpy.context.scene.sequence_editor.strips_all if bpy.context.scene.sequence_editor else [])) == 2"],
+  ["strip_img2", "sequencer.image_strip_add", "SEQUENCE_EDITOR", ["U4_img1.png", "U4_img2.png"], "sum(len(s.elements) for s in (bpy.context.scene.sequence_editor.strips_all if bpy.context.scene.sequence_editor else [])) == 2", "", ", move_strips_after_add=False"],
   ["ext", "extensions.package_install_files", "PREFERENCES", ["U4_add1.zip"], "'u4addon' in str(bpy.context.preferences.addons.keys())"], ["addon_py", "preferences.addon_install", "PREFERENCES", ["u4addon.py"], "'u4addon' in str(list(m.__name__ for m in __import__('addon_utils').modules(refresh=True)))"],
 ];
 const t = await newTab(), { page } = t; page.on("pageerror", (e) => { console.log("BAD  page error", String(e.stack || e).slice(0, 1500)); if (/Aborted|out of bounds/.test(String(e))) { console.log(t.lines.slice(-25).join("\n").slice(0, 4000)); check("Blender lives", false); finish("u4_ops"); } });
 page.on("console", (m) => { if (/MEM_ERROR|Attempt to free|BMESH_ASSERT/.test(m.text())) check("no memory error", false, m.text().slice(0, 25000)); });
 await t.go(url("u4=1&autosave=900&restore=no")); await wait(3000); await page.keyboard.press("Escape"); await wait(500);
 const KEEP = "_U = bpy.app.driver_namespace\n", nb = () => t.py("r = sum(a.type == 'FILE_BROWSER' for w in bpy.context.window_manager.windows for a in w.screen.areas)");
-for (const [name, op, area, files, want, prep] of CASES) {
+for (const [name, op, area, files, want, prep, args = ""] of CASES) {
   if (only.length && !only.includes(name)) continue; if (!existsSync(D + files[0])) { console.log("BAD  no file " + files[0]); continue; }
-  await page.mouse.move(700, 400); await page.keyboard.press("Enter"); await wait(400); /* a new strip is being moved */
+  
   const st = await t.py(CT(area) + `for c in (bpy.data.objects, bpy.data.meshes, bpy.data.curves, bpy.data.images, bpy.data.sounds, bpy.data.texts, bpy.data.volumes, bpy.data.materials): [c.remove(x) for x in list(c)]
 try: bpy.context.scene.sequence_editor_clear(); ${area === "SEQUENCE_EDITOR" ? "bpy.context.scene.sequence_editor_create(); bpy.context.workspace.sequencer_scene = bpy.context.scene" : "pass"}
 except Exception as e: print('PREP', e)
@@ -35,7 +35,7 @@ with bpy.context.temp_override(window=w, area=a, region=rg): ${prep || "pass"}
 bpy.app.driver_namespace['n0'] = n0; r = 1`); if (st !== 1) { check(name + " prepared", false, st); continue; }
   await wait(400); await page.mouse.click(700, 843); /* user activation */
   const fcP = page.waitForEvent("filechooser", { timeout: 4000 }).catch(() => null);
-  const inv = await t.py(CT(area) + `with bpy.context.temp_override(window=w, area=a, region=rg): r = str(bpy.ops.${op}('INVOKE_DEFAULT'))`);
+  const inv = await t.py(CT(area) + `with bpy.context.temp_override(window=w, area=a, region=rg): r = str(bpy.ops.${op}('INVOKE_DEFAULT'${args}))`);
   let fc = await fcP; const auto = !!fc;
   if (!fc && /RUNNING/.test(inv)) { const p2 = page.waitForEvent("filechooser", { timeout: 4000 }).catch(() => null); await page.locator("#import-btn").click({ timeout: 3000 }).catch(() => {}); fc = await p2; }
   await page.mouse.move(700 + Math.random() * 9, 400); /* Blender takes the area under the mouse for the one of the browser */ await wait(200);
