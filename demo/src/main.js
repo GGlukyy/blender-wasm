@@ -19,6 +19,7 @@ import { installTelemetry, telEnabled, telLog, telEvent, telAdapterLimits } from
 import { instanceGate, instanceRunning } from "./instance.js";
 import { csen, applyStaticLang, LANG_PREF } from "./i18n.js";
 import WEB_LZMA from "./web_lzma.py?raw";
+import { zipBlob, zipNames } from "./zip.js";
 applyStaticLang(); /* L2: Czech splash texts before anything awaits */
 /* G10 #8: WasmFS FS.writeFile does not truncate an existing file (a shorter text/file kept the old tail) → unlink first. */
 window.__fsw = (path, data) => { const FS = window.Module.FS; try { FS.unlink(path); } catch (_) { /* new file */ } FS.writeFile(path, data); };
@@ -2212,6 +2213,17 @@ const downloadFSFile = (path) => {
   undelivered.delete(path);
   log("downloaded " + name + " (" + data.length + " bytes)");
 };
+/* Several files as one ZIP, btn shows the progress. */
+window.__zipDownload = async (paths, btn) => {
+  const text = btn.textContent, { names, zip } = zipNames(paths); btn.disabled = true;
+  try {
+    const blob = await zipBlob(paths.map((p, i) => ({ name: names[i], read: () => exportBytes.get(p) || window.Module.FS.readFile(p) })), (i) => { btn.textContent = "ZIP " + (i + 1) + " / " + paths.length; });
+    const url = URL.createObjectURL(blob); clickDownload(url, zip); setTimeout(() => URL.revokeObjectURL(url), 300000);
+    for (const p of paths) undelivered.delete(p);
+    log("downloaded " + zip + " (" + paths.length + " files, " + blob.size + " bytes)"); btn.textContent = "✓ " + zip;
+  } catch (e) { btn.textContent = "Error: " + (e && e.message || e); setTimeout(() => { btn.textContent = text; }, 5000); }
+  btn.disabled = false;
+};
 const showExportBar = () => {
   let n = document.getElementById("export-bar");
   if (!n) {
@@ -2227,6 +2239,11 @@ const showExportBar = () => {
   const files = [...undelivered].reverse(); /* newest first; an older batch stays until it is downloaded or dismissed */
   if (!files.length) { n.style.display = "none"; return; }
   n.append("💾 Export done: ");
+  if (files.length > 1) {
+    const all = document.createElement("button"); all.className = "export-all"; all.textContent = "⬇ All " + files.length + " files (.zip)"; all.style.cssText = "margin:0 4px;font-size:15px;font-weight:600";
+    all.onclick = () => window.__zipDownload([...files].reverse(), all);
+    n.append(all);
+  }
   for (const p of files.slice(0, 6)) {
     const b = document.createElement("button");
     b.className = "export-dl"; b.dataset.path = p; b.textContent = "⬇ Download " + p.split("/").pop();
@@ -2774,7 +2791,7 @@ _EW_VIDEO = ('.mp4', '.avi', '.mkv', '.mov')
 _EW_EXT = ('.obj', '.mtl', '.fbx', '.glb', '.gltf', '.bin', '.stl', '.ply', '.usd', '.usda', '.usdc', '.usdz', '.abc', '.dae', '.svg', '.x3d', '.wrl', '.png', '.jpg', '.jpeg', '.exr', '.tif', '.tiff', '.bmp', '.tga', '.hdr', '.webp', '.dds', '.mp4', '.avi', '.mkv', '.mov', '.wav', '.mp3', '.flac', '.ogg', '.pdf', '.json', '.csv', '.zip', '.vdb', '.bvh', '.blend')
 def _ew_scan():
     out = {}
-    for root, depth in (('/uploads', 3), ('/tmp', 1), ('/opfs/home', 2), ('/home', 2), (_os.getcwd(), 1)):
+    for root, depth in (('/uploads', 3), ('/tmp', 4), ('/opfs/home', 2), ('/home', 2), (_os.getcwd(), 1)):
         stack = [(root, 0)]
         while stack:
             d, k = stack.pop()
@@ -2783,8 +2800,8 @@ def _ew_scan():
             for e in it:
                 try:
                     if e.is_dir(follow_symlinks=False):
-                        if k + 1 < depth and e.name not in ('.config', '__pycache__', '.cache'): stack.append((e.path, k + 1))
-                    elif e.name.lower().endswith(_EW_EXT) and 'autosave' not in e.name and not e.name.endswith(('.blend1', '.blend@')) and e.name != 'quit.blend' and not e.name.startswith('copybuffer'):
+                        if k + 1 < depth and e.name not in ('.config', '__pycache__', '.cache') and not e.path.startswith(('/tmp/blender_', '/tmp/webcopy')): stack.append((e.path, k + 1))
+                    elif e.name.lower().endswith(_EW_EXT) and 'autosave' not in e.name and not e.name.endswith(('.blend1', '.blend@')) and e.name != 'quit.blend' and not e.name.startswith('copybuffer') and not (root == '/tmp' and k and e.name.lower().endswith(('.blend', '.zip', '.json'))):   # /tmp/websave/render/ = '//render/' of a file saved on an iPad
                         st = e.stat(); out[e.path] = (st.st_mtime_ns, st.st_size)
                 except Exception: pass
     return out

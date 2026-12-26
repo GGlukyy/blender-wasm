@@ -16,6 +16,7 @@
  * hidden with ?touch=0.
  */
 
+import { sequences } from "./zip.js";
 import { telEvent } from "./telemetry.js";
 
 const TAP_MAX_MS = 350;
@@ -771,16 +772,20 @@ export function installTouch(canvas) {
       box.append(up, inp, close);
       const list = document.createElement("div"); list.style.marginTop = "14px";
       if (!files.length) list.innerHTML = "<div style='color:#888'>" + "No files yet (save/export something in Blender)." + "</div>";
-      for (const f of files) {
-        const row = document.createElement("div");
+      for (const g of sequences(files)) {
+        const f = g.files[0], many = g.files.length > 1, size = g.files.reduce((n, x) => n + x.size, 0);
+        const row = document.createElement("div"); row.className = "file-row";
         row.style.cssText = "display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #333";
         const name = document.createElement("div");
         name.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-        name.textContent = f.path + "  (" + (f.size / 1024).toFixed(0) + " KB)";
+        const kb = size > 1e7 ? (size / 1048576).toFixed(0) + " MB" : (size / 1024).toFixed(0) + " KB";
+        name.textContent = many ? g.files.length + " files, " + kb + ": " + g.label.replace(/^.*\/(?=[^/]* … )/, "") : g.label + "  (" + kb + ")"; name.title = g.label;
         const dl = document.createElement("button");
         dl.textContent = "⬇";
         dl.style.cssText = "padding:6px 14px;border:0;border-radius:6px;background:#2a6fd6;color:#fff;font:15px system-ui";
+        if (many) dl.textContent = "⬇ ZIP";
         dl.onclick = () => {
+          if (many) { window.__zipDownload(g.files.map((x) => x.path), dl); return; }
           const data = M.FS.readFile(f.path);
           const a = document.createElement("a");
           a.href = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
@@ -788,7 +793,13 @@ export function installTouch(canvas) {
           document.body.appendChild(a); a.click(); a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 300000); /* G7: the Blob (whole file) stayed alive until reload; G10 #4: 15 s was too short */
         };
-        row.append(name, dl); list.appendChild(row);
+        row.append(name, dl);
+        if (many) { /* rendered frames stay in the memory of the tab, on the iPad that counts */
+          const rm = document.createElement("button"); rm.textContent = "🗑"; rm.title = "Delete here"; rm.style.cssText = "padding:6px 10px;border:0;border-radius:6px;background:#333;color:#ddd;font:15px system-ui";
+          rm.onclick = () => { if (!confirm("Delete these " + g.files.length + " files from Blender's memory? Download them first if you need them.")) return; for (const x of g.files) try { M.FS.unlink(x.path); } catch (_) { /* gone */ } render(); };
+          row.append(rm);
+        }
+        list.appendChild(row);
       }
       box.appendChild(list);
     };
