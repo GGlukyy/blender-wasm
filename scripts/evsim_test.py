@@ -103,8 +103,8 @@ def seqs():
 def sview():
     with ov('SEQUENCE_EDITOR'): O.sequencer.view_all()
 def outl(row):   # n-th object row of the outliner, from the top (Scene Collection, Collection, objects…)
-    a = area('OUTLINER'); r = reg(a); h = 20 * bpy.context.preferences.system.ui_scale
-    return lambda: (int(r.x + r.width * .45), int(r.y + r.height - 4 - h * (row + .5)))
+    def f(): r = reg(area("OUTLINER")); h = 20 * bpy.context.preferences.system.ui_scale; return (int(r.x + r.width * .45), int(r.y + r.height - 4 - h * (row + .5)))   # asked when the event is sent: the areas of the case definition are gone after a file is read
+    return f
 def txt():
     base()(); t = D.texts.new('T'); big('TEXT_EDITOR', lambda a: setattr(a.spaces.active, 'text', t))()
 VL = []
@@ -204,7 +204,7 @@ def tick():
             if f: f()
             if st['q']: return 0.004 if FAST else 0.03
             return 0.25
-        if UNDO and st['i'] >= 0 and st.get('esc') and st.get('un', 0) < 3:   # after ESC: what 2x undo and then 2x redo leave behind
+        if UNDO and st['i'] >= 0 and st.get('esc') and st.get('un', 0) < 3 and not (act() and act().mode == 'SCULPT'):   # after ESC: what 2x undo and then 2x redo leave behind
             st['un'] = st.get('un', 0) + 1
             if st['un'] > 1:
                 for l in canon(): out('EV', names[st['i']], 'ur'[st['un'] - 2] + ' ' + l)

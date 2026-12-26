@@ -21,6 +21,9 @@ for n in '$NAMES'.split():
     except Exception as e: print('RT BAD', n, 'no picture'); bad = 1; continue
     d = np.abs(a - b); m = [np.round(x.mean((0, 1)), 1).tolist() for x in (a, b)]; ok = d.mean() < ${VC_LIM:-3}; bad |= not ok and n not in K
     print('RT', 'ok  ' if ok else 'known' if n in K else 'BAD ', n, 'mean diff %.2f' % d.mean(), 'web', m[0], 'desktop', m[1])
+    # A small part that is wrong (cut curve widget: mean 0.4) does not show in the mean: worst 24 px block. Only a hint to look at the picture.
+    B = [z[:456, :1080].reshape(19, 24, 45, 24, 3).mean((1, 3)) for z in (a, b)]; t = np.abs(B[0] - B[1]).max(2); y, x = np.unravel_index(t.argmax(), t.shape)
+    if ok and t.max() > 12 and n not in K: print('RT look', n, 'block %.0f at %d,%d (%d blocks)' % (t.max(), x * 24 + 60, y * 24 + 90, (t > 8).sum()))
 # 'OPS num <name> n <count> moved <count> sum <x> max <y>' lines: web = desktop within VC_NUM (default 5 %)
 import re, os
 def nums(p): return {m[1]: [float(x) for x in m[2].replace('moved', '').replace('sum', '').replace('max', '').split()] for m in re.finditer(r'OPS num (.+?) n (\d.*)', open(p, errors='replace').read())} if os.path.exists(p) else {}
@@ -29,4 +32,5 @@ for n in W:
     w, d = W[n], D.get(n); near = d and all(abs(x - y) <= T * max(abs(x), abs(y)) + 1e-3 * (i == 3) + 3 * (i == 1) for i, (x, y) in enumerate(zip(w, d)))
     if not near: known = n.replace(' ', '_') in K; bad |= not known; print('RT', 'known' if known else 'BAD ', 'num', n, 'web', w, 'desktop', d)
 print('RT', ('FAIL $N' if bad else 'PASS $N') + ' (%d pictures)' % len('$NAMES'.split()))" 2>&1 | grep -a "^RT" | sed 's/^RT //' | tee "$ROOT/out/win/viewcmp/$N.cmp"
-grep -q "^PASS" "$ROOT/out/win/viewcmp/$N.cmp"
+grep -a -A3 "gpu_errors FAIL" "$LOG" | cut -c1-220
+grep -q "^PASS" "$ROOT/out/win/viewcmp/$N.cmp" && ! grep -a -q "gpu_errors FAIL" "$LOG"

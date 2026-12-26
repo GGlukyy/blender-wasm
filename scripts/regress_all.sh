@@ -230,6 +230,14 @@ run g13_localdir scripts/g13_win.sh localdir # G13.3: picked folder changed by a
 TAILN=24 run g13_save scripts/g13_win.sh save # 22. 12. review: File > Save from the menu downloads (iPad), same-name files, restore keeps the open scene, undelivered exports
 TAILN=20 run evsim scripts/evsim_win.sh # 22. 12.: 119 interactive tools (modal G/R/S, bevel, loop cut, knife, selections, strokes, node / graph editor, undo after reopen) with real events = desktop 5.3.1
 EV_SET=2 TAILN=16 RUN_TIMEOUT=2700 run evsim2 scripts/evsim_win.sh # 26. 12.: 344 more cases: toolbar, gizmos, pies, number fields, areas, properties, node drags, paint, sculpt gestures
+TAILN=8 run gpuerr scripts/gpuerr_win.sh # 26. 12.: 2086 combinations object type x mode x shading x X-Ray x overlays, no WebGPU error (= dropped frame)
+TAILN=12 run v3_frozen scripts/viewcmp_win.sh v3_frozen # 26. 12.: big Light Probes pool, Edit Mode with X-Ray in every shading = desktop
+TAILN=16 run v3_scissor env VC_LIM=.15 scripts/viewcmp_win.sh v3_scissor # 26. 12.: curve widgets of nodes, color ramps, scopes, Spreadsheet, Outliner = desktop (clip rectangles were flipped)
+TAILN=12 run v3_border env VC_LIM=.6 scripts/viewcmp_win.sh v3_border # 26. 12.: Render Region in the viewport with every Pixel Size (the upper part was missing)
+TAILN=10 run v3_fog env VC_NUM=.004 scripts/viewcmp_win.sh v3_fog # 26. 12.: F12 with a World volume: the first sample had no fog
+TAILN=8 run gpufuzz scripts/gpufuzz_win.sh 1 30 25 # 26. 12.: random walk over materials x lights x EEVEE x view x overlays x modes, no WebGPU error
+TAILN=8 RUN_TIMEOUT=2000 run fuzzcmp env VC_KNOWN="s039 s059" scripts/fuzzcmp_win.sh 2 60 8 # 26. 12.: random scenes, picture = desktop
+EV_SET=2 EV_SHADE=RENDERED EV_LIM=500 EV_ONLY=ob_snapbase,me_box_xray,me_split,me_insetdepth,me_gge,ob_dupgroup,ob_precise TAILN=8 run stale scripts/stale_win.sh # 26. 12.: picture after the action = after a forced full redraw (Rendered, shadows on)
 run a1_big scripts/a1_big_win.sh # 23. 12. A1: 129 MB .blend open -> edit -> Ctrl+S -> desktop
 run a1_round scripts/a1_round_win.sh # 22. 12. A1: desktop project -> web -> every way to save -> desktop: every RNA property the same (~25000)
 run h87_subdiv scripts/h87_subdiv_win.sh # H87: GPU subdivision (OpenSubdiv compute) = CPU subdivision, 29 scenes; WGSL seed has its shaders

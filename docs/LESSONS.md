@@ -141,3 +141,10 @@
 - 26. 12.: `event_simulate` modifiers: some click-drag keymap items need the real modifier key press / release events, the `shift=` flags are not enough.
 - 26. 12.: "no synchronous GPU readback on the web" is OLD: `wgpu_canvas_read_scope(1)` + `StorageBuf::read()`, `read_depth_sync`, `read_color_sync` work now (canvas + getImageData, ~1-3 ms on PC). Grep for CPU stand-ins / async copies of GPU results: each one found so far (depth, select, gizmo) was wrong in some case.
 - 26. 12.: do not edit a bash script while it runs (bash reads it piece by piece).
+- 26. 12.: a WebGPU validation error = the OLD frame stays on screen, no crash. Look for `WGPU_UNCAPTURED` in the console first when "nothing happens"; sweeps had been passing over them for a month (now `OPS gpu_errors FAIL`). The console stops after 30 of them.
+- 26. 12.: `texture_ != nullptr` says nothing in WebGPU: too large textures / wrong usages give an invalid object. Code that tries sizes until one fits needs our own limit check.
+- 26. 12.: evsim: coordinates of a case must be computed when the event is sent (`outl()` used the region of the case before = wrong answers on both sides). A test cap (20 min) looks like a hang of the last case: print the cap.
+- 26. 12.: `win->event_queue_check_drag_handled` is already set by window-level handlers when gizmo handlers run: do not use it to ask "is this the first move of a drag".
+- 26. 12.: random hair (particles) differs between desktop Windows and Linux already; `curves_random_add` differs between GCC / MSVC and clang (order of evaluation of `float3(rng(), rng(), rng())`). Not a port bug: compare with fixed strands.
+- 26. 12.: a picture test with a limit on the MEAN difference passes when a widget is half missing (0.4 of 255). Look at the worst 24 px block too (`viewcmp_win.sh` "look" lines; script for all saved pairs = same formula).
+- 26. 12.: random scenes compared with desktop (`fuzzcmp`) found in 10 minutes what 120 hand-made scenes did not: use it after every change of the backend with a new seed.

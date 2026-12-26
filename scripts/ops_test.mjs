@@ -21,6 +21,9 @@ let done = false, dead = false;
 let miss = 0; const exported = new Map();
 page.on("console", (m) => { const t = m.text(); if (t.startsWith("WGSL_MISS ")) miss++; else if (t.startsWith("WGSL_EXPORT ")) { miss++; const [k, v] = JSON.parse(t.slice(12)); exported.set(k, v); } });
 page.on("console", (m) => { const t = m.text(); const i = t.indexOf("OPS"); if (t.includes("WGPU_FILM") || process.env.OPS_ALL) lines.push(t.slice(0, +(process.env.OPS_LINE || 160))); if (i >= 0) { lines.push(t.slice(i)); const sm = t.slice(i).match(/^OPS shot (\S+)/); if (process.env.OPS_SHOTDIR && !page.__splash) { page.__splash = 1; page.mouse.move(700, 400).then(() => page.keyboard.press("Escape")).then(() => page.mouse.move(1300, 842)).catch(() => {}); } if (sm && process.env.OPS_SHOTDIR) page.screenshot({ path: process.env.OPS_SHOTDIR + "/" + sm[1] + ".png" }).catch(() => {}); if (t.includes("OPS_DONE")) done = true; } });
+/* A WebGPU validation error drops the whole frame (the old picture stays): every test fails on it. Draws skipped by the backend are listed too. */
+const gpuErr = []; let gpuErrN = 0;
+page.on("console", (m) => { const t = m.text(); if (/WGPU_UNCAPTURED|WGPU_BG (unresolved|ALIAS-SKIP)/.test(t)) { gpuErrN++; if (gpuErr.length < 3) gpuErr.push(t.replace(/\s+/g, " ").slice(0, 300)); } });
 if (existsSync("capenv.json")) { const env = JSON.parse(readFileSync("capenv.json", "utf8")); await page.addInitScript((e) => { window.__CAPENV = e; }, env); }
 if (process.env.SEEDOUT) await page.addInitScript(() => { window.__CAPENV = { ...(window.__CAPENV || {}), WGPU_WGSL_EXPORT: "1" }; });
 if (process.env.OPS_HEAP) await page.addInitScript(() => { new BroadcastChannel("blender-perf").addEventListener("message", (e) => { if (e.data && e.data.heap_used_mb) window.__PU = Math.round(e.data.heap_used_mb); }); });
@@ -42,6 +45,7 @@ if (process.env.OPS_SHOT) { await page.mouse.move(700, 612); await page.keyboard
 if (process.env.OPS_SHOT) await page.screenshot({ path: process.env.OPS_SHOT });
 lines.forEach(l => console.log(l));
 if (!done) console.log("OPS_TIMEOUT");
+if (gpuErrN) { console.log("OPS gpu_errors FAIL " + gpuErrN + "x, first:"); gpuErr.forEach((t) => console.log("  " + t)); }
 console.log("SEEDMISS " + miss); if (process.env.SEEDOUT) writeFileSync("out/ops_seed.json", JSON.stringify([...exported.entries()]));
 writeFileSync("out/ops_result.txt", lines.join("\n"));
 await browser.close();
