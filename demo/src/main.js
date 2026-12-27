@@ -2193,13 +2193,15 @@ const pageWrote = new Map();
 window.__upl = (FS, path, bytes) => { window.__fsw(path, bytes); openHandles.delete(path); pageWrote.set(path, bytes.length); };
 /* Photos of an iPhone / iPad (.heic) and .avif pictures from web pages: this Blender has no decoder for them (desktop reads AVIF), the browser has one
  * (HEIC: Safari only). They become a .jpg (photo) / .png (AVIF, transparency) of the same name. Told by content: a "photo.jpg" can be HEIC as well.
+ * The iPad build has no video code: a .gif becomes a still picture, a video is refused before it fills the memory.
  * Returns the files to use, without the ones nobody can read (with a message). Two files of one name in one go (photos are often all "image.jpg"): the second gets "_2". */
 window.__upFiles = async (list) => {
-  const out = [], bad = [];
+  const out = [], bad = [], lean = wasmName() === "blender"; let video = "";
   for (const f of list) {
-    const k = /^ftyp(?:(avi[fs])|hei[cxms]|hev[cmsx]|mif1|msf1)/.exec(String.fromCharCode(...new Uint8Array(await f.slice(4, 12).arrayBuffer())));
+    if (lean && /\.(mp4|mov|m4v|avi|mkv|webm|mpe?g|wmv|flv|ogv|mts|m2ts)$/i.test(f.name)) { video = video || f.name; continue; }
+    const h = String.fromCharCode(...new Uint8Array(await f.slice(0, 12).arrayBuffer())), gif = lean && h.startsWith("GIF8"), k = gif ? [] : /^....ftyp(?:(avi[fs])|hei[cxms]|hev[cmsx]|mif1|msf1)/s.exec(h);
     if (!k) { out.push(f); continue; }
-    const avif = !!k[1] || /\.avif$/i.test(f.name), src = URL.createObjectURL(new Blob([f], { type: avif ? "image/avif" : "image/heic" })), c = document.createElement("canvas");
+    const avif = gif || !!k[1] || /\.avif$/i.test(f.name), src = URL.createObjectURL(new Blob([f], { type: gif ? "image/gif" : avif ? "image/avif" : "image/heic" })), c = document.createElement("canvas");
     try {
       const im = new Image(); im.src = src; await im.decode();
       let png = avif, b = null;
@@ -2209,17 +2211,17 @@ window.__upFiles = async (list) => {
         b = await new Promise((r) => c.toBlob(r, png ? "image/png" : "image/jpeg", .95));
       }
       if (!b) throw new Error("no memory for the picture");
-      const name = f.name.replace(/\.(hei[cf]s?|hif|avifs?)$/i, "") + (/\.(jpe?g|png)$/i.test(f.name) ? "" : png ? ".png" : ".jpg"), n = new File([b], name, { type: b.type });
+      const name = f.name.replace(/\.(hei[cf]s?|hif|avifs?|gif)$/i, "") + (/\.(jpe?g|png)$/i.test(f.name) ? "" : png ? ".png" : ".jpg"), n = new File([b], name, { type: b.type });
       if (f.webkitRelativePath) Object.defineProperty(n, "webkitRelativePath", { value: f.webkitRelativePath.replace(/[^/]*$/, name) });
       console.log("WEB_PIC converted " + f.name + " -> " + name + " " + c.width + "x" + c.height); out.push(n);
     } catch (e) { console.log("WEB_PIC cannot read " + f.name + ": " + (e && e.message || e)); bad.push(f.name); }
     URL.revokeObjectURL(src); c.width = c.height = 0;
   }
-  if (bad.length) {
+  if (bad.length || video) {
     document.getElementById("pic-bad")?.remove(); const n = document.createElement("div"); n.id = "pic-bad";
     const bar = document.getElementById("import-bar"), y = bar && bar.style.display !== "none" ? bar.getBoundingClientRect().bottom + 8 : 10; /* below "Pick files": the next step */
     n.style.cssText = "position:fixed;left:50%;top:" + y + "px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
-    n.textContent = "⚠️ This browser cannot read " + bad.slice(0, 3).join(", ") + (bad.length > 3 ? " …" : "") + ". Save the photo as JPEG or PNG and open that.";
+    n.textContent = video ? "⚠️ " + video + " was not opened: this version of Blender has no video. Pictures and image sequences (PNG, JPEG) work." : "⚠️ This browser cannot read " + bad.slice(0, 3).join(", ") + (bad.length > 3 ? " …" : "") + ". Save the photo as JPEG or PNG and open that.";
     document.body.append(n); setTimeout(() => n.remove(), 15000);
   }
   const have = new Set(out.map((f) => f.webkitRelativePath || f.name)), seen = new Set();
