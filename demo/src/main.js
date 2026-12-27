@@ -2191,7 +2191,7 @@ const pageWrote = new Map();
 window.__upl = (FS, path, bytes) => { window.__fsw(path, bytes); openHandles.delete(path); pageWrote.set(path, bytes.length); };
 /* Photos of an iPhone / iPad (.heic) and .avif pictures from web pages: this Blender has no decoder for them (desktop reads AVIF), the browser has one
  * (HEIC: Safari only). They become a .jpg (photo) / .png (AVIF, transparency) of the same name. Told by content: a "photo.jpg" can be HEIC as well.
- * Returns the files to use, without the ones nobody can read (with a message). */
+ * Returns the files to use, without the ones nobody can read (with a message). Two files of one name in one go (photos are often all "image.jpg"): the second gets "_2". */
 window.__upFiles = async (list) => {
   const out = [], bad = [];
   for (const f of list) {
@@ -2220,7 +2220,11 @@ window.__upFiles = async (list) => {
     n.textContent = "⚠️ This browser cannot read " + bad.slice(0, 3).join(", ") + (bad.length > 3 ? " …" : "") + ". Save the photo as JPEG or PNG and open that.";
     document.body.append(n); setTimeout(() => n.remove(), 15000);
   }
-  return out;
+  const have = new Set(out.map((f) => f.webkitRelativePath || f.name)), seen = new Set();
+  return out.map((f) => {
+    const p = f.webkitRelativePath || f.name; if (!seen.has(p)) { seen.add(p); return f; }
+    for (let i = 2; ; i++) { const name = f.name.replace(/(\.[^.]*)?$/, "_" + i + "$1"); if (!have.has(name)) { have.add(name); return new File([f], name, { type: f.type }); } }
+  });
 };
 /* Pictures from the device all land in /uploads, on desktop two folders = two pictures. A picture that the project uses is only replaced when the
  * user says so ("BaseColor.png" of a second texture set, "image.jpg" of the iPad camera, or the same picture painted further in another app?).
