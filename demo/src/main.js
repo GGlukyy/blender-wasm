@@ -1458,12 +1458,14 @@ const scan = (t) => {
     document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
   }
   /* 4. 12.: import přetaženého souboru selhal (např. .usd/.abc — web build je bez USD/Alembic) — dřív jen řádek v konzoli. */
-  { const m = /^DROP_REQ failed (\S+)/.exec(t.trim());
+  { const m = /^DROP_REQ failed (.+?) \| (.*)$/.exec(t.trim());
     if (m && !document.getElementById("drop-bad")) {
       const n = document.createElement("div"); n.id = "drop-bad";
       n.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
       const name = m[1].split("/").pop(), ext = (name.split(".").pop() || "").toLowerCase();
-      n.textContent = "⚠️ Could not import " + name + "." + (/^(usd|usda|usdc|usdz|abc)$/.test(ext) ? " The web build cannot read USD and Alembic yet — export as FBX, glTF or OBJ from the other app." : "");
+      n.textContent = "⚠️ Could not import " + name + "." + (/^(usd|usda|usdc|usdz|abc)$/.test(ext) ? " The web build cannot read USD and Alembic yet — export as FBX, glTF or OBJ from the other app."
+        : ext === "zip" ? " A .zip dropped here has to be an add-on. Textures or a model: unpack it first (iPad: tap it in the Files app) and drop the files."
+        : m[2] === "unknown type" ? " Blender takes .blend, models (OBJ, FBX, glTF, STL, PLY, SVG, BVH), pictures, VDB and add-ons (.zip)." : "");
       console.log("WEB_DROP_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
@@ -3335,7 +3337,7 @@ def _drop_media(fp, pos):
             d, n = os.path.split(fp); r = bpy.ops.wm.drop_import_file(directory=d + '/', files=[{'name': n}]); print('DROP_REQ', fp, a.type, r)
             return r == {'FINISHED'}
     return False
-def _drop_one(fp, pos=None):
+def _drop_one(fp, pos=None, alone=False):
     # H38: soubor přetažený na plátno (main.js): import jako FileHandlery desktopu, obrázky načíst
     ext = os.path.splitext(fp)[1].lower()
     imp = {'.obj': 'wm.obj_import', '.stl': 'wm.stl_import', '.ply': 'wm.ply_import', '.fbx': 'wm.fbx_import',
@@ -3347,10 +3349,14 @@ def _drop_one(fp, pos=None):
         elif pos and (ext in bpy.path.extensions_image or ext == '.vdb') and _drop_media(fp, pos): return
         elif ext in bpy.path.extensions_image:
             r = bpy.data.images.load(fp, check_existing=True).name
+        elif ext == '.zip': # like desktop: the dialog that installs an add-on or extension, an error for any other .zip
+            win = bpy.context.window_manager.windows[0]; a = max(win.screen.areas, key=lambda a: a.width * a.height)
+            with bpy.context.temp_override(window=win, area=a, region=next(r for r in a.regions if r.type == 'WINDOW')): r = bpy.ops.extensions.package_install_files('INVOKE_DEFAULT', url=fp)
+        elif alone: raise ValueError('unknown type')
         else:
-            r = 'only uploaded to /uploads'
-        print('DROP_REQ', fp, r)
-    except Exception as e: print('DROP_REQ failed', fp, e)
+            r = 'only uploaded to /uploads' # .mtl, .bin ... next to a model
+        print('DROP_REQ', fp, r, flush=True)
+    except Exception as e: print('DROP_REQ failed ' + fp + ' | ' + str(e).replace(chr(10), ' '), flush=True)
 _pack_fail = {}
 _MNT_GONE = '${HAS_FSACCESS ? "0" : "1"}' == '1'
 def _pack_uploads():
@@ -3416,7 +3422,7 @@ def _open_tick():
             with open(p) as f: fps = [x for x in f.read().split('\\n') if x]
             os.remove(p)
             pos = [float(x) for x in fps.pop(0)[1:].split(',')] if fps and fps[0].startswith('@') else None
-            for fp in fps: _drop_one(fp, pos)
+            for fp in fps: _drop_one(fp, pos, len(fps) == 1)
     except Exception as e: print('OPEN_REQ failed', str(e).replace('\\n', ' '))
     return 0.3
 bpy.app.timers.register(_open_tick, first_interval=1.0, persistent=True)
