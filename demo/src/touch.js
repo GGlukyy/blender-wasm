@@ -762,8 +762,8 @@ export function installTouch(canvas) {
       up.onclick = () => inp.click();
       inp.onchange = async () => {
         try { M.FS.mkdir("/uploads"); } catch (e) { /* exists */ }
-        const up = await window.__upDir(inp.files); try { M.FS.mkdir(up); } catch (e) { /* exists */ }
-        for (const f of inp.files) window.__upl(M.FS, up + "/" + f.name, new Uint8Array(await f.arrayBuffer()));
+        const fl = await window.__upFiles(inp.files), up = await window.__upDir(fl); try { M.FS.mkdir(up); } catch (e) { /* exists */ }
+        for (const f of fl) window.__upl(M.FS, up + "/" + f.name, new Uint8Array(await f.arrayBuffer()));
         render();
       };
       const close = document.createElement("button");

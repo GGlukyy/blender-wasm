@@ -1357,7 +1357,7 @@ const showImportBar = () => {
       try {
         const FS = window.Module.FS;
         const mk = (dir) => { let cur = ""; for (const part of dir.split("/").filter(Boolean)) { cur += "/" + part; try { FS.mkdir(cur); } catch (e) { /* exists */ } } };
-        mk("/uploads");
+        mk("/uploads"); files = await window.__upFiles(files);
         let first = null; const up = await window.__upDir(files);
         const MODEL = /\.(blend|obj|fbx|glb|gltf|stl|ply|usd[acz]?|abc|dae|svg|x3d|wrl)$/i;
         for (const f of files) {
@@ -1961,6 +1961,7 @@ function dropModalPick() {
       try {
         const FS = window.Module.FS;
         try { FS.mkdir("/uploads"); } catch (e) { /* exists */ }
+        list = await window.__upFiles(list); if (!list.length) return;
         let one = null; const up = await window.__upDir(list); try { FS.mkdir(up); } catch (_) { /* exists */ }
         for (const f of list) {
           statusEl.textContent = "Loading “" + f.name + "”…";
@@ -2188,6 +2189,39 @@ let _expT = 0;
  * (the watcher sees every new file in /uploads). Path → size; Blender rewriting the file (other size) still counts. */
 const pageWrote = new Map();
 window.__upl = (FS, path, bytes) => { window.__fsw(path, bytes); openHandles.delete(path); pageWrote.set(path, bytes.length); };
+/* Photos of an iPhone / iPad (.heic) and .avif pictures from web pages: this Blender has no decoder for them (desktop reads AVIF), the browser has one
+ * (HEIC: Safari only). They become a .jpg (photo) / .png (AVIF, transparency) of the same name. Told by content: a "photo.jpg" can be HEIC as well.
+ * Returns the files to use, without the ones nobody can read (with a message). */
+window.__upFiles = async (list) => {
+  const out = [], bad = [];
+  for (const f of list) {
+    const k = /^ftyp(?:(avi[fs])|hei[cxms]|hev[cmsx]|mif1|msf1)/.exec(String.fromCharCode(...new Uint8Array(await f.slice(4, 12).arrayBuffer())));
+    if (!k) { out.push(f); continue; }
+    const avif = !!k[1] || /\.avif$/i.test(f.name), src = URL.createObjectURL(new Blob([f], { type: avif ? "image/avif" : "image/heic" })), c = document.createElement("canvas");
+    try {
+      const im = new Image(); im.src = src; await im.decode();
+      let png = avif, b = null;
+      if (!png) { c.width = c.height = 64; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 64, 64); png = x.getImageData(0, 0, 64, 64).data.some((v, i) => i % 4 === 3 && v < 250); }
+      for (let s = 1; !b && s > .2; s *= .7) { /* Safari gives nothing for a canvas over its limit (48 MP photo): smaller */
+        c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        b = await new Promise((r) => c.toBlob(r, png ? "image/png" : "image/jpeg", .95));
+      }
+      if (!b) throw new Error("no memory for the picture");
+      const name = f.name.replace(/\.(hei[cf]s?|hif|avifs?)$/i, "") + (/\.(jpe?g|png)$/i.test(f.name) ? "" : png ? ".png" : ".jpg"), n = new File([b], name, { type: b.type });
+      if (f.webkitRelativePath) Object.defineProperty(n, "webkitRelativePath", { value: f.webkitRelativePath.replace(/[^/]*$/, name) });
+      console.log("WEB_PIC converted " + f.name + " -> " + name + " " + c.width + "x" + c.height); out.push(n);
+    } catch (e) { console.log("WEB_PIC cannot read " + f.name + ": " + (e && e.message || e)); bad.push(f.name); }
+    URL.revokeObjectURL(src); c.width = c.height = 0;
+  }
+  if (bad.length) {
+    document.getElementById("pic-bad")?.remove(); const n = document.createElement("div"); n.id = "pic-bad";
+    const bar = document.getElementById("import-bar"), y = bar && bar.style.display !== "none" ? bar.getBoundingClientRect().bottom + 8 : 10; /* below "Pick files": the next step */
+    n.style.cssText = "position:fixed;left:50%;top:" + y + "px;transform:translateX(-50%);z-index:99998;background:rgba(179,38,30,.96);color:#fff;font:15px system-ui,sans-serif;padding:8px 14px;border-radius:8px;max-width:90vw";
+    n.textContent = "⚠️ This browser cannot read " + bad.slice(0, 3).join(", ") + (bad.length > 3 ? " …" : "") + ". Save the photo as JPEG or PNG and open that.";
+    document.body.append(n); setTimeout(() => n.remove(), 15000);
+  }
+  return out;
+};
 /* Pictures from the device all land in /uploads, on desktop two folders = two pictures. A picture that the project uses is only replaced when the
  * user says so ("BaseColor.png" of a second texture set, "image.jpg" of the iPad camera, or the same picture painted further in another app?).
  * Returns the folder for these files: /uploads, or /uploads/2 ... (keep both, or replace the one that lives there). */
@@ -2397,17 +2431,18 @@ window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault()
 window.addEventListener("drop", async (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault();
-  const files = [...e.dataTransfer.files];
+  let files = [...e.dataTransfer.files];
   /* must be asked for synchronously, the DataTransfer is dead after the first await */
   const one = files.length === 1 && HAS_FSACCESS && [...e.dataTransfer.items].find((i) => i.kind === "file" && i.getAsFileSystemHandle);
   const handle = one ? one.getAsFileSystemHandle().catch(() => null) : null;
   if (!files.length || !window.Module || !window.Module.FS) return;
   const FS = window.Module.FS;
   try { FS.mkdir("/uploads"); } catch (_) { /* exists */ }
+  const orig = files[0]; files = await window.__upFiles(files); if (!files.length) return;
   const blend = files.length === 1 && /\.blend$/i.test(files[0].name) ? uploadBlend(files[0].name, new Uint8Array(await files[0].arrayBuffer())) : null;
   const up = blend ? "" : await window.__upDir(files); if (up) try { FS.mkdir(up); } catch (_) { /* exists */ }
   if (!blend) for (const f of files) window.__upl(FS, up + "/" + f.name, new Uint8Array(await f.arrayBuffer()));
-  { const h = await handle; if (h && h.kind === "file") openHandles.set(blend || up + "/" + files[0].name, h); }
+  { const h = await handle; if (h && h.kind === "file" && files[0] === orig /* not over the .heic */) openHandles.set(blend || up + "/" + files[0].name, h); }
   log("dropped " + files.map((f) => f.name).join(", "));
   if (blend) openBlendDirect(blend);
   else { /* where: an image becomes a reference in the 3D View, a texture node in the Shader Editor … Blender does not see the cursor during the drag */
