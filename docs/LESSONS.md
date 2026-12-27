@@ -148,3 +148,5 @@
 - 26. 12.: random hair (particles) differs between desktop Windows and Linux already; `curves_random_add` differs between GCC / MSVC and clang (order of evaluation of `float3(rng(), rng(), rng())`). Not a port bug: compare with fixed strands.
 - 26. 12.: a picture test with a limit on the MEAN difference passes when a widget is half missing (0.4 of 255). Look at the worst 24 px block too (`viewcmp_win.sh` "look" lines; script for all saved pairs = same formula).
 - 26. 12.: random scenes compared with desktop (`fuzzcmp`) found in 10 minutes what 120 hand-made scenes did not: use it after every change of the backend with a new seed.
+- 27. 12.: numeric fuzz against desktop: first run desktop against itself (3x, Windows + Linux, start values moved by 2e-7; shaders: OpenGL + Vulkan, Cycles as referee). Only steps where all of these agree say anything about the port.
+- 27. 12.: `-0.0`: browser shader compilers drop `x + 0.0`, so a later hash of the float bits sees -0.0. Hash integers, not floats.

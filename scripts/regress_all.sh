@@ -242,7 +242,7 @@ RUN_TIMEOUT=1500 TAILN=40 run geofuzz scripts/geofuzz_win.sh 1 1000 # 26. 12.: r
 RUN_TIMEOUT=1500 TAILN=40 run geofuzz2 scripts/geofuzz_win.sh 2 1000 # 27. 12.: 2nd seed (Loop to Region: order of equal elements in qsort)
 RUN_TIMEOUT=900 TAILN=30 run imgfuzz env IMG_MAXS=400 scripts/imgfuzz_win.sh 60 # 26. 12.: 5367 good + damaged image files of 13 formats: size, channels, pixels = desktop, no crash
 RUN_TIMEOUT=900 TAILN=30 run filefuzz scripts/filefuzz_win.sh 60 # 26. 12.: good + damaged OBJ PLY STL SVG FBX glTF BVH WOFF2 files = desktop, no crash
-TAILN=8 run v3_dds env VC_LIM=1 scripts/viewcmp_win.sh v3_dds # 26. 12.: DDS textures (nothing was loaded before)
+TAILN=8 run v3_dds env VC_LIM=1 ${SIM_Q:+VC_KNOWN=material} scripts/viewcmp_win.sh v3_dds # 26. 12.: DDS textures (nothing was loaded before). iPad profile: Material Preview takes 16 samples (by design), dithered alpha is grainier (1.00); Solid / Rendered / F12 of the same textures stay strict
 EV_SET=2 EV_SHADE=RENDERED EV_LIM=500 EV_ONLY=ob_snapbase,me_box_xray,me_split,me_insetdepth,me_gge,ob_dupgroup,ob_precise TAILN=8 run stale scripts/stale_win.sh # 26. 12.: picture after the action = after a forced full redraw (Rendered, shadows on)
 run a1_big scripts/a1_big_win.sh # 23. 12. A1: 129 MB .blend open -> edit -> Ctrl+S -> desktop
 run a1_round scripts/a1_round_win.sh # 22. 12. A1: desktop project -> web -> every way to save -> desktop: every RNA property the same (~25000)
