@@ -3327,21 +3327,24 @@ def _pack_uploads():
         try: d.pack(); print('H54 packed', d.name)
         except Exception as e: print('H54 pack failed', d.name, e)
 _up_sig = {}; _up_list = ['[]']
+def _up_path(d): # absolute path of an image that came from the device, None = another one. A saved project keeps relative paths ('//../../uploads/x.png').
+    if d.library or d.source != 'FILE' or not d.filepath: return None
+    fp = os.path.normpath(bpy.path.abspath(d.filepath)); return fp if fp.startswith('/uploads/') else None
 def _reload_uploads():
     # A picture picked again under the same name (painted further in another app): Blender keeps the image it has, on the desktop "Reload" helps,
     # here the file only changes when somebody picks it, so reload at once (packed: packs the new one). Not when it has unsaved painting.
-    seen = {}
+    seen = {}; l = []
     for d in bpy.data.images:
-        if d.library or d.source != 'FILE' or not d.filepath.startswith('/uploads/'): continue
-        try: st = os.stat(d.filepath); sig = (st.st_mtime_ns, st.st_size)
+        fp = _up_path(d)
+        if not fp: continue
+        try: st = os.stat(fp); sig = (st.st_mtime_ns, st.st_size)
         except OSError: sig = None
-        k = (d.session_uid, d.filepath); seen[k] = sig
+        k = (d.session_uid, fp); seen[k] = sig; l.append([fp, d.name])
         if sig and k in _up_sig and _up_sig[k] != sig and not d.is_dirty:
             try: d.reload(); print('WEB_RELOADED', d.name)
             except Exception as e: print('WEB_RELOADED failed', d.name, e)
     _up_sig.clear(); _up_sig.update(seen)
-    from json import dumps
-    l = dumps([[d.filepath, d.name] for d in bpy.data.images if not d.library and d.source == 'FILE' and d.filepath.startswith('/uploads/')])
+    from json import dumps; l = dumps(l)
     if l != _up_list[0]: _up_list[0] = l; print('WEB_UPIMG ' + l, flush=True) # the page asks before a picture of the same name replaces one of these
 def _missing():
     # textures / libraries outside of the file that are not there (the page offers to open the whole folder)

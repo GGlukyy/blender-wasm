@@ -19,6 +19,10 @@ v = await pick([["BaseColor.png", BLUE], ["Normal.png", YEL]], /Keep both/, "sec
 check("all packed (survive a reload)", Object.values(v).every((x) => x[3]), v);
 v = await pick([["BaseColor.png", GREEN]], /BaseColor\.png\.001/, "second one painted further"); check("only the chosen one is replaced", Object.keys(v).length === 4 && near(v["BaseColor.png"], RED) && near(v["BaseColor.png.001"], GREEN), v);
 v = await pick([["BaseColor.png", YEL]], /Replace .BaseColor\.png.$/, "first one painted further"); check("the first one replaced", Object.keys(v).length === 4 && near(v["BaseColor.png"], YEL) && near(v["BaseColor.png.001"], GREEN), v);
+/* a saved project keeps relative paths */
+await t.py("os.makedirs('/tmp/websave', exist_ok=True); r = str(bpy.ops.wm.save_as_mainfile(filepath='/tmp/websave/p.blend'))"); await wait(1500);
+await t.py("i = bpy.data.images['BaseColor.png.001']; i.filepath = bpy.path.relpath(i.filepath); r = i.filepath"); await wait(1000);
+v = await pick([["BaseColor.png", RED]], /BaseColor\.png\.001/, "relative path"); check("relative path: the chosen one is replaced", Object.keys(v).length === 4 && near(v["BaseColor.png"], YEL) && near(v["BaseColor.png.001"], RED), v);
 /* after a restore the picture is only packed in the .blend, the file is gone */
 await t.py("import shutil; shutil.rmtree('/uploads', ignore_errors=True); r = 1"); await wait(1500);
 v = await pick([["BaseColor.png", BLUE]], /Keep both/, "after a restore"); check("after a restore: the old one stays", near(v["BaseColor.png"], YEL) && Object.values(v).some((x) => near(x, BLUE)), v);
