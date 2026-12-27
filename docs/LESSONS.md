@@ -150,3 +150,5 @@
 - 26. 12.: random scenes compared with desktop (`fuzzcmp`) found in 10 minutes what 120 hand-made scenes did not: use it after every change of the backend with a new seed.
 - 27. 12.: numeric fuzz against desktop: first run desktop against itself (3x, Windows + Linux, start values moved by 2e-7; shaders: OpenGL + Vulkan, Cycles as referee). Only steps where all of these agree say anything about the port.
 - 27. 12.: `-0.0`: browser shader compilers drop `x + 0.0`, so a later hash of the float bits sees -0.0. Hash integers, not floats.
+- 27. 12.: editing `demo/src` while a test browser runs against that vite server reloads the tested page (filechooser timeout, "first picture BAD"). Page work during a regress = git worktree with its own vite port, merge between two queue sections (`sh` line), and do not edit the worktree either while its test runs.
+- 27. 12.: Blender rewrites picture paths to relative (`//../uploads/x.png`) when a project is saved; page / Python code that looks for `/uploads/` must compare `os.path.normpath(bpy.path.abspath(p))`. `area.type = 'NODE_EDITOR'` set again resets `ui_type` (kind of node tree).
