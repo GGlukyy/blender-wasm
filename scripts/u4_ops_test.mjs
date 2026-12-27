@@ -1,7 +1,7 @@
 // Every operator that reads a file from the device: the system picker opens at once (user activation), one or more picked files → done, Blender's browser is gone.
 // Not here: sound (the build has no audio library). Files: scripts/testdata/u4 (u4_ops_make.py). TEST=u4_ops scripts/asyncpipe_win.sh, ONLY="fbx obj2".
 import { newTab, url, wait, until, check, finish } from "./g13_lib.mjs"; import { existsSync } from "node:fs";
-const D = "u4files/", only = (process.env.ONLY || "").split(" ").filter(Boolean), CT = (type) => `w = bpy.context.window_manager.windows[0]; a = max(w.screen.areas, key=lambda a: a.width * a.height); a.type = '${type}'; rg = next(x for x in a.regions if x.type == 'WINDOW')\n`;
+const D = "u4files/", only = (process.env.ONLY || "").split(" ").filter(Boolean), CT = (type) => `w = bpy.context.window_manager.windows[0]; a = max(w.screen.areas, key=lambda a: a.width * a.height)\nif a.type != '${type}': a.type = '${type}' # setting it again resets the kind of node tree\nrg = next(x for x in a.regions if x.type == 'WINDOW')\n`;
 const count = (c, n) => `len([o for o in bpy.data.${c} if o.name.startswith(('${n}', '${n.toLowerCase()}'))])`;
 /* name, operator, editor, files, Python expression that is true afterwards, preparation */
 const CASES = [
@@ -19,6 +19,8 @@ const CASES = [
   ["font", "font.open", "VIEW_3D", ["U4_fnt1.woff2"], "len(bpy.data.fonts) == n0 + 1", "bpy.ops.object.text_add(); n0 = len(bpy.data.fonts)"],
   ["text", "text.open", "TEXT_EDITOR", ["U4_txt1.py"], "'U4_txt1.py' in bpy.data.texts"],
   ["strip_img2", "sequencer.image_strip_add", "SEQUENCE_EDITOR", ["U4_img1.png", "U4_img2.png"], "sum(len(s.elements) for s in (bpy.context.scene.sequence_editor.strips_all if bpy.context.scene.sequence_editor else [])) == 2", "", ", move_strips_after_add=False"],
+  /* the texture set of Node Wrangler (Ctrl + Shift + T): all pictures, also in different formats */
+  ["nw_set", "node.nw_add_textures_for_principled", "NODE_EDITOR", ["U4_brick_diff_1k.jpg", "U4_brick_rough_1k.png", "U4_brick_nor_gl_1k.exr"], "sorted(l.to_socket.name for l in bpy.data.materials['NW'].node_tree.links if l.to_node.type == 'BSDF_PRINCIPLED') == ['Base Color', 'Normal', 'Roughness'] and len(bpy.data.images) >= 3", "bpy.ops.preferences.addon_enable(module='node_wrangler') if 'node_wrangler' not in bpy.context.preferences.addons else None; a.ui_type = 'ShaderNodeTree'; me = bpy.data.meshes.new('M'); o = bpy.data.objects.new('NW', me); bpy.context.collection.objects.link(o); bpy.context.view_layer.objects.active = o; m = bpy.data.materials.new('NW'); m.use_nodes = True; me.materials.append(m); m.node_tree.nodes.active = m.node_tree.nodes['Principled BSDF']"],
   ["ext", "extensions.package_install_files", "PREFERENCES", ["U4_add1.zip"], "'u4addon' in str(bpy.context.preferences.addons.keys())"], ["addon_py", "preferences.addon_install", "PREFERENCES", ["u4addon.py"], "'u4addon' in str(list(m.__name__ for m in __import__('addon_utils').modules(refresh=True)))"],
 ];
 const t = await newTab(), { page } = t; page.on("pageerror", (e) => { console.log("BAD  page error", String(e.stack || e).slice(0, 1500)); if (/Aborted|out of bounds/.test(String(e))) { console.log(t.lines.slice(-25).join("\n").slice(0, 4000)); check("Blender lives", false); finish("u4_ops"); } });

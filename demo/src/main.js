@@ -2762,7 +2762,13 @@ _DIRECT_OK = ('image.open', 'object.empty_image_add', 'node.add_file', 'wm.obj_i
               'wm.alembic_import', 'wm.collada_import', 'wm.fbx_import', 'wm.grease_pencil_import_svg', 'wm.spz_import', 'wm.otio_import', 'object.volume_import', 'image.replace', 'image.import_as_mesh_planes',
               'font.open', 'sound.open', 'sound.open_mono', 'text.open', 'clip.open', 'cachefile.open', 'sequencer.sound_strip_add', 'sequencer.image_strip_add', 'sequencer.movie_strip_add',
               'extensions.package_install_files', 'preferences.addon_install', 'preferences.theme_install', 'preferences.studiolight_install', 'preferences.app_template_install', 'preferences.keyconfig_import')
-def _direct_ok(idn): idn = idn.lower().replace('_ot_', '.'); return idn in _DIRECT_OK or idn.startswith('import_') # not Append / Link (choose inside of the .blend), path fields (can be an output path)
+def _add_on_import(op): # operator of an add-on made with Blender's ImportHelper (Node Wrangler: Principled Texture Setup ...), not when it wants a folder
+    from bpy_extras.io_utils import ImportHelper
+    c = getattr(bpy.types, op.bl_idname, None); k = op.properties.bl_rna.properties
+    return isinstance(c, type) and issubclass(c, ImportHelper) and ('files' in k or 'directory' not in k)
+def _direct_ok(op): idn = op.bl_idname.lower().replace('_ot_', '.'); return idn in _DIRECT_OK or idn.startswith('import_') or _add_on_import(op) # not Append / Link (choose inside of the .blend), path fields (can be an output path)
+def _same_kind(names, first): # the picked files that belong to the operator: all pictures (a texture set can be .png + .jpg + .exr), else the ones with the same extension
+    x = lambda n: '.' + n.lower().rpartition('.')[2]; e = bpy.path.extensions_image; return [n for n in names if x(n) == x(first) or (x(n) in e and x(first) in e)]
 # Several picked files: select them in the browser (it needs a moment to list the folder) and confirm. An operator for one file only runs once per file.
 def _pick_many():
     m = _imp.get('many')
@@ -2804,7 +2810,7 @@ def _import_assist():
                         _imp['seen'].add(key)
                         # U4: + direct flag + filter (*.obj;*.mtl) → the page opens the system picker at once for direct ops
                         _fg = getattr(sp.params, 'filter_glob', '') or ''
-                        print('WEB_FILE_IMPORT ' + sp.active_operator.bl_idname.lower().replace('_ot_', '.') + ' ' + ('1' if _direct_ok(sp.active_operator.bl_idname) else '0') + ' ' + _fg.replace(' ', ''), flush=True)
+                        print('WEB_FILE_IMPORT ' + sp.active_operator.bl_idname.lower().replace('_ot_', '.') + ' ' + ('1' if _direct_ok(sp.active_operator) else '0') + ' ' + _fg.replace(' ', ''), flush=True)
                     if pick and pick[0] == 'CANCEL':
                         # U4: the user cancelled the system picker → cancel Blender's browser too (like a desktop OS dialog)
                         # (an immediate file.cancel from a timer often leaves the browser up → also the U3 cleanup, next tick)
@@ -2817,7 +2823,7 @@ def _import_assist():
                     if pick and len(pick) > 1:
                         sp.params.directory = pick[0].encode(); sp.params.filename = pick[1]
                         print('WEB_FILE_IMPORT_PICKED ' + pick[0] + ' ' + str(len(pick) - 1), flush=True)
-                        if len(pick) > 2 and pick[2] and _direct_ok(sp.active_operator.bl_idname):
+                        if len(pick) > 2 and pick[2] and _direct_ok(sp.active_operator):
                             # U3: rovnou spustit (jako tlačítko Import), uživatel nemusí v Blenderově prohlížeči klikat znovu
                             try:
                                 reg = [r for r in a.regions if r.type == 'WINDOW'][0]
@@ -2828,7 +2834,7 @@ def _import_assist():
                                         for n in names: bpy.data.images.load(pick[0] + n, check_existing=True)
                                         print('U3_DIRECT images ' + str(len(names)), flush=True)
                                         bpy.ops.file.cancel(); _u3['close'] = (a.as_pointer(), 6)
-                                    elif len(same := [n for n in names if n.lower().rpartition('.')[2] == pick[1].lower().rpartition('.')[2]]) > 1: # without .mtl, textures …
+                                    elif len(same := _same_kind(names, pick[1])) > 1: # without .mtl, textures …
                                         _imp['many'] = {'sp': key, 'names': same, 'dir': pick[0], 'n': 0, 'op': sp.active_operator.bl_idname.lower().replace('_ot_', '.'), 'files': 'files' in sp.active_operator.properties.bl_rna.properties}
                                     else:
                                         r = bpy.ops.file.execute(); print('U3_DIRECT ' + str(r), flush=True); _u3['close'] = (a.as_pointer(), 6)

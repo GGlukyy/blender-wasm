@@ -20,3 +20,5 @@ open(d+'u4addon.py','w').write('bl_info={"name":"U4 Addon","blender":(4,0,0),"ca
 zipfile.ZipFile(d+'U4_add1.zip','w').write(d+'u4addon.py','u4addon/__init__.py')
 import shutil; f=[p for p in __import__('glob').glob(os.path.join(os.path.dirname(bpy.app.binary_path),'*/datafiles/fonts/*.ttf'))+__import__('glob').glob(os.path.join(os.path.dirname(bpy.app.binary_path),'*/datafiles/fonts/*.woff2')) if os.path.getsize(p)<900000]; print(f[:3]); shutil.copy(f[0], d+'U4_fnt1'+os.path.splitext(f[0])[1])
 import openvdb as v; g=v.FloatGrid(); g.name='density'; g.fill((0,0,0),(4,4,4),1.0); v.write(d+'U4_vdb1.vdb', grids=[g])
+for n,col,fmt in (('diff_1k.jpg',(.8,.3,.2,1),'JPEG'),('rough_1k.png',(.5,.5,.5,1),'PNG'),('nor_gl_1k.exr',(.5,.5,1,1),'OPEN_EXR')): # texture set with mixed formats
+    im=bpy.data.images.new(n,8,8,float_buffer=n[-1]=='r'); im.pixels[:]=list(col)*64; im.filepath_raw=d+'U4_brick_'+n; im.file_format=fmt; im.save()
