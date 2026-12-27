@@ -2193,13 +2193,13 @@ const pageWrote = new Map();
 window.__upl = (FS, path, bytes) => { window.__fsw(path, bytes); openHandles.delete(path); pageWrote.set(path, bytes.length); };
 /* Photos of an iPhone / iPad (.heic) and .avif pictures from web pages: this Blender has no decoder for them (desktop reads AVIF), the browser has one
  * (HEIC: Safari only). They become a .jpg (photo) / .png (AVIF, transparency) of the same name. Told by content: a "photo.jpg" can be HEIC as well.
- * The iPad build has no video code: a .gif becomes a still picture, a video is refused before it fills the memory.
+ * A .gif becomes a still picture (iPad build: no video code; PC build: its ffmpeg has no GIF parser yet, the frames are empty). iPad build: a video is refused before it fills the memory.
  * Returns the files to use, without the ones nobody can read (with a message). Two files of one name in one go (photos are often all "image.jpg"): the second gets "_2". */
 window.__upFiles = async (list) => {
   const out = [], bad = [], lean = wasmName() === "blender"; let video = "";
   for (const f of list) {
     if (lean && /\.(mp4|mov|m4v|avi|mkv|webm|mpe?g|wmv|flv|ogv|mts|m2ts)$/i.test(f.name)) { video = video || f.name; continue; }
-    const h = String.fromCharCode(...new Uint8Array(await f.slice(0, 12).arrayBuffer())), gif = lean && h.startsWith("GIF8"), k = gif ? [] : /^....ftyp(?:(avi[fs])|hei[cxms]|hev[cmsx]|mif1|msf1)/s.exec(h);
+    const h = String.fromCharCode(...new Uint8Array(await f.slice(0, 12).arrayBuffer())), gif = h.startsWith("GIF8"), k = gif ? [] : /^....ftyp(?:(avi[fs])|hei[cxms]|hev[cmsx]|mif1|msf1)/s.exec(h);
     if (!k) { out.push(f); continue; }
     const avif = gif || !!k[1] || /\.avif$/i.test(f.name), src = URL.createObjectURL(new Blob([f], { type: gif ? "image/gif" : avif ? "image/avif" : "image/heic" })), c = document.createElement("canvas");
     try {
