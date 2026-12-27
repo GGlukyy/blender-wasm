@@ -6,7 +6,9 @@ Výsledek: 🟡 @RESULT@ iPad: nothing of this build yet.
 - **Selection by click / box** of instances, characters with an armature, bones, lights, empties, text, curves: was a guess, now Blender's own GPU selection. 3D cursor / Auto Depth right after orbiting and in Rendered. Gizmo press + drag that starts beside the gizmo.
 - **View that froze** (old picture stays): Edit Mode with X-Ray on in Material Preview / Rendered (selection never shown), files with a Light Probes pool > 32 MB, Alt+B clipping region (PC: all points gone).
 - Shadows in Rendered had holes after moving an object. World volume (fog) was missing in the first sample of every render. F12 with many lights 2x faster.
-- New tests: `gpuerr`, `gpufuzz`, `fuzzcmp` (random scenes, picture = desktop), `stale`, `v3_*`, `dnd`, evsim2 (492 cases); ~260 old tests fail on any WebGPU error now.
+- **Pictures from the iPad**: `.heic` photos (Files, drag from Photos) and `.avif` from web pages loaded as an empty 0 x 0 image; the browser converts them now (Chrome cannot read HEIC = message). A second `BaseColor.png` / `image.jpg` from another folder silently replaced the first one in the project; now the page asks "Keep both / New version". Node Wrangler texture set (Ctrl+Shift+T): system picker at once, all files, also mixed formats.
+- **Random files against desktop** (night): a damaged PSD ended Blender; DDS textures did not load; some mesh operators gave another (valid) result because the web sorts equal elements differently (GLIBC order now). 12400 mesh operations, 5367 pictures, 1331 model files, 7 projects with every data type web <-> desktop, 100 F12 renders, 600 random materials: = desktop.
+- New tests: `geofuzz imgfuzz filefuzz savefuzz fuzzf12 shfuzz v3_dds samename heic`; `gpuerr`, `gpufuzz`, `fuzzcmp` (random scenes, picture = desktop), `stale`, `v3_*`, `dnd`, evsim2 (492 cases); ~260 old tests fail on any WebGPU error now.
 *Důkaz*: @PROOF@
 *Stav buildů*: @BUILDS@
 *Co nefunguje*: nothing new known; no video, sound, USD / Alembic in the web build; material balls in the slot list are off on purpose (6 s freeze). Upstream (desktop crashes too): Shader to RGB in the World (UPSTREAM #17).
@@ -19,10 +21,12 @@ Výsledek: 🟡 @RESULT@ iPad: nothing of this build yet.
 6. Rendered with shadows on: move an object, the shadow has no holes. Is it still smooth? (3 shadow passes instead of 1; if slow, tell me.)
 7. F12 of a scene with 5+ lights, and one with fog (Volume Scatter in the World).
 8. View > Render Region (Ctrl+B) in Rendered: the whole rectangle is rendered.
-9. The list of 26. 12. below (imports, drag from Files, zip of frames).
+9. A photo: Files app, a `.heic` file (or drag it from Photos into the 3D View): it is there, upright. (Only the iPad can prove this one, Chrome has no HEIC.)
+10. Open `BaseColor.png` of one texture set, then `BaseColor.png` of another folder: the page asks, "Keep both" gives two pictures.
+11. The list of 26. 12. below (imports, drag from Files, zip of frames).
 If tapping selects nothing or the wrong thing: open the page with `?env=WGPU_CANVAS_READ_OFF=1` and compare.
-*Co dál*: 1. iPad results. 2. Offer the clip rectangle fix (`apply_viewport_scissor`) to HeyPuter (Lukáš decides). 3. `fuzzcmp` with new seeds after each backend change. 4. Idea for Lukáš: MP4 from the rendered frames in the browser (WebCodecs).
-*Pushed*: master, fork `ipad-5.3.1` 8ac7f41b005. Pages NOT published.
+*Co dál*: 1. iPad results. 2. Offer the clip rectangle fix (`apply_viewport_scissor`) to HeyPuter (Lukáš decides). 3. `fuzzcmp` with new seeds after each backend change. 4. Next C++ build: Voronoi -0.0 (BACKLOG). 5. Ideas for Lukáš: MP4 from the rendered frames in the browser (WebCodecs); paste a copied picture (Ctrl+V) as reference / texture (today only text).
+*Pushed*: master, fork `ipad-5.3.1` 25c7a4f1184 (= `BLENDER_REF`). Pages NOT published.
 
 # RUN Fri 25. 12. 23:03 → Sat 26. 12. 12:00 (Opus 5.6, QUIET) — side quests 01 + 02, opening / dropping / exporting files like a user does it, web speed = 1.2-1.5x desktop
 Výsledek: 🟡 PC + sim ✅ for what is tested so far; the full regress (486 sections, both modes) continues in the run of 26. 12. 10:55 (`out/queue_1226.log`), no real FAIL until 11:05. iPad: nothing of this build yet.
