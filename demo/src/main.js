@@ -1465,7 +1465,7 @@ const scan = (t) => {
       const name = m[1].split("/").pop(), ext = (name.split(".").pop() || "").toLowerCase();
       n.textContent = "⚠️ Could not import " + name + "." + (/^(usd|usda|usdc|usdz|abc)$/.test(ext) ? " The web build cannot read USD and Alembic yet — export as FBX, glTF or OBJ from the other app."
         : ext === "zip" ? " A .zip dropped here has to be an add-on. Textures or a model: unpack it first (iPad: tap it in the Files app) and drop the files."
-        : m[2] === "unknown type" ? " Blender takes .blend, models (OBJ, FBX, glTF, STL, PLY, SVG, BVH), pictures, VDB and add-ons (.zip)." : "");
+        : m[2] === "unknown type" ? " Blender takes .blend, models (OBJ, FBX, glTF, STL, PLY, SPZ, SVG, BVH), pictures, VDB and add-ons (.zip)." : "");
       console.log("WEB_DROP_BAD_BAR shown");
       document.body.appendChild(n); setTimeout(() => n.remove(), 15000);
     } }
@@ -3342,7 +3342,7 @@ def _drop_one(fp, pos=None, alone=False):
     ext = os.path.splitext(fp)[1].lower()
     imp = {'.obj': 'wm.obj_import', '.stl': 'wm.stl_import', '.ply': 'wm.ply_import', '.fbx': 'wm.fbx_import',
            '.glb': 'import_scene.gltf', '.gltf': 'import_scene.gltf', '.usd': 'wm.usd_import', '.usda': 'wm.usd_import',
-           '.usdc': 'wm.usd_import', '.usdz': 'wm.usd_import', '.abc': 'wm.alembic_import', '.svg': 'import_curve.svg', '.bvh': 'import_anim.bvh'}
+           '.usdc': 'wm.usd_import', '.usdz': 'wm.usd_import', '.abc': 'wm.alembic_import', '.svg': 'import_curve.svg', '.bvh': 'import_anim.bvh', '.spz': 'wm.spz_import'}
     try:
         if ext in imp:
             mod, op = imp[ext].split('.'); r = getattr(getattr(bpy.ops, mod), op)(filepath=fp)
