@@ -237,9 +237,16 @@ TAILN=12 run v3_border env VC_LIM=.6 scripts/viewcmp_win.sh v3_border # 26. 12.:
 TAILN=10 run v3_fog env VC_NUM=.004 scripts/viewcmp_win.sh v3_fog # 26. 12.: F12 with a World volume: the first sample had no fog
 TAILN=8 run gpufuzz scripts/gpufuzz_win.sh 1 30 25 # 26. 12.: random walk over materials x lights x EEVEE x view x overlays x modes, no WebGPU error
 TAILN=8 RUN_TIMEOUT=2000 run fuzzcmp env VC_KNOWN="s039 s059" scripts/fuzzcmp_win.sh 2 60 8 # 26. 12.: random scenes, picture = desktop
+TAILN=12 RUN_TIMEOUT=2000 run fuzzf12 env TAIL=fuzzf12_tail.py VC_LIM=1.5 scripts/fuzzcmp_win.sh 2 50 6 # 26. 12.: random scenes rendered with F12 (EEVEE / Workbench, film, camera, compositor nodes) = desktop
+RUN_TIMEOUT=1500 TAILN=40 run geofuzz scripts/geofuzz_win.sh 1 1000 # 26. 12.: random mesh operators / modifier stacks / Geometry Nodes, numbers after every step = desktop
+RUN_TIMEOUT=1500 TAILN=40 run geofuzz2 scripts/geofuzz_win.sh 2 1000 # 27. 12.: 2nd seed (Loop to Region: order of equal elements in qsort)
+RUN_TIMEOUT=900 TAILN=30 run imgfuzz env IMG_MAXS=400 scripts/imgfuzz_win.sh 60 # 26. 12.: 5367 good + damaged image files of 13 formats: size, channels, pixels = desktop, no crash
+RUN_TIMEOUT=900 TAILN=30 run filefuzz scripts/filefuzz_win.sh 60 # 26. 12.: good + damaged OBJ PLY STL SVG FBX glTF BVH WOFF2 files = desktop, no crash
+TAILN=8 run v3_dds env VC_LIM=1 scripts/viewcmp_win.sh v3_dds # 26. 12.: DDS textures (nothing was loaded before)
 EV_SET=2 EV_SHADE=RENDERED EV_LIM=500 EV_ONLY=ob_snapbase,me_box_xray,me_split,me_insetdepth,me_gge,ob_dupgroup,ob_precise TAILN=8 run stale scripts/stale_win.sh # 26. 12.: picture after the action = after a forced full redraw (Rendered, shadows on)
 run a1_big scripts/a1_big_win.sh # 23. 12. A1: 129 MB .blend open -> edit -> Ctrl+S -> desktop
 run a1_round scripts/a1_round_win.sh # 22. 12. A1: desktop project -> web -> every way to save -> desktop: every RNA property the same (~25000)
+RUN_TIMEOUT=900 TAILN=30 run savefuzz scripts/savefuzz_win.sh 1 2 7 8 9 10 12 # 27. 12.: 7 random projects with every ID / node / modifier / strip type (~50000 random properties each): desktop -> web -> saved -> desktop, every property the same
 run h87_subdiv scripts/h87_subdiv_win.sh # H87: GPU subdivision (OpenSubdiv compute) = CPU subdivision, 29 scenes; WGSL seed has its shaders
 run p2_boolean scripts/p2_boolean_win.sh # P2: exact boolean (per-thread GMP cache) = desktop 5.3.1
 run p4_errpath scripts/p4_errpath_win.sh # P4: bad EXR/VDB/OBJ/PLY/STL files = same answers as desktop 5.3.1 (library exceptions still caught)

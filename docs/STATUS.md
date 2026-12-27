@@ -1,3 +1,29 @@
+# RUN Sat 26. 12. 10:55 → Sun 27. 12. 12:00 (Opus 5.6, QUIET) — bug hunt before the beta testers: same events + random scenes on web and desktop 5.3.1
+Výsledek: 🟡 @RESULT@ iPad: nothing of this build yet.
+**Lukáš: publish `scripts/publish_pages.sh`** (package of 27. 12., contains everything since 24. 12.).
+*Co jsem udělal* (details: BACKLOG top 3 sections); every row = web differed from desktop first, now the same:
+- **Curves in nodes** (RGB / Float / Vector Curves) were cut or empty depending on where the node lay on the screen; **histogram, waveform, vectorscope** in the Image Editor were never drawn; **Render Region (Ctrl+B)** missed its upper part.
+- **Selection by click / box** of instances, characters with an armature, bones, lights, empties, text, curves: was a guess, now Blender's own GPU selection. 3D cursor / Auto Depth right after orbiting and in Rendered. Gizmo press + drag that starts beside the gizmo.
+- **View that froze** (old picture stays): Edit Mode with X-Ray on in Material Preview / Rendered (selection never shown), files with a Light Probes pool > 32 MB, Alt+B clipping region (PC: all points gone).
+- Shadows in Rendered had holes after moving an object. World volume (fog) was missing in the first sample of every render. F12 with many lights 2x faster.
+- New tests: `gpuerr`, `gpufuzz`, `fuzzcmp` (random scenes, picture = desktop), `stale`, `v3_*`, `dnd`, evsim2 (492 cases); ~260 old tests fail on any WebGPU error now.
+*Důkaz*: @PROOF@
+*Stav buildů*: @BUILDS@
+*Co nefunguje*: nothing new known; no video, sound, USD / Alembic in the web build; material balls in the slot list are off on purpose (6 s freeze). Upstream (desktop crashes too): Shader to RGB in the World (UPSTREAM #17).
+*Co otestovat na iPadu* (after publishing, in this order):
+1. Shader Editor, RGB Curves node: the curve is whole, also after moving the node up / down on the screen. Drag a point.
+2. Tap things in Object Mode: a collection instance, a character (mesh, not its armature), a bone in Pose Mode, a light, an empty.
+3. Orbit, then at once Shift + tap (3D cursor): it lands on the surface. The same in Rendered.
+4. Rotate gizmo: start the drag a bit beside the ring and move onto it. Move gizmo: arrows and squares.
+5. Material Preview → Edit Mode → X-Ray (Alt+Z) → select faces: the selection shows.
+6. Rendered with shadows on: move an object, the shadow has no holes. Is it still smooth? (3 shadow passes instead of 1; if slow, tell me.)
+7. F12 of a scene with 5+ lights, and one with fog (Volume Scatter in the World).
+8. View > Render Region (Ctrl+B) in Rendered: the whole rectangle is rendered.
+9. The list of 26. 12. below (imports, drag from Files, zip of frames).
+If tapping selects nothing or the wrong thing: open the page with `?env=WGPU_CANVAS_READ_OFF=1` and compare.
+*Co dál*: 1. iPad results. 2. Offer the clip rectangle fix (`apply_viewport_scissor`) to HeyPuter (Lukáš decides). 3. `fuzzcmp` with new seeds after each backend change. 4. Idea for Lukáš: MP4 from the rendered frames in the browser (WebCodecs).
+*Pushed*: master, fork `ipad-5.3.1` 8ac7f41b005. Pages NOT published.
+
 # RUN Fri 25. 12. 23:03 → Sat 26. 12. 12:00 (Opus 5.6, QUIET) — side quests 01 + 02, opening / dropping / exporting files like a user does it, web speed = 1.2-1.5x desktop
 Výsledek: 🟡 PC + sim ✅ for what is tested so far; the full regress (486 sections, both modes) continues in the run of 26. 12. 10:55 (`out/queue_1226.log`), no real FAIL until 11:05. iPad: nothing of this build yet.
 **Lukáš: publish `scripts/publish_pages.sh`** (package of 26. 12., contains everything since 24. 12.).

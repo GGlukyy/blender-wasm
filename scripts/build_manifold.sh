@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Manifold v3.4.1 (stejná verze a volby jako Blender, jen bez TBB paralelismu) -> wasm-sysroot. H35: solver Manifold.
+# Manifold v3.5.2 (stejná verze a volby jako Blender, jen bez TBB paralelismu) -> wasm-sysroot. H35: solver Manifold.
 set -euo pipefail
 source "$(dirname "$0")/dep_common.sh"
-src=$(fetch_extract "https://github.com/elalish/manifold/archive/refs/tags/v3.4.1.tar.gz" "Manifold-v3.4.1.tar.gz" "manifold-3.4.1")
-echo "1fd7e7741cae23db2956159d42ea7017  $DL/Manifold-v3.4.1.tar.gz" | md5sum -c -
+src=$(fetch_extract "https://github.com/elalish/manifold/archive/refs/tags/v3.5.2.tar.gz" "Manifold-v3.5.2.tar.gz" "manifold-3.5.2")
+echo "4fc28c8318bd052f54e66b86b5947601  $DL/Manifold-v3.5.2.tar.gz" | md5sum -c -
 b="$BLD/manifold"; rm -rf "$b"
 emcmake cmake -S "$src" -B "$b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$SYSROOT" \
   -DCMAKE_C_FLAGS="$WASM_CFLAGS" -DCMAKE_CXX_FLAGS="$WASM_CXXFLAGS" \

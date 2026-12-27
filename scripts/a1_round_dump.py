@@ -4,6 +4,7 @@ out = open(os.environ['A1_OUT'], 'w', encoding='utf8'); seen = set()
 SKIP = {'rna_type', 'bl_rna', 'session_uid', 'is_evaluated', 'original', 'users', 'tag', 'is_updated', 'is_updated_data', 'preview', 'bindcode',
         'filepath_raw', 'is_dirty', 'has_data', 'is_loaded', 'pixels', 'icon_id', 'ui_tab', 'depsgraph', 'view_layer_active', 'is_runtime_data', 'edges_extra', 'loop_triangles', 'loop_triangle_polygons', 'execution_time', 'persistent_uid',
         'all_ids', 'window_managers', 'screens', 'workspaces', 'recent_searches', 'point_caches', 'info', 'is_outdated', 'runtime_data', 'asset_library', 'warnings'}
+if os.environ.get('A1_NOEVAL'): SKIP |= {'is_external', 'rest_shape_key', 'input_whitepoint', 'output_whitepoint', 'color_srgb'} # random data (savefuzz): the first two crash desktop, white points are uninitialized memory, last: computed, last bit
 def sc(v):
     if isinstance(v, float): return '%.5g' % (v if abs(v) > 1e-6 else 0)
     if isinstance(v, (set, frozenset)): return str(sorted(v))
@@ -57,7 +58,7 @@ for im in sorted(bpy.data.images, key=lambda i: i.name_full):
 # simulation results from the caches on disk
 s = bpy.data.scenes.get('Main') or bpy.context.scene
 if s != bpy.context.scene and bpy.context.window: bpy.context.window.scene = s
-for f in (1, 5, 10):
+for f in (1, 5, 10) if not os.environ.get('A1_NOEVAL') else ():
     s.frame_set(f)
     for o in ('SimCube', 'Cloth', 'Layers'):
         o = s.objects.get(o)

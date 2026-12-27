@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# OpenImageIO v3.1.13.1 → wasm-sysroot. Minimal: PNG/JPEG/OpenEXR/TIFF/WebP (WebP: build_libwebp.sh první),
+# OpenImageIO v3.1.16.0 → wasm-sysroot. Minimal: PNG/JPEG/OpenEXR/TIFF/WebP/DDS (WebP: build_libwebp.sh první),
 # no tools/tests/python/GL, no optional format libs we didn't cross-compile.
 set -euo pipefail
 source "$(dirname "$0")/dep_common.sh"
 src=$(fetch_extract \
-  "https://github.com/AcademySoftwareFoundation/OpenImageIO/archive/refs/tags/v3.1.13.1.tar.gz" \
-  "OpenImageIO-v3.1.13.1.tar.gz" "OpenImageIO-3.1.13.1")
+  "https://github.com/AcademySoftwareFoundation/OpenImageIO/archive/refs/tags/v3.1.16.0.tar.gz" \
+  "OpenImageIO-v3.1.16.0.tar.gz" "OpenImageIO-3.1.16.0")
+
+# Blender's own patches of this version (PSD with empty layers, volume DDS). Idempotent.
+if [ ! -f "$src/.blender_patched" ]; then
+  for p in openimageio_psd openimageio_dds_3d_5133; do patch -d "$src" -p1 < "$ROOT/blender/build_files/build_environment/patches/$p.diff"; done
+  touch "$src/.blender_patched"
+fi
 
 # OIIO's platform detection keys on __linux__, which emscripten does not define
 # (it defines __EMSCRIPTEN__). Emscripten's libc is musl-like and provides the
@@ -61,7 +67,7 @@ em_cmake "$src" oiio \
   -DENABLE_OpenEXR=ON \
   -DENABLE_TIFF=ON -DTIFF_ROOT="$SYSROOT" -DTIFF_INCLUDE_DIR="$SYSROOT/include" -DTIFF_LIBRARY="$SYSROOT/lib/libtiff.a" -DENABLE_GIF=OFF -DENABLE_FFMPEG=OFF -DENABLE_HEIF=OFF \
   -DENABLE_Raw=OFF -DENABLE_WebP=ON -DWebP_ROOT="$SYSROOT" -DWebP_DIR="$SYSROOT/share/WebP/cmake" -DENABLE_OpenJPEG=OFF -DENABLE_Ptex=OFF \
-  -DENABLE_DICOM=OFF -DENABLE_Field3D=OFF -DENABLE_OpenVDB=OFF -DENABLE_DDS=OFF \
+  -DENABLE_DICOM=OFF -DENABLE_Field3D=OFF -DENABLE_OpenVDB=OFF -DENABLE_DDS=ON \
   -DENABLE_R3DSDK=OFF -DENABLE_Nuke=OFF -DENABLE_LIBHEIF=OFF \
   -DENABLE_BZip2=OFF -DENABLE_Libsquish=ON
 # OIIO's installed config links OpenImageIO::OpenImageIO to WebP::webp but never find_dependency(WebP) → Blender's

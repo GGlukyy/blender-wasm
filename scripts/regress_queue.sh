@@ -1,7 +1,7 @@
 #!/bin/bash
 # Regress sections in a chosen order, both modes: scripts/regress_queue.sh <queue file> <name>
 # Queue file: one "pc <section>" / "sim <section>" per line (sections = `run <section> …` lines of regress_all.sh), taken from the top while it runs,
-# so lines can be moved, added or deleted meanwhile. Logs: out/regress_{pc,sim}_<name>.log; out/.queue_stop ends it after the current section.
+# "sh <command>" = any other command between two sections (output: out/queue_sh.log). Lines can be moved, added or deleted meanwhile. Logs: out/regress_{pc,sim}_<name>.log; out/.queue_stop ends it after the current section.
 # regress_queue.sh --list [pc|sim] = all sections in the order of regress_all.sh.
 cd "$(dirname "$0")/.."; ROOT=$PWD; A=scripts/regress_all.sh
 expand() { python3 - "$A" "$@" <<'PY'
@@ -25,8 +25,9 @@ if [ "$1" = --list ]; then expand --list; exit; fi
 Q=$1; NAME=$2; rm -f out/.queue_stop
 W=/mnt/c/Users/$(ls /mnt/c/Users | grep -v -i -E "public|default|all users|desktop.ini" | head -1)/p2win; cp scripts/sim_hook.mjs "$W/"
 while [ ! -e out/.queue_stop ]; do
-  line=$(grep -m1 -E "^(pc|sim) " "$Q") || break
+  line=$(grep -m1 -E "^(pc|sim|sh) " "$Q") || break
   sed -i "0,/^${line//\//\\/}\$/{/^${line//\//\\/}\$/d}" "$Q"
+  [ "${line%% *}" = sh ] && { bash -c "${line#sh }" > out/queue_sh.log 2>&1; echo "$(date +%H:%M) sh rc $?: $line" >> out/queue_$NAME.log; continue; }
   set -- $line; T0=$(date +%s); LOG=out/regress_$1_$NAME.log; cmd=$(expand "$2")
   [ -z "$cmd" ] && { echo "=== $2: not in regress_all.sh" >> $LOG; continue; }
   T=$(mktemp)
