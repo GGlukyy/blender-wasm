@@ -68,6 +68,7 @@ Open **⋯** → **F3** (or press F3 on a keyboard), then use **⌨** to bring t
 If Blender is already open in another tab/window (or the Home Screen app), a warning appears ("⚠️ Blender is already open elsewhere"): two Blenders = double memory on the iPad and may crash. Close the other one (the page can save its work first).
 
 ## Good to know
+- **Add-ons**: drag the `.zip` into Blender, or Edit ▸ Preferences ▸ Add-ons ▸ ⌄ ▸ Install from Disk. Pure Python add-ons work, ones with compiled parts do not.
 - No sound. No Cycles in the default iPad build (opt-in "full version (experimental)" on the start screen has it, but needs more memory). Blender UI in English only. Full list: see the project page.
 - Messages of the web page itself (banners, key-bar tooltips, start screen) follow your device language: Czech/Slovak → Czech, anything else → English. Change it in ⚙ Settings on the start screen, or with `?lang=en` / `?lang=cs` at the end of the address (remembered); `?lang=auto` goes back to the device language.
 - **Start screen ⚙ Settings**: *Launch automatically* (Blender starts by itself next time; a *Stop* chip shows for 3 s while loading; `?splash=1` always shows the start screen; after a crash during start it switches itself off), page language, and on iPad *Full version (experimental)* + CJK fonts. ⓘ shows build, storage and *Clear data…*.
