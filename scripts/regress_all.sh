@@ -230,6 +230,7 @@ run g13_localdir scripts/g13_win.sh localdir # G13.3: picked folder changed by a
 TAILN=24 run g13_save scripts/g13_win.sh save # 22. 12. review: File > Save from the menu downloads (iPad), same-name files, restore keeps the open scene, undelivered exports
 TAILN=20 run evsim scripts/evsim_win.sh # 22. 12.: 119 interactive tools (modal G/R/S, bevel, loop cut, knife, selections, strokes, node / graph editor, undo after reopen) with real events = desktop 5.3.1
 EV_SET=2 TAILN=16 RUN_TIMEOUT=2700 run evsim2 scripts/evsim_win.sh # 26. 12.: 344 more cases: toolbar, gizmos, pies, number fields, areas, properties, node drags, paint, sculpt gestures
+EV_SEED=1 EV_N=40 TAILN=16 RUN_TIMEOUT=2700 run evsim3 scripts/evsim_win.sh # 27. 12.: random sequences of 12 actions (events), the scene after every action = desktop. New cases: other EV_SEED (from 100: strokes, time, windows)
 TAILN=8 run gpuerr scripts/gpuerr_win.sh # 26. 12.: 2086 combinations object type x mode x shading x X-Ray x overlays, no WebGPU error (= dropped frame)
 TAILN=12 run v3_frozen scripts/viewcmp_win.sh v3_frozen # 26. 12.: big Light Probes pool, Edit Mode with X-Ray in every shading = desktop
 TAILN=16 run v3_scissor env VC_LIM=.15 scripts/viewcmp_win.sh v3_scissor # 26. 12.: curve widgets of nodes, color ramps, scopes, Spreadsheet, Outliner = desktop (clip rectangles were flipped)

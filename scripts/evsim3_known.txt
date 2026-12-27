@@ -1,0 +1,5 @@
+# F (Make Edge/Face) over a whole closed sphere: the order of 1106 equal angles, desktop Windows and desktop Linux differ too (3288 / 3314 edges)
+r2037 F over a closed sphere, Windows and Linux desktop differ too
+r2097 F over a closed sphere, Windows and Linux desktop differ too
+r3024 J (Connect Vertex Path) over a closed mesh: desktop differs from itself in every run
+r3072 F over a closed sphere, Windows and Linux desktop differ too
