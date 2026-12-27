@@ -7,14 +7,16 @@ await t.go(url("u4=1&autosave=900&restore=no")); await wait(3000); await page.ke
 const px = () => t.py("i = bpy.data.images.get('wood.png'); r = [round(x, 2) for x in i.pixels[:3]] + [len([x for x in bpy.data.images if x.source == 'FILE']), bool(i.packed_file), i.is_dirty] if i else None");
 const pick = async (rgb) => { writeFileSync(F, png(...rgb)); await page.mouse.click(700, 843); const p = page.waitForEvent("filechooser", { timeout: 5000 });
   await t.py("w = bpy.context.window_manager.windows[0]; a = max(w.screen.areas, key=lambda a: a.width * a.height); a.type = 'IMAGE_EDITOR'\nwith bpy.context.temp_override(window=w, area=a, region=next(x for x in a.regions if x.type == 'WINDOW')): r = str(bpy.ops.image.open('INVOKE_DEFAULT'))");
-  const fc = await p; await page.mouse.move(700, 400); await wait(200); await fc.setFiles(F); await wait(4000); return px(); };
+  const fc = await p; await page.mouse.move(700, 400); await wait(200); await fc.setFiles(F); await newer(); await wait(4000); return px(); };
+/* 27. 12.: the page asks before it replaces a picture that is in use (samename_test): here always the new version */
+const newer = async () => { const b = page.locator('#same-name button', { hasText: /Replace/ }).first(); if (await until(() => b.isVisible().catch(() => false), 2)) await b.click(); };
 const near = (v, rgb) => v && rgb.every((c, i) => Math.abs(v[i] - c / 255) < .02);
 let v = await pick([255, 0, 0]); check("first picture", near(v, [255, 0, 0]), v);
 v = await pick([0, 255, 0]); check("the same name again: new picture, one image", near(v, [0, 255, 0]) && v[3] === 1, v);
 await t.py("i = bpy.data.images['wood.png']; i.pack() if not i.packed_file else None; r = 1"); await t.py("os.remove('/uploads/wood.png'); r = 1"); await wait(1500); /* like after a restore: the picture is only in the .blend */
 v = await px(); check("packed picture stays when the file is gone", near(v, [0, 255, 0]), v);
 v = await pick([0, 0, 255]); check("picked again after a restore", near(v, [0, 0, 255]), v);
-const drop = async (rgb) => { await page.evaluate(([n, d]) => { const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array(d)], n, { type: "image/png" })); const c = document.getElementById("canvas"); for (const e of ["dragenter", "dragover", "drop"]) c.dispatchEvent(new DragEvent(e, { dataTransfer: dt, bubbles: true, cancelable: true, clientX: 700, clientY: 400 })); }, ["wood.png", [...png(...rgb)]]); await wait(4000); return px(); };
+const drop = async (rgb) => { await page.evaluate(([n, d]) => { const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array(d)], n, { type: "image/png" })); const c = document.getElementById("canvas"); for (const e of ["dragenter", "dragover", "drop"]) c.dispatchEvent(new DragEvent(e, { dataTransfer: dt, bubbles: true, cancelable: true, clientX: 700, clientY: 400 })); }, ["wood.png", [...png(...rgb)]]); await newer(); await wait(4000); return px(); };
 v = await drop([255, 255, 0]); check("dropped on Blender under the same name", near(v, [255, 255, 0]) && v[3] === 1, v);
 await page.evaluate(([d]) => window.__upl(window.Module.FS, "/uploads/wood.png", new Uint8Array(d)), [[...png(0, 255, 255)]]); await wait(1500); v = await px(); check("uploaded in the Files panel / with a model", near(v, [0, 255, 255]), v);
 await t.py("i = bpy.data.images['wood.png']; i.pixels[0:3] = (1, 1, 0); i.update(); r = 1"); await page.evaluate(([d]) => window.__upl(window.Module.FS, "/uploads/wood.png", new Uint8Array(d)), [[...png(9, 9, 9)]]); await wait(1500); v = await px(); check("an upload does not throw unsaved painting away", v && v[0] === 1 && v[1] === 1 && v[5] === true, v);

@@ -317,6 +317,7 @@ TAILN=16 run exp_ops env TEST=exp_ops scripts/asyncpipe_win.sh # 26. 12.: every 
 TAILN=26 run u4_ops env TEST=u4_ops scripts/asyncpipe_win.sh # 26. 12.: 22 ways to open files: system picker at once, one or several files, done in one step
 run retex env TEST=retex scripts/asyncpipe_win.sh # 26. 12.: a texture picked / dropped / uploaded again under the same name replaces the old picture
 TAILN=14 run dnd env TEST=dnd scripts/asyncpipe_win.sh # 26. 12.: drag and drop inside of Blender with the real mouse (outliner, asset browser, file browser, fields), clicks while a file opens
+run samename env TEST=samename scripts/asyncpipe_win.sh # 27. 12.: a picture of the same name from another folder does not replace the one in use without asking (pick, drop, after a restore)
 run zip env TEST=zip scripts/asyncpipe_win.sh # 26. 12.: a rendered image sequence = one ZIP from the export bar / Files panel, delete frees it
 run wakelock env TEST=wakelock scripts/asyncpipe_win.sh # 26. 12.: the screen of an iPad stays on while a render / bake runs
 TAILN=30 run opperf scripts/opperf_win.sh # 26. 12.: ~110 everyday operations on heavy meshes run on the web, SLOW = more than 8x desktop

@@ -1358,12 +1358,12 @@ const showImportBar = () => {
         const FS = window.Module.FS;
         const mk = (dir) => { let cur = ""; for (const part of dir.split("/").filter(Boolean)) { cur += "/" + part; try { FS.mkdir(cur); } catch (e) { /* exists */ } } };
         mk("/uploads");
-        let first = null;
+        let first = null; const up = await window.__upDir(files);
         const MODEL = /\.(blend|obj|fbx|glb|gltf|stl|ply|usd[acz]?|abc|dae|svg|x3d|wrl)$/i;
         for (const f of files) {
           btn.textContent = "Uploading “" + f.name + "”…";
           const rel = f.webkitRelativePath || f.name;
-          const path = "/uploads/" + rel;
+          const path = up + "/" + rel;
           mk(path.slice(0, path.lastIndexOf("/")));
           window.__upl(FS, path, new Uint8Array(await f.arrayBuffer()));
           if (!first || (!MODEL.test(first) && MODEL.test(path))) first = path;
@@ -1430,6 +1430,7 @@ const scan = (t) => {
   { const m = /^OPEN_DONE (\/uploads\/.+)$/.exec(t.trim()); if (m) for (const p of [...openedBlends]) if (p !== m[1]) forgetBlend(p); } /* copies of files that are not open any more */
   if (/^Blender quit\b/.test(t.trim())) { showQuit(); keepAwake(false); }
   { const m = /^WEB_BUSY ([01])/.exec(t.trim()); if (m) keepAwake(m[1] === "1"); }
+  { const m = /^WEB_UPIMG (.+)$/.exec(t.trim()); if (m) try { usedPics = JSON.parse(m[1]); } catch (_) { /* cut line */ } }
   { const m = /^WEB_AUTOSAVE_FAIL ?(.*)$/.exec(t.trim()); if (m) showAutosaveFail(m[1]); }
   if (/^WEB_AUTOSAVE_OK\b/.test(t.trim())) { window.__AS_FAIL__ = false; document.getElementById("autosave-bad")?.remove(); }
   { const m = /^WEB_COPY_READY (\/tmp\/webcopy\/.+)$/.exec(t.trim()); if (m) window.__blenderSaveDownload(m[1]); }
@@ -1960,15 +1961,15 @@ function dropModalPick() {
       try {
         const FS = window.Module.FS;
         try { FS.mkdir("/uploads"); } catch (e) { /* exists */ }
-        let one = null;
+        let one = null; const up = await window.__upDir(list); try { FS.mkdir(up); } catch (_) { /* exists */ }
         for (const f of list) {
           statusEl.textContent = "Loading “" + f.name + "”…";
           if (list.length === 1 && /\.blend$/i.test(f.name)) one = uploadBlend(f.name, new Uint8Array(await f.arrayBuffer()));
-          else window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
+          else window.__upl(FS, up + "/" + f.name, new Uint8Array(await f.arrayBuffer()));
         }
         const fl = [...list];
         if (one) finish("file:" + one);
-        else if (fl.length) finish("/uploads");
+        else if (fl.length) finish(up);
       } catch (err) {
         statusEl.textContent = "Failed: " + (err && err.message || err);
       }
@@ -2187,6 +2188,35 @@ let _expT = 0;
  * (the watcher sees every new file in /uploads). Path → size; Blender rewriting the file (other size) still counts. */
 const pageWrote = new Map();
 window.__upl = (FS, path, bytes) => { window.__fsw(path, bytes); openHandles.delete(path); pageWrote.set(path, bytes.length); };
+/* Pictures from the device all land in /uploads, on desktop two folders = two pictures. A picture that the project uses is only replaced when the
+ * user says so ("BaseColor.png" of a second texture set, "image.jpg" of the iPad camera, or the same picture painted further in another app?).
+ * Returns the folder for these files: /uploads, or /uploads/2 ... (keep both, or replace the one that lives there). */
+let usedPics = []; /* [path, name in Blender] from Python (WEB_UPIMG) */
+window.__upDir = async (files) => {
+  const FS = window.Module.FS, names = [...files].map((f) => f.webkitRelativePath || f.name), dirs = new Map(); /* folder → pictures that would change there */
+  for (const [path, name] of usedPics) {
+    const m = /^(\/uploads(?:\/\d+)?)\/(.+)$/.exec(path), i = m ? names.indexOf(m[2]) : -1; if (i < 0) continue;
+    let same = false; const f = files[i];
+    try { const old = FS.readFile(path); if (old.length === f.size) { const now = new Uint8Array(await f.arrayBuffer()); same = now.every((x, k) => x === old[k]); } }
+    catch (_) { /* after a restore the picture is only in the .blend: ask */ }
+    const d = dirs.get(m[1]) || dirs.set(m[1], []).get(m[1]); if (!same) d.push(name);
+  }
+  if (!dirs.size) return "/uploads";
+  for (const [dir, d] of dirs) if (!d.length) return dir; /* the same files again */
+  const free = () => { for (let i = 2; ; i++) { const dir = "/uploads/" + i; if (!dirs.has(dir) && names.every((n) => { try { FS.stat(dir + "/" + n); return false; } catch (_) { return true; } })) return dir; } };
+  return new Promise((done) => {
+    const ov = document.createElement("div"); ov.id = "same-name";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font:15px/1.4 system-ui,sans-serif;color:#eee";
+    const box = document.createElement("div"); box.style.cssText = "width:460px;max-width:90vw;max-height:80vh;overflow:auto;padding:18px;border-radius:12px;background:#1c1c1c;border:1px solid #555;display:flex;flex-direction:column;gap:10px";
+    const first = [...dirs.values()][0], msg = document.createElement("div");
+    msg.textContent = (first.length > 1 ? "Pictures with these names are" : "A picture with this name is") + " already in the project: " + first.slice(0, 3).join(", ") + (first.length > 3 ? " …" : "") + ". Is this a new version, or another picture?";
+    const end = (dir) => { ov.remove(); removeEventListener("keydown", key, true); done(dir); }, key = (e) => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); end(free()); } };
+    const btn = (text, main, dir) => { const b = document.createElement("button"); b.textContent = text; b.style.cssText = "padding:11px 16px;border:0;border-radius:8px;font:600 15px system-ui;text-align:left;" + (main ? "background:#e87d0d;color:#111" : "background:#333;color:#eee"); b.onclick = () => end(dir()); return b; };
+    box.append(msg, btn("Another picture: Keep both", true, free));
+    for (const [dir, d] of [...dirs].slice(-6)) box.append(btn("New version: Replace “" + d[0] + "”" + (d.length > 1 ? " and " + (d.length - 1) + " more" : ""), false, () => dir));
+    ov.append(box); document.body.append(ov); addEventListener("keydown", key, true);
+  });
+};
 /* Where an opened .blend goes. A path that is taken (the open file, an earlier one of this name) stays as it is: Ctrl+S finds the
  * file on the user's disk by it (openHandles), a second "level.blend" would send the save into the wrong file. */
 const openedBlends = new Set();
@@ -2375,14 +2405,15 @@ window.addEventListener("drop", async (e) => {
   const FS = window.Module.FS;
   try { FS.mkdir("/uploads"); } catch (_) { /* exists */ }
   const blend = files.length === 1 && /\.blend$/i.test(files[0].name) ? uploadBlend(files[0].name, new Uint8Array(await files[0].arrayBuffer())) : null;
-  if (!blend) for (const f of files) window.__upl(FS, "/uploads/" + f.name, new Uint8Array(await f.arrayBuffer()));
-  { const h = await handle; if (h && h.kind === "file") openHandles.set(blend || "/uploads/" + files[0].name, h); }
+  const up = blend ? "" : await window.__upDir(files); if (up) try { FS.mkdir(up); } catch (_) { /* exists */ }
+  if (!blend) for (const f of files) window.__upl(FS, up + "/" + f.name, new Uint8Array(await f.arrayBuffer()));
+  { const h = await handle; if (h && h.kind === "file") openHandles.set(blend || up + "/" + files[0].name, h); }
   log("dropped " + files.map((f) => f.name).join(", "));
   if (blend) openBlendDirect(blend);
   else { /* where: an image becomes a reference in the 3D View, a texture node in the Shader Editor … Blender does not see the cursor during the drag */
     const c = document.getElementById("canvas"), r = c.getBoundingClientRect(), x = e.clientX, y = e.clientY;
     c.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true }));
-    window.__fsw("/tmp/drop_req.txt", ["@" + (x - r.left) / r.width + "," + (y - r.top) / r.height, ...files.map((f) => "/uploads/" + f.name)].join("\n"));
+    window.__fsw("/tmp/drop_req.txt", ["@" + (x - r.left) / r.width + "," + (y - r.top) / r.height, ...files.map((f) => up + "/" + f.name)].join("\n"));
   }
 });
 
@@ -3295,7 +3326,7 @@ def _pack_uploads():
         _pack_fail[k] = _pack_fail.get(k, 0) + 1
         try: d.pack(); print('H54 packed', d.name)
         except Exception as e: print('H54 pack failed', d.name, e)
-_up_sig = {}
+_up_sig = {}; _up_list = ['[]']
 def _reload_uploads():
     # A picture picked again under the same name (painted further in another app): Blender keeps the image it has, on the desktop "Reload" helps,
     # here the file only changes when somebody picks it, so reload at once (packed: packs the new one). Not when it has unsaved painting.
@@ -3309,6 +3340,9 @@ def _reload_uploads():
             try: d.reload(); print('WEB_RELOADED', d.name)
             except Exception as e: print('WEB_RELOADED failed', d.name, e)
     _up_sig.clear(); _up_sig.update(seen)
+    from json import dumps
+    l = dumps([[d.filepath, d.name] for d in bpy.data.images if not d.library and d.source == 'FILE' and d.filepath.startswith('/uploads/')])
+    if l != _up_list[0]: _up_list[0] = l; print('WEB_UPIMG ' + l, flush=True) # the page asks before a picture of the same name replaces one of these
 def _missing():
     # textures / libraries outside of the file that are not there (the page offers to open the whole folder)
     ex = lambda i: os.path.exists(bpy.path.abspath(i.filepath, library=i.library).replace('<UDIM>', '1001').replace('<UVTILE>', 'u1_v1'))
